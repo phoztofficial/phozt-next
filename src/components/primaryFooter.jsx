@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect, forwardRef } from 'react';
-import { Twitter, Facebook, Instagram, Youtube, Phone } from 'lucide-react';
+import { Phone } from 'lucide-react';
+import { FaFacebookF, FaInstagram, FaXTwitter, FaYoutube } from 'react-icons/fa6';
 import {
   apiGetPublicPrimaryFooter,
   apiGetPublicNavigation,
@@ -61,10 +62,12 @@ const Footer = forwardRef((props, ref) => {
 
   const getSocialIcon = (platform) => {
     const icons = {
-      Twitter: Twitter,
-      Facebook: Facebook,
-      Instagram: Instagram,
-      Youtube: Youtube,
+      Twitter: FaXTwitter,
+      X: FaXTwitter,
+      Facebook: FaFacebookF,
+      Instagram: FaInstagram,
+      Youtube: FaYoutube,
+      YouTube: FaYoutube,
     };
     return icons[platform] || null;
   };

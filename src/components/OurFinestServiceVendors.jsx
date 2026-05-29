@@ -202,6 +202,9 @@ Please share more details and a customised quote for my event.
  
 Thank you!`;
 };
+
+const fieldClass =
+  "w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-[14px] font-medium text-gray-900 placeholder:text-gray-500 placeholder:font-normal outline-none transition-all duration-200 focus:border-[#F83482] focus:ring-4 focus:ring-pink-100";
  
 // ─── Main Component ───────────────────────────────────────────────────────────
 const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
@@ -416,7 +419,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
             </div>
  
             {/* Cards Grid: 2 col mobile, 3 tablet, 4 desktop */}
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {section.vendors.map((vendor) => {
                 const [rNum, rCount] = (vendor.rating + "").split("(");
                 const reviewCount = rCount?.replace(")", "") || "0";
@@ -578,34 +581,34 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
               <input
                 type="text" placeholder="Full Name" value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#F83482]"
+                className={fieldClass}
               />
               <input
                 type="tel" placeholder="Mobile Number" value={form.contact}
                 onChange={(e) => { const v = e.target.value.replace(/\D/g, ""); if (v.length <= 10) setForm((p) => ({ ...p, contact: v })); }}
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#F83482]"
+                className={fieldClass}
               />
               <input
                 type="email" placeholder="Email Address" value={form.email}
                 onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#F83482]"
+                className={fieldClass}
               />
               <input
                 type="text" placeholder="Address (optional)" value={form.address}
                 onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#F83482]"
+                className={fieldClass}
               />
               <textarea
                 rows={3} placeholder="Requirement Details" value={form.requirementDetails}
                 onChange={(e) => setForm((p) => ({ ...p, requirementDetails: e.target.value }))}
-                className="w-full resize-none rounded-xl border border-gray-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#F83482]"
+                className={fieldClass+ " resize-none" }
               />
               <select
                 value={form.eventBudget}
                 onChange={(e) => setForm((p) => ({ ...p, eventBudget: e.target.value }))}
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-[13px] text-gray-600 outline-none focus:border-[#F83482]"
+                className={fieldClass + 'appearance-none'}
               >
-                <option value="" disabled>Select Event Budget</option>
+                <option value="" disabled className="text-gray-400">Select Event Budget</option>
                 <option value="under_50k">Under ₹50,000</option>
                 <option value="50k_150k">₹50,000 – ₹1,50,000</option>
                 <option value="150k_300k">₹1,50,000 – ₹3,00,000</option>
@@ -648,7 +651,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
                   type="text" maxLength={1} value={v} disabled={otpLoading}
                   onChange={(e) => handleOtpChange(i, e.target.value)}
                   onKeyDown={(e) => handleOtpKey(i, e)}
-                  className="h-11 w-10 rounded-xl border border-gray-200 text-center text-lg font-bold outline-none focus:border-[#F83482]"
+                  className={fieldClass}
                 />
               ))}
             </div>

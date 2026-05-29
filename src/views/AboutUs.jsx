@@ -1,15 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Helmet } from 'react-helmet-async';
-import { useCity } from '../context/CityContext';
+'use client';
+
+import React, { useState, useEffect } from 'react';
 import { ChevronUp } from 'lucide-react';
 
 // Regular imports for above-the-fold components
-import HeaderOne from '../components/headerOne';
-import HeaderTwo from '../components/headerTwo';
-
-// Lazy load below-the-fold components
-import PrimaryFooter from '../components/primaryFooter';
-
 // Loading placeholders
 const LoadingPlaceholder = ({ height = 'h-64' }) => (
   <div className={`${height} bg-gray-100 animate-pulse rounded-lg`}></div>
@@ -32,7 +26,7 @@ const Preloader = () => (
         width="336"
         height="224"
         loading="eager"
-        fetchpriority="high"
+        fetchPriority="high"
         decoding="async"
         className="w-48 md:w-64 object-contain"
       />
@@ -68,22 +62,15 @@ const safeStorage = {
 };
 
 function AboutUsPage() {
-  const { selectedCity } = useCity();
   const [loading, setLoading] = useState(true);
   const [showPreloader, setShowPreloader] = useState(true);
-  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [showScrollButton, setShowScrollButton] = useState(false);
-
-  const footerRef = useRef(null);
 
   // Scroll-to-top button logic
   useEffect(() => {
     const handleScroll = () => {
-      if (!footerRef.current) return;
-      const footerTop = footerRef.current.getBoundingClientRect().top;
-      const windowHeight = window.innerHeight;
-      setShowScrollButton(footerTop <= windowHeight);
+      setShowScrollButton(window.scrollY > 600);
     };
 
     window.addEventListener('scroll', handleScroll);
@@ -109,9 +96,6 @@ function AboutUsPage() {
       safeStorage.setItem('hasSeenPreloader', 'true');
       setHasLoadedOnce(true);
       setShowPreloader(false);
-      setTimeout(() => {
-        setInitialLoadComplete(true);
-      }, 50);
     }, 800);
 
     return () => clearTimeout(timer);
@@ -140,21 +124,6 @@ function AboutUsPage() {
 
   return (
     <>
-      <Helmet>
-        <title>About Us - Phozt | India's Favourite Photography Platform</title>
-        <meta name="description" content="Learn about Phozt - India's favourite photography planning website & app. Find the best photographers, videographers, and creative professionals with verified reviews and portfolios." />
-        <meta property="og:title" content="About Us - Phozt" />
-        <meta property="og:description" content="India's favourite photography planning platform with over 1.5 million monthly users." />
-        <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="About Us - Phozt" />
-        <meta name="twitter:description" content="India's favourite photography planning platform with over 1.5 million monthly users." />
-      </Helmet>
-
-      {/* Header - Always visible */}
-      {/* <HeaderOne /> */}
-      <HeaderTwo />
-
       {/* Main About Us Content */}
       <section className="py-16 bg-white">
         <div className="container mx-auto px-4">
@@ -304,12 +273,6 @@ function AboutUsPage() {
           </div>
         </div>
       </section>
-
-      {/* Footer with ref attached */}
-      {initialLoadComplete && (
-        
-          <PrimaryFooter ref={footerRef} />
-      )}
 
       {/* Scroll to Top Button */}
       {showScrollButton && (

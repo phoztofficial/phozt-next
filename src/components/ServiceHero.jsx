@@ -5,7 +5,17 @@ import { apiCreatePublicLead, apiSendOTP, apiResendOTP, apiVerifyOTP } from '../
 import {useRouter} from 'next/navigation';
 import { ShieldCheck, X } from 'lucide-react';
 
-const LeadForm = ({ compact = false }) => (
+const LeadForm = ({ 
+  compact = false,
+  formData,
+  handleSubmit,
+  handleChange,
+  loading,}) => {
+
+    const inputClass =
+  "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-[#F83482]/30 focus:border-[#F83482] transition-all";
+  
+  return(
     <form className={`space-y-2.5 ${compact ? 'px-5 py-4' : 'px-6 py-5'}`} onSubmit={handleSubmit}>
       <input
         name="name"
@@ -13,20 +23,26 @@ const LeadForm = ({ compact = false }) => (
         value={formData.name}
         onChange={handleChange}
         required
-        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#F83482]/30 focus:border-[#F83482] transition-all"
+        className={inputClass}
       />
       <input
-        name="contact"
-        placeholder="Mobile Number *"
-        value={formData.contact}
-        onChange={(e) => {
-          const value = e.target.value.replace(/\D/g, '');
-          setFormData((prev) => ({ ...prev, contact: value }));
-        }}
-        required
-        maxLength={10}
-        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#F83482]/30 focus:border-[#F83482] transition-all"
-      />
+  type="tel"
+  name="contact"
+  placeholder="Mobile Number *"
+  value={formData.contact}
+  onChange={(e) =>
+    handleChange({
+      target: {
+        name: "contact",
+        value: e.target.value.replace(/\D/g, ""),
+      },
+    })
+  }
+  required
+  maxLength={10}
+  inputMode="numeric"
+  className={inputClass}
+/>
       <input
         type="email"
         name="email"
@@ -34,7 +50,7 @@ const LeadForm = ({ compact = false }) => (
         value={formData.email}
         onChange={handleChange}
         required
-        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#F83482]/30 focus:border-[#F83482] transition-all"
+        className={inputClass}
       />
       <input
         name="requirementDetails"
@@ -42,21 +58,21 @@ const LeadForm = ({ compact = false }) => (
         value={formData.requirementDetails}
         onChange={handleChange}
         required
-        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#F83482]/30 focus:border-[#F83482] transition-all"
+        className={inputClass}
       />
       <input
         name="address"
         placeholder="Address (Optional)"
         value={formData.address}
         onChange={handleChange}
-        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#F83482]/30 focus:border-[#F83482] transition-all"
+        className={inputClass}
       />
       <select
         name="eventBudget"
         value={formData.eventBudget}
         onChange={handleChange}
         required
-        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F83482]/30 focus:border-[#F83482] transition-all text-gray-700"
+        className={`${inputClass} bg-white`}
       >
         <option value="">Budget Range *</option>
         <option value="0-5000">₹0 – ₹5,000</option>
@@ -89,6 +105,7 @@ const LeadForm = ({ compact = false }) => (
       </p>
     </form>
   );
+};
  
 const ServiceHero = ({ serviceData }) => {
   const basicInfo = serviceData?.basicInfo || {};
@@ -116,10 +133,9 @@ const ServiceHero = ({ serviceData }) => {
   const [showMobileForm, setShowMobileForm] = useState(false);
   const [mobilePopupDismissed, setMobilePopupDismissed] = useState(false);
  
-  const inputRefs = [
-    useRef(null), useRef(null), useRef(null),
-    useRef(null), useRef(null), useRef(null),
-  ];
+  const inputRefs = useRef(
+  Array.from({ length: 6 }, () => React.createRef())
+);
  
   // Mobile 15-second popup timer
   useEffect(() => {
@@ -144,6 +160,43 @@ const ServiceHero = ({ serviceData }) => {
     }
     return () => clearInterval(interval);
   }, [otpTimer]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!serviceData?.basicInfo?.slugUrl) {
+      toast.error('Service information missing. Please refresh the page.');
+      return;
+    }
+    if (!/^\d{10}$/.test(formData.contact)) {
+      toast.error('Please enter a valid 10-digit mobile number');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(formData.email)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+    setLoading(true);
+    try {
+      const payload = { ...formData, serviceSlug: serviceData.basicInfo.slugUrl };
+      const res = await apiCreatePublicLead(payload);
+      if (res?.data?.success) {
+        toast.success('Your request has been submitted successfully!');
+        const contactNumber = formData.contact;
+        setOtpPhoneNumber(contactNumber);
+        await handleSendOTP(contactNumber);
+        setShowOtpDialog(true);
+        setShowMobileForm(false);
+        setFormData({ name: '', contact: '', email: '', address: '', requirementDetails: '', eventBudget: '' });
+        setTimeout(() => inputRefs.current[0].current?.focus(), 100);
+      } else {
+        toast.error(res?.data?.message || 'Submission failed');
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Something went wrong');
+    } finally {
+      setLoading(false);
+    }
+  };
  
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -182,12 +235,9 @@ const ServiceHero = ({ serviceData }) => {
   };
  
   const redirectToThankYou = () => {
-    router.push('/thank-you', {
-      state: {
-        serviceSlug: serviceData?.basicInfo?.slugUrl,
-        serviceName: serviceData?.basicInfo?.pageTitle,
-      },
-    });
+    router.push(
+  `/thank-you?serviceSlug=${serviceData?.basicInfo?.slugUrl}&serviceName=${encodeURIComponent(serviceData?.basicInfo?.pageTitle)}`
+);
   };
  
   const handleSendOTP = async (phoneNumber) => {
@@ -265,42 +315,7 @@ const ServiceHero = ({ serviceData }) => {
     }
   };
  
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!serviceData?.basicInfo?.slugUrl) {
-      toast.error('Service information missing. Please refresh the page.');
-      return;
-    }
-    if (!/^\d{10}$/.test(formData.contact)) {
-      toast.error('Please enter a valid 10-digit mobile number');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(formData.email)) {
-      toast.error('Please enter a valid email address');
-      return;
-    }
-    setLoading(true);
-    try {
-      const payload = { ...formData, serviceSlug: serviceData.basicInfo.slugUrl };
-      const res = await apiCreatePublicLead(payload);
-      if (res?.data?.success) {
-        toast.success('Your request has been submitted successfully!');
-        const contactNumber = formData.contact;
-        setOtpPhoneNumber(contactNumber);
-        await handleSendOTP(contactNumber);
-        setShowOtpDialog(true);
-        setShowMobileForm(false);
-        setFormData({ name: '', contact: '', email: '', address: '', requirementDetails: '', eventBudget: '' });
-        setTimeout(() => inputRefs[0].current?.focus(), 100);
-      } else {
-        toast.error(res?.data?.message || 'Submission failed');
-      }
-    } catch (error) {
-      toast.error(error?.response?.data?.message || 'Something went wrong');
-    } finally {
-      setLoading(false);
-    }
-  };
+  
  
   // Shared lead form JSX (used in both desktop sidebar and mobile popup)
   
@@ -356,7 +371,7 @@ const ServiceHero = ({ serviceData }) => {
                   <h2 className="text-base font-bold text-white">Get Free Quotes</h2>
                   <p className="text-white/80 text-xs mt-0.5">Connect with verified vendors instantly</p>
                 </div>
-                <LeadForm compact />
+                <LeadForm compact={true} handleSubmit={handleSubmit} handleChange={handleChange} formData={formData} loading={loading} />
               </div>
             </div>
           </div>
@@ -400,7 +415,7 @@ const ServiceHero = ({ serviceData }) => {
                 <X className="w-4 h-4 text-white" />
               </button>
             </div>
-            <LeadForm />
+            <LeadForm compact={true} handleSubmit={handleSubmit} handleChange={handleChange} formData={formData} loading={loading} />
           </div>
         </div>
       )}
@@ -424,7 +439,9 @@ const ServiceHero = ({ serviceData }) => {
                 {otpValues.map((value, index) => (
                   <input
                     key={index}
-                    ref={inputRefs[index]}
+                    ref={(el) => {
+  inputRefs.current[index] = el;
+}}
                     type="text"
                     value={value}
                     onChange={(e) => handleOtpChange(index, e.target.value)}

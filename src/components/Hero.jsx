@@ -594,7 +594,7 @@ const Hero = ({ homeData }) => {
                   "0 4px 24px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1)";
               }}
             >
-              <span>Let &apos; Connect</span>
+              <span>Let&apos;s Connect</span>
               {/* Arrow icon in a circle — matches reference design */}
               <span
   className="relative flex items-center justify-center w-7 h-7 rounded-full overflow-hidden"
@@ -604,12 +604,12 @@ const Hero = ({ homeData }) => {
   }}
 >
   {/* Current Arrow */}
-  <span className="absolute rotate-[-13deg] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[180%] group-hover:-translate-y-[180%]">
+  <span className="absolute rotate-[-1deg] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[180%] group-hover:-translate-y-[180%]">
     <ArrowUpRight className="w-4 h-4" />
   </span>
 
   {/* Incoming Arrow */}
-  <span className="absolute rotate-[-13deg] translate-x-[-180%] translate-y-[180%] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:translate-y-0">
+  <span className="absolute rotate-[-1deg] translate-x-[-180%] translate-y-[180%] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:translate-y-0">
     <ArrowUpRight className="w-4 h-4" />
   </span>
 </span>

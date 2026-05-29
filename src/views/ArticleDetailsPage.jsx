@@ -1,14 +1,14 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { apiGetSingleArticle, apiAddArticleView } from '../helper/api';
 import { ArrowLeft, Calendar, Eye, Tag } from 'lucide-react';
 
-import HeaderOne from '../components/headerOne';
-import HeaderTwo from '../components/headerTwo';
-import Footer from '../components/primaryFooter';
 
 export default function ArticleDetailPage() {
-  const { articleId } = useParams();
+  const params = useParams();
+  const articleId = params?.articleId;
   const router = useRouter();
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -87,8 +87,6 @@ export default function ArticleDetailPage() {
   return (
 
     <>
-    {/* <HeaderOne/> */}
-    <HeaderTwo/>
     <div className=" mx-auto p-16">
       {/* Back button */}
       <button
@@ -175,8 +173,6 @@ export default function ArticleDetailPage() {
         </div>
       )}
     </div>
-    <Footer/>
-
     </>
   );
 }

@@ -1,3 +1,5 @@
+"use client";
+
 // components/HeaderOne.js
 import React, { useState, useEffect } from "react";
 import { apiGetPublicActiveCities } from "../helper/api";

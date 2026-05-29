@@ -1,3 +1,5 @@
+"use client";
+
 // context/CityContext.js
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 
@@ -11,9 +13,9 @@ export const useCity = () => {
   return context;
 };
 
-export const CityProvider = ({ children }) => {
-  const [selectedCity, setSelectedCity] = useState(null);
-  const [cities, setCities] = useState([]);
+export const CityProvider = ({ children, initialCity = null }) => {
+  const [selectedCity, setSelectedCity] = useState(initialCity);
+  const [cities, setCities] = useState(initialCity ? [initialCity] : []);
   const [loading, setLoading] = useState(true);
 
   // Load saved city on initial render

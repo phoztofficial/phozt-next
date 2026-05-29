@@ -1,14 +1,11 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { useCity } from '../context/CityContext';
 import { apiGetHomePageByLocation } from '../helper/api';
 import { ChevronUp } from 'lucide-react';
 import { buildFaqSchema, buildRatingSchema } from '../utils/seoSchema';
 
 // Regular imports for above-the-fold components
-import HeaderOne from '../components/headerOne';
-import HeaderTwo from '../components/headerTwo';
 import Hero from '../components/Hero';
 
 // Lazy load below-the-fold components
@@ -20,7 +17,6 @@ import RelatedLinks from '../components/RelatedLinks';
 import TopArticles from '../components/TopArticles';
 import AboutUs from '../components/AboutUs';
 import TopSearches from '../components/TopSearches';
-import PrimaryFooter from '../components/primaryFooter';
 import FaqSection from '../components/FaqSection';
 
 // Loading placeholders
@@ -45,7 +41,7 @@ const Preloader = () => (
         width="336"
         height="224"
         loading="eager"
-        fetchpriority="high"
+        fetchPriority="high"
         decoding="async"
         className="w-48 md:w-64 object-contain"
       />
@@ -80,27 +76,23 @@ const safeStorage = {
   },
 };
 
-function Home() {
+function Home({ initialData = null, initialCity = null }) {
   const { selectedCity } = useCity();
-  const [homeData, setHomeData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [showPreloader, setShowPreloader] = useState(true);
-  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const effectiveCity = selectedCity || initialCity;
+  const [homeData, setHomeData] = useState(initialData);
+  const [loading, setLoading] = useState(!initialData);
+  const [showPreloader, setShowPreloader] = useState(!initialData);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(Boolean(initialData));
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(Boolean(initialData));
   const [loadError, setLoadError] = useState(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
 
   const hasStartedLoadingRef = useRef(false);
   const safetyTimerRef = useRef(null);
-  const footerRef = useRef(null); // 👈 ref for footer
-
   // Scroll-to-top button logic (same as working project)
   useEffect(() => {
     const handleScroll = () => {
-      if (!footerRef.current) return;
-      const footerTop = footerRef.current.getBoundingClientRect().top;
-      const windowHeight = window.innerHeight;
-      setShowScrollButton(footerTop <= windowHeight);
+      setShowScrollButton(window.scrollY > 600);
     };
 
     window.addEventListener('scroll', handleScroll);
@@ -137,7 +129,8 @@ function Home() {
 
   // Main data loading effect
   useEffect(() => {
-    if (hasStartedLoadingRef.current || !selectedCity?._id) return;
+    if (initialData && (!selectedCity || selectedCity?._id === initialCity?._id)) return;
+    if (hasStartedLoadingRef.current || !effectiveCity?._id) return;
 
     hasStartedLoadingRef.current = true;
     const fetchHome = async () => {
@@ -147,7 +140,7 @@ function Home() {
         setLoading(true);
         setLoadError(null);
 
-        const res = await apiGetHomePageByLocation(selectedCity._id);
+        const res = await apiGetHomePageByLocation(effectiveCity._id);
 
         if (res.data.success) {
           setHomeData(res.data.data);
@@ -190,32 +183,11 @@ function Home() {
     return () => {
       hasStartedLoadingRef.current = false;
     };
-  }, [selectedCity]);
+  }, [effectiveCity?._id, initialData, initialCity?._id, selectedCity]);
 
   // Set document title and meta tags
   useEffect(() => {
-    if (homeData && !loading && selectedCity) {
-      const metaTitle =
-        homeData.seo?.metaTitle ||
-        `Best Photographers in ${selectedCity.cityName} | Phozt`;
-
-      const metaDescription =
-        homeData.seo?.metaDescription ||
-        `Hire professional photographers in ${selectedCity.cityName} for weddings, events, pre-wedding shoots and more.`;
-
-      document.title = metaTitle;
-
-      let metaDesc = document.querySelector('meta[name="description"]');
-      if (metaDesc) {
-        metaDesc.setAttribute('content', metaDescription);
-      } else {
-        metaDesc = document.createElement('meta');
-        metaDesc.name = 'description';
-        metaDesc.content = metaDescription;
-        document.head.appendChild(metaDesc);
-      }
-    }
-  }, [homeData, loading, selectedCity]);
+  }, [homeData, loading, effectiveCity]);
 
   if (showPreloader) {
     return <Preloader />;
@@ -224,8 +196,6 @@ function Home() {
   if (loading && hasLoadedOnce) {
     return (
       <div className="min-h-screen bg-white">
-        {/* <HeaderOne /> */}
-        <HeaderTwo />
         <div className="min-h-[60vh] flex items-center justify-center">
           <div className="text-center">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600"></div>
@@ -238,8 +208,6 @@ function Home() {
   if (loadError && !homeData) {
     return (
       <div className="min-h-screen bg-white flex flex-col">
-        {/* <HeaderOne /> */}
-        <HeaderTwo />
         <div className="flex-1 flex items-center justify-center p-4">
           <div className="text-center max-w-md">
             <div className="text-red-500 text-5xl mb-4">⚠️</div>
@@ -261,11 +229,11 @@ function Home() {
 
   const metaTitle =
     homeData?.seo?.metaTitle ||
-    `Best Photographers in ${selectedCity.cityName} | Phozt`;
+    `Best Photographers in ${effectiveCity?.cityName || 'India'} | Phozt`;
 
   const metaDescription =
     homeData?.seo?.metaDescription ||
-    `Hire professional photographers in ${selectedCity.cityName} for weddings, events, pre-wedding shoots and more.`;
+    `Hire professional photographers in ${effectiveCity?.cityName || 'India'} for weddings, events, pre-wedding shoots and more.`;
 
   const focusedKeyword = homeData?.seo?.focusedKeyword || '';
   const canonicalUrl =
@@ -274,7 +242,7 @@ function Home() {
   const aggregateRatingSchema = buildRatingSchema({
     ratingSchema: homeData?.ratingSchema || {},
     reviews: homeData?.reviews || [],
-    pageTitle: homeData?.basicInfo?.pageTitle || `Best Photographers in ${selectedCity.cityName}`,
+    pageTitle: homeData?.basicInfo?.pageTitle || `Best Photographers in ${effectiveCity?.cityName || 'India'}`,
     description: metaDescription,
     url: canonicalUrl,
     defaultType: 'LocalBusiness',
@@ -282,32 +250,14 @@ function Home() {
 
   return (
     <>
-      <Helmet key={selectedCity._id}>
-        <title>{metaTitle}</title>
-        <meta name="description" content={metaDescription} />
-        {focusedKeyword && <meta name="keywords" content={focusedKeyword} />}
-        <meta property="og:title" content={metaTitle} />
-        <meta property="og:description" content={metaDescription} />
-        <meta property="og:type" content="website" />
-        <link rel="canonical" href={canonicalUrl} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={metaTitle} />
-        <meta name="twitter:description" content={metaDescription} />
-        {faqSchema && (
-          <script type="application/ld+json">
-            {JSON.stringify(faqSchema)}
-          </script>
-        )}
-        {aggregateRatingSchema && (
-          <script type="application/ld+json">
-            {JSON.stringify(aggregateRatingSchema)}
-          </script>
-        )}
-      </Helmet>
+      {faqSchema && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
+      )}
+      {aggregateRatingSchema && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(aggregateRatingSchema) }} />
+      )}
 
       {/* ABOVE THE FOLD */}
-      {/* <HeaderOne /> */}
-      <HeaderTwo />
       <Hero homeData={homeData} />
 
       {/* BELOW THE FOLD - Lazy load */}
@@ -352,10 +302,6 @@ function Home() {
             <TopSearches searches={homeData?.topSearches || []} />
           
 
-          {/* Footer with ref attached */}
-          
-            <PrimaryFooter ref={footerRef} />
-          
         </>
       )}
 

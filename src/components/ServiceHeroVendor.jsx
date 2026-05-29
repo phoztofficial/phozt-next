@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useEffect } from "react";
 import { useRouter, useParams } from 'next/navigation';
 import { apiGetServiceVendorBySlug } from "../helper/api";
@@ -14,10 +16,14 @@ import {
   Share2,
 } from 'lucide-react'; // Added missing imports for icons
 
-export default function VendorDetailPage() {
-  const { vendorSlug } = useParams();
-  const [vendorData, setVendorData] = useState(null);
-  const [loading, setLoading] = useState(true);
+const fieldClass =
+  "w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-[14px] font-medium text-gray-900 placeholder:text-gray-500 placeholder:font-normal outline-none transition-all focus:border-[#F83482] focus:ring-4 focus:ring-pink-100";
+
+export default function VendorDetailPage({ vendorSlug: propVendorSlug, initialData = null }) {
+  const params = useParams();
+  const vendorSlug = propVendorSlug || params?.vendorSlug;
+  const [vendorData, setVendorData] = useState(initialData);
+  const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0); // Added state for current image
 
@@ -51,6 +57,7 @@ export default function VendorDetailPage() {
 
   useEffect(() => {
   const loadVendor = async () => {
+    if (initialData) return;
     if (!vendorSlug) {
       setError("No vendor slug provided");
       setLoading(false);
@@ -79,7 +86,7 @@ export default function VendorDetailPage() {
   };
 
   loadVendor();
-}, [vendorSlug]);
+}, [vendorSlug, initialData]);
 
   // Reset image index when vendor data changes
   useEffect(() => {
@@ -213,7 +220,7 @@ export default function VendorDetailPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-6">
       {/* Breadcrumb */}
-      <p className="text-sm text-gray-500 mb-4">
+      <p className="text-sm text-gray-700 mb-4 font-medium">
         {generateBreadcrumb()}
       </p>
 
@@ -315,7 +322,7 @@ export default function VendorDetailPage() {
           <div className="bg-white border rounded-lg p-5">
             <div className="flex items-start justify-between">
               <div>
-                <h1 className="text-2xl font-semibold flex items-center gap-2">
+                <h1 className="text-2xl font-semibold text-gray-800 flex items-center gap-2">
                   {vendor.studioName}
                   <span className="text-green-600 text-sm flex items-center gap-1">
                     <BadgeCheck size={16} />
@@ -353,14 +360,14 @@ export default function VendorDetailPage() {
 
             {/* Description */}
             <div className="mt-4">
-              <h3 className="font-medium mb-2">About</h3>
+              <h3 className="font-medium text-gray-700 mb-2">About</h3>
               <p className="text-gray-600">{vendor.studioDescription}</p>
             </div>
 
             {/* Services */}
             {vendor.services && vendor.services.length > 0 && (
               <div className="mt-4">
-                <h3 className="font-medium mb-2">Services Offered</h3>
+                <h3 className="font-medium text-gray-700 mb-2">Services Offered</h3>
                 <div className="flex flex-wrap gap-2">
                   {vendor.services.map((service, index) => (
                     <span
@@ -405,10 +412,10 @@ export default function VendorDetailPage() {
         <div>
           {/* Price Box */}
           <div className="border rounded-lg p-5 mb-4">
-            <h3 className="font-semibold mb-3">Pricing</h3>
+            <h3 className="font-semibold text-gray-700 mb-3">Pricing</h3>
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="font-medium">{vendor.pricing}</span>
+                <span className="font-medium text-gray-800">{vendor.pricing}</span>
                 <span className="text-gray-500">Package Price</span>
               </div>
               <div className="text-xs text-gray-500">
@@ -419,7 +426,7 @@ export default function VendorDetailPage() {
 
           {/* Contact Form */}
           <div className="border rounded-lg p-5">
-            <h4 className="font-medium mb-3">
+            <h4 className="font-medium text-gray-600 mb-3">
               Say Hi !
             </h4>
 
@@ -427,7 +434,7 @@ export default function VendorDetailPage() {
               <input
                 type="text"
                 placeholder="Full name*"
-                className="w-full border-b outline-none py-2 focus:border-blue-500"
+                className={fieldClass}
                 required
               />
 
@@ -435,13 +442,13 @@ export default function VendorDetailPage() {
                 <input
                   type="text"
                   value="+91"
-                  className="w-14 border-b outline-none py-2 bg-gray-50"
+                  className={fieldClass + " max-w-20 text-center"}
                   readOnly
                 />
                 <input
                   type="tel"
                   placeholder="Phone number*"
-                  className="flex-1 border-b outline-none py-2 focus:border-blue-500"
+                  className={fieldClass}
                   required
                 />
               </div>
@@ -449,17 +456,17 @@ export default function VendorDetailPage() {
               <input
                 type="email"
                 placeholder="Email address"
-                className="w-full border-b outline-none py-2 focus:border-blue-500"
+                className={fieldClass}
               />
 
               <input
                 type="date"
-                className="w-full border-b outline-none py-2 focus:border-blue-500"
+                className={fieldClass}
               />
 
               <textarea
                 placeholder="Details about my event"
-                className="w-full border rounded-lg p-2 text-sm focus:border-blue-500 focus:outline-none"
+                className={fieldClass+ " resize-none"}
                 rows="3"
               />
 
@@ -475,7 +482,7 @@ export default function VendorDetailPage() {
           {/* Related Vendors */}
           {relatedVendors && relatedVendors.length > 0 && (
             <div className="mt-6">
-              <h3 className="font-medium mb-3">Similar Vendors</h3>
+              <h3 className="font-medium text-gray-800 mb-3">Similar Vendors</h3>
               <div className="space-y-3">
                 {relatedVendors.slice(0, 3).map((relatedVendor, index) => (
                   <div
@@ -498,7 +505,7 @@ export default function VendorDetailPage() {
                               e.target.onerror = null;
                               e.target.style.display = 'none';
                               e.target.parentElement.innerHTML = `
-                      <div class="w-full h-full flex items-center justify-center font-bold text-gray-600">
+                      <div class="w-full  h-full flex items-center justify-center font-bold text-gray-600">
                         ${relatedVendor.studioName?.charAt(0).toUpperCase() || '?'}
                       </div>
                     `;
@@ -511,7 +518,7 @@ export default function VendorDetailPage() {
                         )}
                       </div>
                       <div>
-                        <h4 className="font-medium">{relatedVendor.studioName}</h4>
+                        <h4 className="font-medium text-gray-700">{relatedVendor.studioName}</h4>
                         <p className="text-sm text-gray-500">{relatedVendor.eventLocation}</p>
                       </div>
                     </div>

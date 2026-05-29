@@ -3,15 +3,11 @@
 import React, {
   useState,
   useEffect,
-  useRef,
 } from 'react';
 
 import { useParams, useRouter } from 'next/navigation';
-import { Helmet } from 'react-helmet-async';
 import { ChevronUp } from 'lucide-react';
 
-import HeaderTwo from '../components/headerTwo';
-import HeaderOne from '../components/headerOne';
 import ServiceHero from '../components/ServiceHero';
 
 import {
@@ -31,18 +27,17 @@ import ServiceReviewsSlider from '../components/ServiceReviewsSlider';
 import TopArticles from '../components/TopArticles';
 import ServiceAboutUs from '../components/ServiceAboutUs';
 import RelatedServiceLinks from '../components/RelatedServiceLinks';
-import PrimaryFooter from '../components/primaryFooter';
-import SecondaryFooter from '../components/secondaryFooter';
 import ServiceTopSearches from '../components/ServiceTopSearches';
 import FaqSection from '../components/FaqSection';
 
 
-function ServiceDynamic() {
-  const { slugUrl } = useParams();
+function ServiceDynamic({ slugUrl: propSlugUrl, initialData = null }) {
+  const params = useParams();
+  const slugUrl = propSlugUrl || params?.slugUrl;
   const router = useRouter();
 
-  const [serviceData, setServiceData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [serviceData, setServiceData] = useState(initialData);
+  const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState({
     budget: null,
@@ -54,15 +49,10 @@ function ServiceDynamic() {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [showScrollButton, setShowScrollButton] = useState(false);
 
-  const secondaryFooterRef = useRef(null); // 👈 ref on SecondaryFooter (last element)
-
-  // Scroll-to-top button — shows when SecondaryFooter is visible
+  // Scroll-to-top button
   useEffect(() => {
     const handleScroll = () => {
-      if (!secondaryFooterRef.current) return;
-      const footerTop = secondaryFooterRef.current.getBoundingClientRect().top;
-      const windowHeight = window.innerHeight;
-      setShowScrollButton(footerTop <= windowHeight);
+      setShowScrollButton(window.scrollY > 600);
     };
 
     window.addEventListener('scroll', handleScroll);
@@ -75,6 +65,7 @@ function ServiceDynamic() {
 
   useEffect(() => {
     const fetchServicePage = async () => {
+      if (initialData) return;
       if (!slugUrl) {
         setError('No service page specified');
         setLoading(false);
@@ -103,33 +94,7 @@ function ServiceDynamic() {
     };
 
     fetchServicePage();
-  }, [slugUrl]);
-
-  // Force update DOM meta tags (backup if Helmet fails)
-  useEffect(() => {
-    if (serviceData && !loading) {
-      const metaTitle =
-        serviceData.seo?.metaTitle ||
-        serviceData.basicInfo?.pageTitle ||
-        'Phozt Services';
-
-      const metaDescription =
-        serviceData.seo?.metaDescription ||
-        `Find the best ${serviceData.basicInfo?.pageTitle || 'photography'} services near you`;
-
-      document.title = metaTitle;
-
-      let metaDesc = document.querySelector('meta[name="description"]');
-      if (metaDesc) {
-        metaDesc.setAttribute('content', metaDescription);
-      } else {
-        metaDesc = document.createElement('meta');
-        metaDesc.name = 'description';
-        metaDesc.content = metaDescription;
-        document.head.appendChild(metaDesc);
-      }
-    }
-  }, [serviceData, loading]);
+  }, [slugUrl, initialData]);
 
   // Handle filter changes
   const handleFilterChange = (filterType, value) => {
@@ -159,16 +124,6 @@ function ServiceDynamic() {
   if (loading) {
   return (
     <div className="min-h-screen bg-gray-50 animate-pulsez-999">
-      <Helmet>
-        <title>Loading... | Phozt Services</title>
-        <meta
-          name="description"
-          content="Loading service page information..."
-        />
-      </Helmet>
-
-      <HeaderTwo />
-
       {/* HERO SHIMMER */}
       <div className="relative overflow-hidden bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200">
         <div className="max-w-7xl mx-auto px-4 py-6 lg:py-8">
@@ -266,8 +221,6 @@ function ServiceDynamic() {
         </div>
       </div>
 
-      {/* <PrimaryFooter />
-      <SecondaryFooter /> */}
     </div>
   );
 }
@@ -276,15 +229,6 @@ function ServiceDynamic() {
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <Helmet>
-          <title>Service Not Found | Phozt Services</title>
-          <meta
-            name="description"
-            content="The requested service page could not be found."
-          />
-        </Helmet>
-        {/* <HeaderOne /> */}
-        <HeaderTwo />
         <div className="max-w-7xl mx-auto px-4 py-16 text-center">
           <h2 className="text-2xl font-bold text-gray-800 mb-2">
             Service Not Found
@@ -296,8 +240,6 @@ function ServiceDynamic() {
             Go to Homepage
           </button>
         </div>
-        <PrimaryFooter />
-        <SecondaryFooter />
       </div>
     );
   }
@@ -338,36 +280,12 @@ function ServiceDynamic() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Helmet key={slugUrl}>
-        <title>{metaTitle}</title>
-        <meta name="description" content={metaDescription} />
-        {focusedKeyword && <meta name="keywords" content={focusedKeyword} />}
-        <meta property="og:title" content={metaTitle} />
-        <meta property="og:description" content={metaDescription} />
-        <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={metaTitle} />
-        <meta name="twitter:description" content={metaDescription} />
-        {basicInfo?.slugUrl && (
-          <link
-            rel="canonical"
-            href={canonicalUrl}
-          />
-        )}
-        {faqSchema && (
-          <script type="application/ld+json">
-            {JSON.stringify(faqSchema)}
-          </script>
-        )}
-        {aggregateRatingSchema && (
-          <script type="application/ld+json">
-            {JSON.stringify(aggregateRatingSchema)}
-          </script>
-        )}
-      </Helmet>
-
-      {/* <HeaderOne /> */}
-      <HeaderTwo />
+      {faqSchema && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
+      )}
+      {aggregateRatingSchema && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(aggregateRatingSchema) }} />
+      )}
 
       <ServiceHero
         serviceData={serviceData}
@@ -501,11 +419,6 @@ function ServiceDynamic() {
           </div>
         </div>
       </div>
-
-      <PrimaryFooter />
-
-      {/* SecondaryFooter gets the ref — it's the last element on the page */}
-      <SecondaryFooter ref={secondaryFooterRef} />
 
       {/* Scroll to Top Button */}
       {showScrollButton && (

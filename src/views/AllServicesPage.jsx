@@ -1,18 +1,17 @@
-import React, { useEffect, useState, useRef } from 'react';
+'use client';
+
+import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { apiGetPublicNavigation } from '../helper/api';
-import HeaderTwo from '../components/headerTwo';
 import { ChevronUp } from 'lucide-react';
-import PrimaryFooter from '../components/primaryFooter';
 
 const AllServicesPage = () => {
-  const { serviceId } = useParams();
-  const footerRef = useRef(null);
+  const params = useParams();
+  const serviceId = params?.serviceId;
 
   const [service, setService] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showScrollButton, setShowScrollButton] = useState(false);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
 
   useEffect(() => {
     const fetchService = async () => {
@@ -57,7 +56,7 @@ const AllServicesPage = () => {
   //         width="336"
   //         height="224"
   //         loading="eager"
-  //         fetchpriority="high"
+  //         fetchPriority="high"
   //         decoding="async"
   //         className="w-40 sm:w-52 md:w-64 lg:w-80 xl:w-96 animate-pulse"
   //       />
@@ -68,10 +67,9 @@ const AllServicesPage = () => {
   if (!service) {
     return <div className="p-10 text-center">Service not found</div>;
   }
-  if (loading && hasLoadedOnce) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-white">
-        <HeaderTwo />
         <div className="min-h-[60vh] flex items-center justify-center">
           <div className="text-center">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600"></div>
@@ -88,8 +86,6 @@ const AllServicesPage = () => {
   return (
     <>
      
-      <HeaderTwo />
-
       <section className="relative w-full h-[50vh] md:h-[60vh] lg:h-[85vh] xl:h-[95vh]">
         <img
           src={heroImage}
@@ -178,8 +174,6 @@ const AllServicesPage = () => {
         </button>
       )}
 
-     
-        <PrimaryFooter ref={footerRef} />
     </>
   );
 };

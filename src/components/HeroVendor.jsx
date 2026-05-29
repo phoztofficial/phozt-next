@@ -17,24 +17,26 @@ import {
   Share2,
 } from 'lucide-react';
 
-export default function VendorDetailPage() {
-  const { vendorSlug } = useParams();
+export default function VendorDetailPage({ vendorSlug: propVendorSlug, initialData = null }) {
+  const params = useParams();
+  const vendorSlug = propVendorSlug || params?.vendorSlug;
   const router = useRouter();
-  const [vendorData, setVendorData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [vendorData, setVendorData] = useState(initialData);
+  const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [viewTracked, setViewTracked] = useState(false); // To prevent double tracking
 
 
   useEffect(() => {
+    if (initialData) return;
     if (vendorSlug) {
       fetchVendorData(vendorSlug);
     } else {
       setError('No vendor slug provided');
       setLoading(false);
     }
-  }, [vendorSlug]);
+  }, [vendorSlug, initialData]);
 
   // Track vendor view when vendorData is loaded
   useEffect(() => {

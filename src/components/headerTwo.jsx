@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useEffect, useRef } from 'react';
 import { apiGetPublicNavigationCached, apiGetPublicHeader } from '../helper/api';
 
@@ -77,7 +79,7 @@ const HeaderTwo = () => {
             alt={logoAlt}
             width={160}
             height={40}
-            fetchpriority="high"
+            fetchPriority="high"
             loading="eager"
             decoding="async"
             className="h-10 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90"

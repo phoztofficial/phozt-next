@@ -24,6 +24,9 @@ import { apiGetHomePageByLocation } from '../helper/api';
 import { apiCreatePublicLead, apiSendOTP, apiResendOTP, apiVerifyOTP } from '../helper/api';
 import { useCity } from '../context/CityContext';
 
+const fieldClass =
+  "w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-[14px] font-medium text-gray-900 placeholder:text-gray-500 placeholder:font-normal outline-none transition-all duration-200 focus:border-[#F83482] focus:ring-4 focus:ring-pink-100";
+
 const FinestVendors = () => {
   const router = useRouter();
   const [vendorSections, setVendorSections] = useState([]);
@@ -987,7 +990,7 @@ const openPricingDialog = (e, vendor, sectionSelectedService) => {
                         value={pricingForm.name}
                         onChange={handlePricingFormChange}
                         required
-                        className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#F83482] focus:border-transparent"
+                        className={fieldClass}
                         placeholder="Enter your name"
                       />
                     </div>
@@ -1009,7 +1012,7 @@ const openPricingDialog = (e, vendor, sectionSelectedService) => {
                         }}
                         required
                         maxLength={10}
-                        className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#F83482] focus:border-transparent"
+                        className={fieldClass}
                         placeholder="Enter 10-digit mobile number"
                       />
                     </div>
@@ -1025,7 +1028,7 @@ const openPricingDialog = (e, vendor, sectionSelectedService) => {
                         value={pricingForm.email}
                         onChange={handlePricingFormChange}
                         required
-                        className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#F83482] focus:border-transparent"
+                        className={fieldClass}
                         placeholder="Enter your email"
                       />
                     </div>
@@ -1040,7 +1043,7 @@ const openPricingDialog = (e, vendor, sectionSelectedService) => {
                         name="address"
                         value={pricingForm.address}
                         onChange={handlePricingFormChange}
-                        className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#F83482] focus:border-transparent"
+                        className={fieldClass}
                         placeholder="Enter your address"
                       />
                     </div>
@@ -1055,7 +1058,7 @@ const openPricingDialog = (e, vendor, sectionSelectedService) => {
                         value={pricingForm.eventBudget}
                         onChange={handlePricingFormChange}
                         required
-                        className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#F83482] focus:border-transparent bg-white"
+                        className={fieldClass}
                       >
                         <option value="">Select Budget Range</option>
                         <option value="0-5000">0 – 5k</option>
@@ -1078,7 +1081,7 @@ const openPricingDialog = (e, vendor, sectionSelectedService) => {
                         onChange={handlePricingFormChange}
                         required
                         rows="4"
-                        className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#F83482] focus:border-transparent"
+                        className={fieldClass}
                         placeholder="Tell us about your requirements..."
                       />
                     </div>

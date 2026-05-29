@@ -5,9 +5,9 @@ import { SlugProvider } from "@/context/SlugContext";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-export default function Providers({ children }) {
+export default function Providers({ children, initialCity = null }) {
   return (
-    <CityProvider>
+    <CityProvider initialCity={initialCity}>
       <SlugProvider>
         {children}
         <ToastContainer />

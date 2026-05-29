@@ -3,7 +3,7 @@ import axios from 'axios';
 
 const UserAPI = axios.create({
   // baseURL: 'http://localhost:5000/api',
-  baseURL: 'https://phozt.com/api',
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://phozt.com/api', // Use env variable with fallback
 });
 
 let navigationCache = null;

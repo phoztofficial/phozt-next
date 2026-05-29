@@ -1,3 +1,5 @@
+"use client";
+
 // context/SlugContext.js
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 
