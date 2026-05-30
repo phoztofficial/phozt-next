@@ -79,6 +79,9 @@ export const fetchHomePageForDefaultCity = async () => {
 
     const homeResponse = await UserAPI.get(`/pages/location/${city._id || city.id}`);
     const homePayload = unwrapData(homeResponse);
+
+    console.log(homePayload);
+
     return { city, data: homePayload };
   } catch (error) {
     console.error("Failed to fetch default homepage SEO data:", error?.message || error);

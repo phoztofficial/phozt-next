@@ -183,7 +183,8 @@ const ReviewsSlider = () => {
       : '5.0';
 
   return (
-    <section className="max-w-6xl mx-auto px-4 py-20">
+            <section className="w-full bg-gradient-to-b from-white to-gray-50 py-16 px-4 md:px-8 lg:px-16">
+      <div className="max-w-6xl mx-auto">
       {/* Header with stats */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-6">
         <div>
@@ -405,6 +406,7 @@ const ReviewsSlider = () => {
             aria-label={`Go to review ${index + 1}`}
           />
         ))}
+      </div>
       </div>
     </section>
   );

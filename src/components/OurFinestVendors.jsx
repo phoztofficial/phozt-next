@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -20,19 +20,15 @@ import {
 
 import { FaWhatsapp } from 'react-icons/fa';
 
-import { apiGetHomePageByLocation } from '../helper/api';
 import { apiCreatePublicLead, apiSendOTP, apiResendOTP, apiVerifyOTP } from '../helper/api';
-import { useCity } from '../context/CityContext';
+
 
 const fieldClass =
   "w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-[14px] font-medium text-gray-900 placeholder:text-gray-500 placeholder:font-normal outline-none transition-all duration-200 focus:border-[#F83482] focus:ring-4 focus:ring-pink-100";
 
-const FinestVendors = () => {
+const FinestVendors = ({vendors}) => {
   const router = useRouter();
-  const [vendorSections, setVendorSections] = useState([]);
-  // const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [fetching, setFetching] = useState(false);
+
   const [currentImageIndexes, setCurrentImageIndexes] = useState({});
   
   // State for pricing dialog
@@ -67,7 +63,6 @@ const FinestVendors = () => {
     useRef(null),
   ];
 
-  const { selectedCity } = useCity();
 
   // Service icons mapping
   const serviceIcons = {
@@ -112,6 +107,45 @@ const FinestVendors = () => {
     }
     return () => clearInterval(interval);
   }, [otpTimer]);
+
+  const vendorSections = useMemo(() => {
+  return (vendors || []).map((group) => {
+    const serviceInfo = serviceIcons[group.selectedService] || {
+      icon: Users,
+      color: 'text-gray-600',
+    };
+
+    return {
+      id: group._id,
+      title: group.title || `Our Finest ${group.selectedService}`,
+      selectedService: group.selectedService,
+      icon: serviceInfo.icon,
+      color: serviceInfo.color,
+
+      vendors: (group.vendors || []).map((vendor) => ({
+        id: vendor._id,
+        name: vendor.studioName,
+        description: vendor.studioDescription,
+        eventLocation: vendor.eventLocation,
+        pricing: vendor.pricing,
+        area: vendor.area,
+        rating: Number(vendor.rating || 0),
+        reviewCount: vendor.reviewCount,
+        portfolioImages: vendor.portfolioImages || [],
+        portfolioImage: vendor.portfolioImages?.[0] || '',
+        vendorSlug: vendor.vendorSlug,
+        vendorId: vendor._id,
+        isPremium: vendor.isPremium,
+        phone: vendor.phone || '9071010096',
+
+        services: (vendor.services || []).map((service) => ({
+          icon: serviceListIcons[service] || Users,
+          text: service,
+        })),
+      })),
+    };
+  });
+}, [vendors]);
 
   // Handle pricing form input changes
   const handlePricingFormChange = (e) => {
@@ -393,99 +427,7 @@ const openPricingDialog = (e, vendor, sectionSelectedService) => {
     });
   };
 
-  // Fetch vendors when selectedCity changes
-  useEffect(() => {
-    if (selectedCity) {
-      fetchDynamicVendors(selectedCity);
-    } else {
-      setVendorSections([]);
-      setLoading(false);
-      setError('Please select a city to view vendors.');
-    }
-  }, [selectedCity]);
-
-  const fetchDynamicVendors = async (city) => {
-    try {
-      setFetching(true);
-      setError(null);
-
-      const cityId = city._id || city.id;
-      const response = await apiGetHomePageByLocation(cityId);
-
-      if (response.data.success && response.data.data?.otherVendors) {
-        const apiVendorGroups = response.data.data.otherVendors;
-
-        if (apiVendorGroups && apiVendorGroups.length > 0) {
-          // Transform all vendor groups
-          const transformedSections = apiVendorGroups.map(
-            (group, groupIndex) => {
-              const serviceInfo = serviceIcons[group.selectedService] || {
-                icon: Users,
-                color: 'text-gray-600',
-              };
-
-              const transformedVendors = (group.vendors || []).map(
-                (vendor) => ({
-                  id: vendor._id || `vendor-${groupIndex}-${Date.now()}`,
-                  name: vendor.studioName || `${group.selectedService} Service`,
-                  description:
-                    vendor.studioDescription ||
-                    `Professional ${group.selectedService.toLowerCase()} services`,
-                  eventLocation: vendor.eventLocation || 'Various locations',
-                  pricing: vendor.pricing || 'Custom pricing available',
-                  area: vendor.area || 'Multiple areas',
-                  rating: parseFloat(vendor.rating) || 0,
-                  reviewCount: vendor.reviewCount || null,
-                  services: (vendor.services || [])
-                    .slice(0, 4)
-                    .map((service) => ({
-                      icon: serviceListIcons[service] || Users,
-                      text: service,
-                    })),
-                  portfolioImages: vendor.portfolioImages || [],
-                  portfolioImage: vendor.portfolioImages?.[0] || '',
-                  isDynamic: true,
-                  vendorId: vendor._id,
-                  vendorSlug:
-                    vendor.vendorSlug ||
-                    vendor._id ||
-                    `vendor-${groupIndex}-${Date.now()}`,
-                  isPremium: vendor.isPremium || false,
-                  phone: vendor.phone || "9071010096",
-                }),
-              );
-
-              return {
-                id: group._id || `group-${groupIndex}`,
-                title: group.title || `Our Finest ${group.selectedService}`,
-                selectedService: group.selectedService,
-                vendors: transformedVendors,
-                icon: serviceInfo.icon,
-                color: serviceInfo.color,
-              };
-            },
-          );
-
-          setVendorSections(transformedSections);
-          setError(null);
-        } else {
-          setVendorSections([]);
-          setError(
-            `No vendors available for ${city.cityName || city.name} yet.`,
-          );
-        }
-      } else {
-        setVendorSections([]);
-        setError(`No vendor data available for ${city.cityName || city.name}.`);
-      }
-    } catch (error) {
-      setError('Failed to load vendors. Please try again.');
-      setVendorSections([]);
-    } finally {
-      setLoading(false);
-      setFetching(false);
-    }
-  };
+ 
 
   const handlePrevImage = (e, sectionId, vendorId) => {
     e.stopPropagation();
@@ -589,149 +531,10 @@ const openPricingDialog = (e, vendor, sectionSelectedService) => {
     );
   };
 
-  // Show loading only on initial load
-  // if (loading && !selectedCity) {
-  //   return (
-  //     <div className="w-full bg-white py-8 sm:py-12 md:py-16 px-4 sm:px-6 md:px-8 lg:px-16">
-  //       <div className="max-w-7xl mx-auto">
-  //         <div className="space-y-8 sm:space-y-12 md:space-y-16">
-  //           {[1, 2, 3, 4].map((sectionIndex) => (
-  //             <div key={sectionIndex}>
-  //               <div className="h-8 bg-gray-200 rounded w-48 sm:w-64 mb-6 sm:mb-8 animate-pulse"></div>
-  //               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-  //                 {[1, 2].map((vendorIndex) => (
-  //                   <div
-  //                     key={vendorIndex}
-  //                     className="border border-gray-300 rounded-lg overflow-hidden bg-white animate-pulse"
-  //                   >
-  //                     <div className="w-full h-48 sm:h-56 md:h-64 bg-gray-200"></div>
-  //                     <div className="p-4 sm:p-5 md:p-6">
-  //                       <div className="h-4 bg-gray-200 rounded w-3/4 mb-4"></div>
-  //                       <div className="h-6 bg-gray-200 rounded w-1/2 mb-3"></div>
-  //                       <div className="h-4 bg-gray-200 rounded w-full mb-2"></div>
-  //                       <div className="h-4 bg-gray-200 rounded w-5/6 mb-5"></div>
-  //                       <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-5">
-  //                         {[1, 2, 3, 4].map((i) => (
-  //                           <div
-  //                             key={i}
-  //                             className="h-12 bg-gray-200 rounded-lg"
-  //                           ></div>
-  //                         ))}
-  //                       </div>
-  //                       <div className="flex gap-3">
-  //                         <div className="flex-1 h-11 bg-gray-200 rounded-lg"></div>
-  //                         <div className="w-11 h-11 bg-gray-200 rounded-lg"></div>
-  //                         <div className="w-11 h-11 bg-gray-200 rounded-lg"></div>
-  //                       </div>
-  //                     </div>
-  //                   </div>
-  //                 ))}
-  //               </div>
-  //             </div>
-  //           ))}
-  //         </div>
-  //       </div>
-  //     </div>
-  //   );
-  // }
 
-  // Show error with retry option
-  if (error && vendorSections.length === 0 && selectedCity) {
-    return (
-      <div className="w-full bg-white py-8 sm:py-12 md:py-16 px-4 sm:px-6 md:px-8 lg:px-16">
-        <div className="max-w-7xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-800 mb-4">
-            Our Finest Vendors
-          </h2>
-          <div className="text-center py-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
-              <Users className="w-8 h-8 text-gray-400" />
-            </div>
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">
-              Unable to Load Vendors
-            </h3>
-            <p className="text-gray-500 mb-6">{error}</p>
-            <button
-              onClick={handleRetry}
-              disabled={fetching}
-              className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition-colors disabled:bg-blue-400"
-            >
-              {fetching ? 'Loading...' : 'Try Again'}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Show empty state when no city is selected
-  if (!selectedCity && !loading && !error) {
-    return (
-      <div className="w-full bg-white py-8 sm:py-12 md:py-16 px-4 sm:px-6 md:px-8 lg:px-16">
-        <div className="max-w-7xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-800 mb-4">
-            Our Finest Vendors
-          </h2>
-          <div className="text-center py-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 mb-4">
-              <Users className="w-8 h-8 text-blue-400" />
-            </div>
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">
-              Select a City
-            </h3>
-            <p className="text-gray-500 mb-6">
-              Please select a city from the header dropdown to view vendors.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Show empty state when no vendors are available
-  if (vendorSections.length === 0 && !fetching && !error && selectedCity) {
-    return (
-      <div className="w-full bg-white py-8 sm:py-12 md:py-16 px-4 sm:px-6 md:px-8 lg:px-16">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between mb-8 sm:mb-12">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-800">
-              Our Finest Vendors
-            </h2>
-            {selectedCity && (
-              <div className="flex items-center bg-blue-50 text-blue-700 px-4 py-2 rounded-full">
-                <svg
-                  className="w-5 h-5 mr-2"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                <span className="font-medium">
-                  {selectedCity.cityName || selectedCity.name}
-                </span>
-              </div>
-            )}
-          </div>
-          <div className="text-center py-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
-              <Users className="w-8 h-8 text-gray-400" />
-            </div>
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">
-              No Vendors Available
-            </h3>
-            <p className="text-gray-500 mb-6">
-              No vendors configured for{' '}
-              {selectedCity.cityName || selectedCity.name} yet.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (!vendorSections.length) {
+  return null;
+}
 
   return (
     <div className="w-full bg-white py-8 sm:py-12 md:py-16 px-4 sm:px-6 md:px-8 lg:px-16">

@@ -59,6 +59,8 @@ const TopArticles = ({ serviceName, topSearches }) => {
     try {
       const res = await apiGetAllArticles();
 
+      console.log('Fetched articles:', res.data.articles);
+
       let filteredArticles = (res.data.articles || []).filter(
         (article) =>
           article.status === 'published' &&
@@ -133,8 +135,8 @@ const TopArticles = ({ serviceName, topSearches }) => {
   };
 
   return (
-    <section className="max-w-6xl mx-auto px-4 py-16 relative">
-      {/* HEADER */}
+        <section className="w-full bg-gradient-to-b from-white to-gray-50 py-16 px-4 md:px-8 lg:px-16">
+      <div className="max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-8">
         <h2 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
           {getSectionTitle()}
@@ -192,7 +194,7 @@ const TopArticles = ({ serviceName, topSearches }) => {
 
             {/* CONTENT */}
             <div className="p-5">
-              <h3 className="font-bold text-lg mb-3 line-clamp-2 group-hover:text-blue-600 transition-colors">
+              <h3 className="font-bold text-lg text-gray-700 mb-3 line-clamp-2 group-hover:text-blue-600 transition-colors">
                 {article.title}
               </h3>
 
@@ -211,6 +213,7 @@ const TopArticles = ({ serviceName, topSearches }) => {
             </div>
           </div>
         ))}
+      </div>
       </div>
     </section>
   );

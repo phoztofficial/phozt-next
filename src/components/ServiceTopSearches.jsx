@@ -117,7 +117,7 @@ const ServiceTopSearches = ({
               {processedSearches.map((search, index) => (
                 <span 
                   key={index}
-                  className="flex-shrink-0 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+                  className="flex-shrink-0 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer whitespace-nowrap text-gray-700"
                 >
                   {search}
                 </span>

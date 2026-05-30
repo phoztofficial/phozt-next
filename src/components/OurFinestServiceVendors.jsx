@@ -143,7 +143,7 @@ const AutoScrollImage = ({ imgs, vendorName, isPremium, sectionId, vendorId, img
 
   {isPremium && (
     <div className="absolute left-1.5 top-1.5">
-      <span className="inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-1.5 py-0.5 text-[8px] font-bold text-white shadow-md backdrop-blur-sm">
+      <span className="inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-md backdrop-blur-sm">
         <Crown size={7} fill="white" /> Premium
       </span>
     </div>
@@ -447,9 +447,9 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
                       <div className="mb-1.5 flex items-center justify-between gap-1">
                         <div className="flex min-w-0 items-center gap-0.5">
                           <MapPin size={9} className="shrink-0 text-[#F83482]" />
-                          <span className="truncate text-[9px] text-gray-400">{vendor.eventLocation}</span>
+                          <span className="truncate text-[11px] text-gray-400">{vendor.eventLocation}</span>
                         </div>
-                        <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-yellow-200 bg-yellow-50 px-1.5 py-0.5 text-[9px] font-bold text-yellow-800">
+                        <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-yellow-200 bg-yellow-50 px-1.5 py-0.5 text-[10px] font-bold text-yellow-800">
                           <Star size={8} fill="#d97706" stroke="none" /> {rNum}
                           <span className="font-normal text-yellow-600">({reviewCount})</span>
                         </div>
@@ -462,7 +462,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
  
                       {/* Description */}
                       {vendor.description && (
-                        <p className="mb-2 line-clamp-2 text-[10px] leading-relaxed text-gray-400">
+                        <p className="mb-2 line-clamp-2 text-[14px] leading-relaxed text-gray-400">
                           {vendor.description}
                         </p>
                       )}
@@ -482,16 +482,16 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
                       )}
  
                       {/* Pricing */}
-                      <div className="mb-2 flex items-center justify-between border-t border-gray-100 pt-2">
-                        <span className="text-[9px] text-gray-400">Starting at</span>
-                        <span className="text-[11px] font-bold text-[#111118]">{vendor.pricing}</span>
+                      <div className="mb-2 flex items-center justify-start gap-2  border-t border-gray-100 pt-2">
+                        <span className="text-[11px] text-gray-400">Starting at</span>
+                        <span className="text-[12px] font-bold text-[#111118]">{vendor.pricing}</span>
                       </div>
  
                       {/* Action Buttons */}
                       <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={(e) => openPricing(e, vendor, section.selectedService)}
-                          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#F83482] py-1.5 text-[10px] font-semibold text-white transition hover:opacity-90 active:scale-[0.97] sm:text-[11px]"
+                          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#F83482] py-1.5 text-[12px] font-semibold text-white transition hover:opacity-90 active:scale-[0.97] sm:text-[12px]"
                         >
                           Pricing <ArrowRight size={10} />
                         </button>
@@ -502,15 +502,15 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
                             const msg = buildWhatsAppMessage(vendor, section.selectedService);
                             window.open(`https://wa.me/${vendor.phone || "9071010096"}?text=${encodeURIComponent(msg)}`, "_blank");
                           }}
-                          className="flex h-[28px] w-[28px] items-center justify-center rounded-lg border border-gray-100 bg-gray-50"
+                          className="flex h-[32px] w-[32px] items-center justify-center rounded-lg border border-gray-100 bg-gray-50"
                         >
-                          <FaWhatsapp size={13} className="text-[#25d366]" />
+                          <FaWhatsapp size={16} className="text-[#25d366]" />
                         </button>
                         <button
                           onClick={(e) => { e.stopPropagation(); e.preventDefault(); window.location.href = `tel:${vendor.phone || "9071010096"}`; }}
-                          className="flex h-[28px] w-[28px] items-center justify-center rounded-lg border border-gray-100 bg-gray-50"
+                          className="flex h-[32px] w-[32px] items-center justify-center rounded-lg border border-gray-100 bg-gray-50"
                         >
-                          <Phone size={12} className="text-gray-400" />
+                          <Phone size={16} className="text-gray-400" />
                         </button>
                       </div>
                     </div>

@@ -98,32 +98,6 @@ const RelatedLinks = () => {
   const leftColumn = validLinkPairs.slice(0, midIndex);
   const rightColumn = validLinkPairs.slice(midIndex);
 
-  // Loading state
-  // if (loading) {
-  //   return (
-  //     <section className="max-w-6xl mx-auto px-4 py-10">
-  //       <div className="border rounded-md p-6 bg-white">
-  //         <div className="animate-pulse">
-  //           <div className="h-6 bg-gray-200 rounded w-64 mb-4"></div>
-  //           <div className="h-px bg-gray-200 my-4"></div>
-  //           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-  //             <div className="space-y-2">
-  //               {[...Array(5)].map((_, i) => (
-  //                 <div key={i} className="h-4 bg-gray-200 rounded"></div>
-  //               ))}
-  //             </div>
-  //             <div className="space-y-2">
-  //               {[...Array(5)].map((_, i) => (
-  //                 <div key={i} className="h-4 bg-gray-200 rounded"></div>
-  //               ))}
-  //             </div>
-  //           </div>
-  //         </div>
-  //       </div>
-  //     </section>
-  //   );
-  // }
-
   // Error state
   if (error) {
     return (
@@ -187,7 +161,7 @@ const RelatedLinks = () => {
 
   // Success state - Dynamic content
   return (
-    <section className="max-w-6xl mx-auto px-4 py-10">
+            <section className="w-full bg-gradient-to-b from-white to-gray-50 py-16 px-4 md:px-8 lg:px-16">
       <div className="border-2 border-gray-500 rounded-md p-6 bg-white">
         {/* Heading with city name */}
         <h2 className="text-xl font-semibold text-gray-800">

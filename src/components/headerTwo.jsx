@@ -5,7 +5,7 @@ import { apiGetPublicNavigationCached, apiGetPublicHeader } from '../helper/api'
 
  
 const COMPANY_LINKS = [
-  { label: 'About',      href: '/about' },
+  { label: 'About',      href: '/about-us' },
   { label: 'Leadership', href: '/leadership' },
   { label: 'Partners',   href: '/partners' },
   { label: 'Careers',    href: '/careers' },
@@ -135,9 +135,22 @@ const HeaderTwo = () => {
               </div>
             )}
           </div>
+
+
  
           {/* Innovation & Insights */}
-          
+           <a
+            href="/learn"
+            className="text-white/85 hover:text-white hover:bg-white/15 text-sm font-normal px-[18px] py-[7px] rounded-full transition-all duration-200 whitespace-nowrap"
+          >
+            Learn
+          </a>
+          <a
+            href="/plan-hub"
+            className="text-white/85 hover:text-white hover:bg-white/15 text-sm font-normal px-[18px] py-[7px] rounded-full transition-all duration-200 whitespace-nowrap"
+          >
+            Plan Hub
+          </a>
         </nav>
  
         {/* Right side */}
