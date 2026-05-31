@@ -436,8 +436,8 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
  
                       {/* Price */}
                       <div className="mb-4">
-                        <p className="mb-0.5 text-[12px] font-semibold uppercase tracking-wider text-gray-400">Starting at</p>
-                        <p className="text-[20px] font-bold text-gray-900">
+                        <p className="mb-0.5 text-[12px] font-semibold tracking-wider text-gray-400">Starting at</p>
+                        <p className="text-[14px] font-bold text-gray-900">
                           {vendor.pricing}
                         </p>
                       </div>
@@ -461,7 +461,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
                           style={{ border: "1px solid #ececec", background: "#fafafa" }}
                           aria-label="WhatsApp"
                         >
-                          <FaWhatsapp size={20} className="text-[#25d366]" />
+                          <FaWhatsapp size={30} className="text-[#25d366]" />
                         </button>
  
                         <button
@@ -470,7 +470,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
                           style={{ border: "1px solid #ececec", background: "#fafafa" }}
                           aria-label="Call"
                         >
-                          <Phone size={18} className="text-gray-500" />
+                          <Phone size={22} className="text-gray-500" />
                         </button>
                       </div>
                     </div>
