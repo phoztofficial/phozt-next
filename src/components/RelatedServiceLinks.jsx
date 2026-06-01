@@ -164,68 +164,46 @@ const RelatedLinks = ({
 
   // Success state - Dynamic content
   return (
-    <section className="max-w-6xl mx-auto px-4 py-10">
-      <div className="border rounded-md p-6 bg-white">
-        {/* Heading with city name */}
-        <h2 className="text-xl font-semibold text-gray-800">
-          RELATED SERVICES IN{' '}
-          {cityData?.cityName?.toUpperCase() ||
-            cityData?.name?.toUpperCase() ||
-            'YOUR AREA'}
-        </h2>
+   <section className="max-w-6xl mx-auto px-4 py-16">
+  <div className="">
+    {/* Heading */}
+    <div className="mb-8">
+      <p className="text-xs uppercase tracking-[0.25em] text-gray-400 font-medium">
+        Related Services We Offer
+      </p>
+    </div>
 
-        <hr className="my-4" />
+      
 
         {/* Two Columns - Dynamic Content */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-gray-700 text-sm leading-relaxed">
-          {/* Left side - Dynamic */}
-          <div className="space-y-2">
-            {leftColumn.length > 0 ? (
-              leftColumn.map((pair, index) => (
-                <a
-                  key={pair._id || index}
-                  href={pair.linkUrl || '#'}
-                  target={pair.linkUrl?.startsWith('http') ? '_blank' : '_self'}
-                  rel="noopener noreferrer"
-                  className="flex items-start group no-underline hover:text-blue-600 transition-colors cursor-pointer"
-                >
-                  <span className="text-gray-400 mr-2 mt-1">•</span>
-                  <span className="group-hover:underline">
-                    {getServiceText(pair)}
-                  </span>
-                </a>
-              ))
-            ) : (
-              <p className="text-gray-500">
-                No services listed in this column.
-              </p>
-            )}
-          </div>
-
-          {/* Right side - Dynamic */}
-          <div className="space-y-2">
-            {rightColumn.length > 0 ? (
-              rightColumn.map((pair, index) => (
-                <a
-                  key={pair._id || index}
-                  href={pair.linkUrl || '#'}
-                  target={pair.linkUrl?.startsWith('http') ? '_blank' : '_self'}
-                  rel="noopener noreferrer"
-                  className="flex items-start group no-underline hover:text-blue-600 transition-colors cursor-pointer"
-                >
-                  <span className="text-gray-400 mr-2 mt-1">•</span>
-                  <span className="group-hover:underline">
-                    {getServiceText(pair)}
-                  </span>
-                </a>
-              ))
-            ) : (
-              <p className="text-gray-500">
-                No services listed in this column.
-              </p>
-            )}
-          </div>
-        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+  {validLinkPairs.map((pair, index) => (
+    <a
+      key={pair._id || index}
+      href={pair.linkUrl || '#'}
+      target={pair.linkUrl?.startsWith('http') ? '_blank' : '_self'}
+      rel="noopener noreferrer"
+      className="
+        group
+        rounded-2xl
+        border border-gray-200
+        bg-gray-50
+        px-4
+        py-3
+        text-gray-700
+        transition-all
+        duration-300
+        hover:bg-white
+        hover:border-gray-300
+        hover:shadow-md
+      "
+    >
+      <span className="block text-[15px] font-medium">
+        {getServiceText(pair)}
+      </span>
+    </a>
+  ))}
+</div>
       </div>
     </section>
   );

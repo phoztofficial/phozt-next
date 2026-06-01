@@ -16,34 +16,148 @@ import {
   ChevronRight,
   Crown,
   X,
+  MapPin,
+  ArrowRight,
+  Check,
+  Sparkles,
 } from 'lucide-react';
-
+ 
 import { FaWhatsapp } from 'react-icons/fa';
-
+ 
 import { apiCreatePublicLead, apiSendOTP, apiResendOTP, apiVerifyOTP } from '../helper/api';
-
-
+ 
+// ─── Design helpers (from Document 1) ────────────────────────────────────────
+const gradients = [
+  'linear-gradient(135deg,#fce4ec,#f8bbd9)',
+  'linear-gradient(135deg,#e8f5e9,#c8e6c9)',
+  'linear-gradient(135deg,#ede7f6,#d1c4e9)',
+  'linear-gradient(135deg,#e3f2fd,#bbdefb)',
+  'linear-gradient(135deg,#fff8e1,#ffecb3)',
+];
+ 
+const placeholderGradient = (name = '') => {
+  const h = name.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  return gradients[h % gradients.length];
+};
+ 
 const fieldClass =
-  "w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-[14px] font-medium text-gray-900 placeholder:text-gray-500 placeholder:font-normal outline-none transition-all duration-200 focus:border-[#F83482] focus:ring-4 focus:ring-pink-100";
-
-const FinestVendors = ({vendors}) => {
+  'w-full rounded-2xl border border-gray-200 bg-gray-50 px-5 py-4 text-[16px] font-medium text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-[#F83482] focus:bg-white focus:ring-4 focus:ring-pink-100';
+ 
+// ─── WhatsApp message builder (from Document 1) ───────────────────────────────
+const buildWhatsAppMessage = (vendor, serviceName) => {
+  const services = vendor.services?.map((s) => s.text).join(', ') || 'N/A';
+  return `Hello! 🙏\n\nI am interested in the following vendor:\n\n*Vendor Details:*\n• Studio Name: ${vendor.name}\n• Location: ${vendor.eventLocation || 'N/A'}\n• Service Category: ${serviceName || 'N/A'}\n• Sub-services: ${services}\n• Starting Price: ${vendor.pricing || 'N/A'}\n• Rating: ${vendor.rating || 'N/A'}\n\nPlease share more details and a customised quote for my event.\n\nThank you!`;
+};
+ 
+// ─── Internal ImageSlider (from Document 1) ───────────────────────────────────
+const ImageSlider = ({ imgs, vendorName, sectionId, vendorId, imgIndexes, setImgIndexes }) => {
+  const timerRef = useRef(null);
+  const cardRef = useRef(null);
+  const key = `${sectionId}-${vendorId}`;
+  const idx = imgIndexes[key] || 0;
+  const multi = imgs.length > 1;
+ 
+  useEffect(() => {
+    if (!multi) return;
+    const el = cardRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          timerRef.current = setInterval(() => {
+            setImgIndexes((p) => ({ ...p, [key]: ((p[key] || 0) + 1) % imgs.length }));
+          }, 2500);
+        } else {
+          clearInterval(timerRef.current);
+        }
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(el);
+    return () => { observer.disconnect(); clearInterval(timerRef.current); };
+  }, [multi, imgs.length, key]);
+ 
+  const prev = (e) => {
+    e.stopPropagation();
+    clearInterval(timerRef.current);
+    setImgIndexes((p) => ({ ...p, [key]: (p[key] || 0) === 0 ? imgs.length - 1 : (p[key] || 0) - 1 }));
+  };
+  const next = (e) => {
+    e.stopPropagation();
+    clearInterval(timerRef.current);
+    setImgIndexes((p) => ({ ...p, [key]: ((p[key] || 0) + 1) % imgs.length }));
+  };
+ 
+  return (
+    <div ref={cardRef} className="h-full w-full">
+      <div
+        className="flex h-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ width: `${imgs.length * 100}%`, transform: `translateX(-${idx * (100 / imgs.length)}%)` }}
+      >
+        {imgs.map((img, i) => (
+          <div key={i} className="h-full flex-shrink-0" style={{ width: `${100 / imgs.length}%` }}>
+            <img src={img} alt={`${vendorName}-${i}`} className="h-full w-full object-cover" />
+          </div>
+        ))}
+      </div>
+ 
+      {multi && (
+        <>
+          <button onClick={prev} className="absolute left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 shadow transition hover:scale-110">
+            <ChevronLeft size={16} className="text-gray-700" />
+          </button>
+          <button onClick={next} className="absolute right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 shadow transition hover:scale-110">
+            <ChevronRight size={16} className="text-gray-700" />
+          </button>
+          <div className="absolute bottom-12 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
+            {imgs.map((_, di) => (
+              <span key={di} className={`block rounded-full transition-all duration-500 ${di === idx ? 'h-1.5 w-4 bg-white' : 'h-1.5 w-1.5 bg-white/50'}`} />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+ 
+// ─── Service icon map ─────────────────────────────────────────────────────────
+const serviceListIcons = {
+  Photography: Camera,
+  'Drone and wall': Users,
+  'Traditional photo and video': Video,
+  'Editing and Album Design': Image,
+  'Flower Decoration': Flower2,
+  'Baloon Decoration': Flower2,
+  'Customized Themes and Banner': Flower2,
+  'Magic Show': Sparkles,
+  'Bridal Makeup and Makeover': Brush,
+  'Party and fashion': Brush,
+  'Maybelline,Lakme,MAC': Brush,
+  'Hair styling and saree draping': Brush,
+  'South Meal and north Meal': Utensils,
+  'Banana Leaf Catering': Utensils,
+  'Live Counters and Food Stations': Utensils,
+  'Buffet and Plated Service': Utensils,
+};
+ 
+// ─── Main Component ───────────────────────────────────────────────────────────
+const FinestVendors = ({ vendors }) => {
   const router = useRouter();
-
+ 
+  // ── All state from Document 2 (untouched) ──
   const [currentImageIndexes, setCurrentImageIndexes] = useState({});
-  
-  // State for pricing dialog
+ 
   const [showPricingDialog, setShowPricingDialog] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [pricingForm, setPricingForm] = useState({
     name: '',
-    contact: '', // Changed from mobile to contact to match API
+    contact: '',
     email: '',
-    requirementDetails: '', // Changed from requirements to requirementDetails
+    requirementDetails: '',
     address: '',
-    eventBudget: '', // Added budget dropdown
+    eventBudget: '',
   });
-  
-  // OTP related states
+ 
   const [loading, setLoading] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
   const [showOtpDialog, setShowOtpDialog] = useState(false);
@@ -52,8 +166,7 @@ const FinestVendors = ({vendors}) => {
   const [otpTimer, setOtpTimer] = useState(0);
   const [canResend, setCanResend] = useState(false);
   const [otpPhoneNumber, setOtpPhoneNumber] = useState('');
-  
-  // Refs for OTP inputs
+ 
   const inputRefs = [
     useRef(null),
     useRef(null),
@@ -62,36 +175,15 @@ const FinestVendors = ({vendors}) => {
     useRef(null),
     useRef(null),
   ];
-
-
-  // Service icons mapping
+ 
   const serviceIcons = {
     Photography: { icon: Camera, color: 'text-blue-600' },
     Decoration: { icon: Flower2, color: 'text-pink-600' },
     Makeup: { icon: Brush, color: 'text-purple-600' },
     Catering: { icon: Utensils, color: 'text-orange-600' },
   };
-
-  const serviceListIcons = {
-    Photography: Camera,
-    'Drone and wall': Users,
-    'Traditional photo and video': Video,
-    'Editing and Album Design': Image,
-    'Flower Decoration': Flower2,
-    'Baloon Decoration': Flower2,
-    'Customized Themes and Banner': Flower2,
-    'Magic Show': Flower2,
-    'Bridal Makeup and Makeover': Brush,
-    'Party and fashion': Brush,
-    'Maybelline,Lakme,MAC': Brush,
-    'Hair styling and saree draping': Brush,
-    'South Meal and north Meal': Utensils,
-    'Banana Leaf Catering': Utensils,
-    'Live Counters and Food Stations': Utensils,
-    'Buffet and Plated Service': Utensils,
-  };
-
-  // OTP Timer effect
+ 
+  // OTP Timer effect (from Document 2 — untouched)
   useEffect(() => {
     let interval;
     if (otpTimer > 0) {
@@ -107,97 +199,86 @@ const FinestVendors = ({vendors}) => {
     }
     return () => clearInterval(interval);
   }, [otpTimer]);
-
+ 
+  // vendorSections memo (from Document 2 — untouched)
   const vendorSections = useMemo(() => {
-  return (vendors || []).map((group) => {
-    const serviceInfo = serviceIcons[group.selectedService] || {
-      icon: Users,
-      color: 'text-gray-600',
-    };
-
-    return {
-      id: group._id,
-      title: group.title || `Our Finest ${group.selectedService}`,
-      selectedService: group.selectedService,
-      icon: serviceInfo.icon,
-      color: serviceInfo.color,
-
-      vendors: (group.vendors || []).map((vendor) => ({
-        id: vendor._id,
-        name: vendor.studioName,
-        description: vendor.studioDescription,
-        eventLocation: vendor.eventLocation,
-        pricing: vendor.pricing,
-        area: vendor.area,
-        rating: Number(vendor.rating || 0),
-        reviewCount: vendor.reviewCount,
-        portfolioImages: vendor.portfolioImages || [],
-        portfolioImage: vendor.portfolioImages?.[0] || '',
-        vendorSlug: vendor.vendorSlug,
-        vendorId: vendor._id,
-        isPremium: vendor.isPremium,
-        phone: vendor.phone || '9071010096',
-
-        services: (vendor.services || []).map((service) => ({
-          icon: serviceListIcons[service] || Users,
-          text: service,
+    return (vendors || []).map((group) => {
+      const serviceInfo = serviceIcons[group.selectedService] || {
+        icon: Users,
+        color: 'text-gray-600',
+      };
+ 
+      return {
+        id: group._id,
+        title: group.title || `Our Finest ${group.selectedService}`,
+        selectedService: group.selectedService,
+        icon: serviceInfo.icon,
+        color: serviceInfo.color,
+ 
+        vendors: (group.vendors || []).map((vendor) => ({
+          id: vendor._id,
+          name: vendor.studioName,
+          description: vendor.studioDescription,
+          eventLocation: vendor.eventLocation,
+          pricing: vendor.pricing,
+          area: vendor.area,
+          rating: Number(vendor.rating || 0),
+          reviewCount: vendor.reviewCount,
+          portfolioImages: vendor.portfolioImages || [],
+          portfolioImage: vendor.portfolioImages?.[0] || '',
+          vendorSlug: vendor.vendorSlug,
+          vendorId: vendor._id,
+          isPremium: vendor.isPremium,
+          phone: vendor.phone || '9071010096',
+          services: (vendor.services || []).map((service) => ({
+            icon: serviceListIcons[service] || Users,
+            text: service,
+          })),
         })),
-      })),
-    };
-  });
-}, [vendors]);
-
-  // Handle pricing form input changes
+      };
+    });
+  }, [vendors]);
+ 
+  // ── All handlers from Document 2 (untouched) ──
+ 
   const handlePricingFormChange = (e) => {
     const { name, value } = e.target;
-    setPricingForm(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setPricingForm((prev) => ({ ...prev, [name]: value }));
   };
-
-  // Handle OTP input changes
+ 
   const handleOtpChange = (index, value) => {
-    // Allow only digits
     if (value && !/^\d+$/.test(value)) return;
-    
     const newOtpValues = [...otpValues];
     newOtpValues[index] = value;
     setOtpValues(newOtpValues);
-
-    // Auto-focus next input
     if (value && index < 5) {
       inputRefs[index + 1].current.focus();
     }
   };
-
+ 
   const handleOtpKeyDown = (index, e) => {
-    // Handle backspace
     if (e.key === 'Backspace' && !otpValues[index] && index > 0) {
       inputRefs[index - 1].current.focus();
     }
   };
-
+ 
   const handleOtpPaste = (e) => {
     e.preventDefault();
     const pastedData = e.clipboardData.getData('text');
     const pastedDigits = pastedData.replace(/\D/g, '').slice(0, 6);
-    
     if (pastedDigits) {
       const newOtpValues = [...otpValues];
       for (let i = 0; i < pastedDigits.length; i++) {
         newOtpValues[i] = pastedDigits[i];
       }
       setOtpValues(newOtpValues);
-      
-      // Focus the next empty input or last input
       const nextIndex = Math.min(pastedDigits.length, 5);
       if (nextIndex <= 5) {
         inputRefs[nextIndex].current.focus();
       }
     }
   };
-
+ 
   const resetOtpDialog = () => {
     setOtpValues(['', '', '', '', '', '']);
     setSubmittedData(null);
@@ -205,7 +286,7 @@ const FinestVendors = ({vendors}) => {
     setCanResend(false);
     setOtpPhoneNumber('');
   };
-
+ 
   const redirectToThankYou = () => {
     router.push('/thank-you', {
       state: {
@@ -214,23 +295,18 @@ const FinestVendors = ({vendors}) => {
       },
     });
   };
-
+ 
   const handleSendOTP = async (phoneNumber) => {
     try {
       setOtpLoading(true);
       const response = await apiSendOTP(phoneNumber);
-      
       if (response?.data?.success) {
         toast.success('OTP sent successfully!');
-        setOtpTimer(60); // 60 seconds timer for resend
+        setOtpTimer(60);
         setCanResend(false);
-        
-        // In development mode, show OTP in console
         if (process.env.NODE_ENV === 'development' && response.data.data?.otp) {
           console.log('📱 Development OTP:', response.data.data.otp);
-          toast.info(`Dev OTP: ${response.data.data.otp}`, {
-            autoClose: 10000,
-          });
+          toast.info(`Dev OTP: ${response.data.data.otp}`, { autoClose: 10000 });
         }
       } else {
         toast.error(response?.data?.message || 'Failed to send OTP');
@@ -242,34 +318,22 @@ const FinestVendors = ({vendors}) => {
       setOtpLoading(false);
     }
   };
-
+ 
   const handleResendOTP = async () => {
     if (!canResend) return;
-    
     try {
       setOtpLoading(true);
       const response = await apiResendOTP(otpPhoneNumber);
-      
       if (response?.data?.success) {
         toast.success('OTP resent successfully!');
         setOtpTimer(60);
         setCanResend(false);
-        
-        // Clear OTP inputs
         setOtpValues(['', '', '', '', '', '']);
-        
-        // In development mode, show OTP in console
         if (process.env.NODE_ENV === 'development' && response.data.data?.otp) {
           console.log('📱 Development Resend OTP:', response.data.data.otp);
-          toast.info(`Dev OTP: ${response.data.data.otp}`, {
-            autoClose: 10000,
-          });
+          toast.info(`Dev OTP: ${response.data.data.otp}`, { autoClose: 10000 });
         }
-        
-        // Focus first input
-        setTimeout(() => {
-          inputRefs[0].current?.focus();
-        }, 100);
+        setTimeout(() => { inputRefs[0].current?.focus(); }, 100);
       } else {
         toast.error(response?.data?.message || 'Failed to resend OTP');
       }
@@ -280,205 +344,99 @@ const FinestVendors = ({vendors}) => {
       setOtpLoading(false);
     }
   };
-
+ 
   const handleOtpCancel = () => {
     setShowOtpDialog(false);
     resetOtpDialog();
   };
-
+ 
   const handleOtpSubmit = async () => {
     const enteredOtp = otpValues.join('');
     if (enteredOtp.length !== 6) {
       toast.error('Please enter complete 6-digit OTP');
       return;
     }
-    
     try {
       setOtpLoading(true);
       const response = await apiVerifyOTP(otpPhoneNumber, enteredOtp);
-      
       if (response?.data?.success) {
         toast.success('OTP verified successfully!');
         setShowOtpDialog(false);
         resetOtpDialog();
-        
-        // Clear form
-        setPricingForm({
-          name: '',
-          contact: '',
-          email: '',
-          requirementDetails: '',
-          address: '',
-          eventBudget: '',
-        });
+        setPricingForm({ name: '', contact: '', email: '', requirementDetails: '', address: '', eventBudget: '' });
         setSelectedVendor(null);
-        
         redirectToThankYou();
       } else {
         toast.error(response?.data?.message || 'Invalid OTP');
-        // Clear OTP inputs on invalid OTP
         setOtpValues(['', '', '', '', '', '']);
-        // Focus first input
-        setTimeout(() => {
-          inputRefs[0].current?.focus();
-        }, 100);
+        setTimeout(() => { inputRefs[0].current?.focus(); }, 100);
       }
     } catch (error) {
       console.error('Verify OTP Error:', error);
       toast.error(error?.response?.data?.message || 'OTP verification failed');
-      
-      // Clear OTP inputs on error
       setOtpValues(['', '', '', '', '', '']);
-      setTimeout(() => {
-        inputRefs[0].current?.focus();
-      }, 100);
+      setTimeout(() => { inputRefs[0].current?.focus(); }, 100);
     } finally {
       setOtpLoading(false);
     }
   };
-
-// Handle pricing form submit
-const handlePricingSubmit = async (e) => {
-  e.preventDefault();
-  
-  // Validate form
-  if (!pricingForm.name || !pricingForm.contact || !pricingForm.email || !pricingForm.requirementDetails || !pricingForm.eventBudget) {
-    toast.error('Please fill in all required fields');
-    return;
-  }
-
-  // Validate mobile number (10 digits)
-  if (!/^\d{10}$/.test(pricingForm.contact)) {
-    toast.error('Please enter a valid 10-digit mobile number');
-    return;
-  }
-
-  // Validate email
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(pricingForm.email)) {
-    toast.error('Please enter a valid email address');
-    return;
-  }
-
-  setLoading(true);
-
-  try {
-    const payload = {
-      ...pricingForm,
-      vendorId: selectedVendor?.vendorId,
-      vendorName: selectedVendor?.name,
-      serviceSlug: selectedVendor?.vendorSlug,
-      source: 'vendor_pricing_request',
-      serviceName: selectedVendor?.serviceName, // Add serviceName from selectedVendor
-    };
-
-    const res = await apiCreatePublicLead(payload);
-
-    if (res?.data?.success) {
-      toast.success('Your request has been submitted successfully!');
-      
-      // Store the contact number before clearing form
-      const contactNumber = pricingForm.contact;
-      setOtpPhoneNumber(contactNumber);
-      
-      // Send OTP using the stored contact number
-      await handleSendOTP(contactNumber);
-      
-      // Store submitted data and show OTP dialog
-      setSubmittedData(payload);
-      setShowOtpDialog(true);
-      
-      // Focus first OTP input when dialog opens
-      setTimeout(() => {
-        inputRefs[0].current?.focus();
-      }, 100);
-    } else {
-      toast.error(res?.data?.message || 'Submission failed');
+ 
+  const handlePricingSubmit = async (e) => {
+    e.preventDefault();
+    if (!pricingForm.name || !pricingForm.contact || !pricingForm.email || !pricingForm.requirementDetails || !pricingForm.eventBudget) {
+      toast.error('Please fill in all required fields');
+      return;
     }
-  } catch (error) {
-    console.error('Pricing request error:', error);
-    toast.error(error?.response?.data?.message || 'Failed to send request. Please try again.');
-  } finally {
-    setLoading(false);
-  }
-};
-
-  // Open pricing dialog
-// Open pricing dialog
-const openPricingDialog = (e, vendor, sectionSelectedService) => {
-  e.stopPropagation();
-  setSelectedVendor({
-    ...vendor,
-    serviceName: sectionSelectedService // Add the service name from the section
-  });
-  setShowPricingDialog(true);
-};
-
-  // Close pricing dialog
+    if (!/^\d{10}$/.test(pricingForm.contact)) {
+      toast.error('Please enter a valid 10-digit mobile number');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(pricingForm.email)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+    setLoading(true);
+    try {
+      const payload = {
+        ...pricingForm,
+        vendorId: selectedVendor?.vendorId,
+        vendorName: selectedVendor?.name,
+        serviceSlug: selectedVendor?.vendorSlug,
+        source: 'vendor_pricing_request',
+        serviceName: selectedVendor?.serviceName,
+      };
+      const res = await apiCreatePublicLead(payload);
+      if (res?.data?.success) {
+        toast.success('Your request has been submitted successfully!');
+        const contactNumber = pricingForm.contact;
+        setOtpPhoneNumber(contactNumber);
+        await handleSendOTP(contactNumber);
+        setSubmittedData(payload);
+        setShowOtpDialog(true);
+        setTimeout(() => { inputRefs[0].current?.focus(); }, 100);
+      } else {
+        toast.error(res?.data?.message || 'Submission failed');
+      }
+    } catch (error) {
+      console.error('Pricing request error:', error);
+      toast.error(error?.response?.data?.message || 'Failed to send request. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+ 
+  const openPricingDialog = (e, vendor, sectionSelectedService) => {
+    e.stopPropagation();
+    setSelectedVendor({ ...vendor, serviceName: sectionSelectedService });
+    setShowPricingDialog(true);
+  };
+ 
   const closePricingDialog = () => {
     setShowPricingDialog(false);
     setSelectedVendor(null);
-    setPricingForm({
-      name: '',
-      contact: '',
-      email: '',
-      requirementDetails: '',
-      address: '',
-      eventBudget: '',
-    });
+    setPricingForm({ name: '', contact: '', email: '', requirementDetails: '', address: '', eventBudget: '' });
   };
-
  
-
-  const handlePrevImage = (e, sectionId, vendorId) => {
-    e.stopPropagation();
-
-    setCurrentImageIndexes((prev) => {
-      const key = `${sectionId}-${vendorId}`;
-
-      const vendor = vendorSections
-        .find((s) => s.id === sectionId)
-        ?.vendors.find((v) => v.id === vendorId);
-
-      if (!vendor || !vendor.portfolioImages?.length) return prev;
-
-      const currentIndex = prev[key] || 0;
-
-      const newIndex =
-        currentIndex === 0
-          ? vendor.portfolioImages.length - 1
-          : currentIndex - 1;
-
-      return {
-        ...prev,
-        [key]: newIndex,
-      };
-    });
-  };
-
-  const handleNextImage = (e, sectionId, vendorId) => {
-    e.stopPropagation();
-
-    setCurrentImageIndexes((prev) => {
-      const key = `${sectionId}-${vendorId}`;
-
-      const vendor = vendorSections
-        .find((s) => s.id === sectionId)
-        ?.vendors.find((v) => v.id === vendorId);
-
-      if (!vendor || !vendor.portfolioImages?.length) return prev;
-
-      const currentIndex = prev[key] || 0;
-
-      const newIndex = (currentIndex + 1) % vendor.portfolioImages.length;
-
-      return {
-        ...prev,
-        [key]: newIndex,
-      };
-    });
-  };
-
-  // Handle vendor card click
   const handleVendorClick = (vendor) => {
     if (vendor.vendorSlug) {
       router.push(`/vendor/${vendor.vendorSlug}`);
@@ -486,519 +444,375 @@ const openPricingDialog = (e, vendor, sectionSelectedService) => {
       router.push('/vendor-details');
     }
   };
-
-  const handleRetry = () => {
-    if (selectedCity) {
-      fetchDynamicVendors(selectedCity);
-    }
-  };
-
-  // Get placeholder gradient color
-  const getPlaceholderColor = (title) => {
-    const colors = [
-      'from-blue-50 to-blue-100',
-      'from-green-50 to-green-100',
-      'from-purple-50 to-purple-100',
-      'from-pink-50 to-pink-100',
-      'from-yellow-50 to-yellow-100',
-      'from-indigo-50 to-indigo-100',
-    ];
-    const hash = title
-      .split('')
-      .reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return colors[hash % colors.length];
-  };
-
-  // Get first letter for placeholder
-  const getFirstLetter = (title) => {
-    return title.charAt(0).toUpperCase();
-  };
-
-  // Render rating stars
-  const renderRating = (rating, reviewCount) => {
-    return (
-      <div className="flex items-center gap-1">
-        <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-black text-black" />
-        <span className="text-sm sm:text-base font-semibold text-gray-900">
-          {rating.toFixed(1)}
-        </span>
-        {reviewCount && (
-          <span className="text-xs sm:text-sm text-gray-600">
-            ({reviewCount})
-          </span>
-        )}
-      </div>
-    );
-  };
-
-
-  if (!vendorSections.length) {
-  return null;
-}
-
+ 
+  if (!vendorSections.length) return null;
+ 
+  // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="w-full bg-white py-8 sm:py-12 md:py-16 px-4 sm:px-6 md:px-8 lg:px-16">
-      <div className="max-w-7xl mx-auto">
-        {/* All Vendor Sections */}
-        <div className="space-y-8 sm:space-y-12 md:space-y-16">
-          {vendorSections.map((section) => {
-            const vendors = section.vendors || [];
-
-            return (
-              <div key={section.id}>
-                {/* Section Title */}
-                <div className="mb-6 sm:mb-8">
-                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-800">
-                    {section.title}
-                  </h2>
-                </div>
-
-                {/* Vendor Cards - Show ALL vendors */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                  {vendors.map((vendor) => {
-                    const imageKey = `${section.id}-${vendor.id}`;
-                    const currentImageIndex =
-                      currentImageIndexes[imageKey] || 0;
-                    const hasMultipleImages =
-                      vendor.portfolioImages &&
-                      vendor.portfolioImages.length > 1;
-                    const currentImage =
-                      vendor.portfolioImages?.[currentImageIndex] ||
-                      vendor.portfolioImage;
-
-                    return (
-                      <div
-                        key={vendor.id}
-                        className="border-2 border-gray-500 rounded-lg overflow-hidden bg-white hover:shadow-xl transition-shadow duration-300 cursor-pointer relative"
-                        onClick={() => handleVendorClick(vendor)}
-                      >
-                        {/* Premium Crown Badge */}
-                        {vendor.isPremium && (
-                         <div className="absolute top-3 left-3 z-10 bg-gradient-to-r from-yellow-400 to-yellow-500 rounded-full p-1.5 shadow-lg animate-pulse">
-                            <Crown className="w-5 h-5 text-white" fill="white" />
-                          </div>
-                        )}
-
-                        {/* Image with Navigation Arrows */}
-                        <div className="relative w-full h-[320px] bg-gray-200 group">
-                          {currentImage ? (
-                            <img
-                              src={currentImage}
-                              alt={vendor.name}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                e.target.style.display = 'none';
-                                const placeholder =
-                                  document.createElement('div');
-                                placeholder.className = `w-full h-full flex items-center justify-center bg-gradient-to-br ${getPlaceholderColor(
-                                  vendor.name,
-                                )}`;
-                                placeholder.innerHTML = `<div class="text-4xl font-bold text-gray-600">${getFirstLetter(
-                                  vendor.name,
-                                )}</div>`;
-                                e.target.parentElement.appendChild(placeholder);
-                              }}
-                            />
-                          ) : (
-                            <div
-                              className={`w-full h-full flex items-center justify-center bg-gradient-to-br ${getPlaceholderColor(
-                                vendor.name,
-                              )}`}
-                            >
-                              <div className="text-4xl font-bold text-gray-600">
-                                {getFirstLetter(vendor.name)}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Image Navigation Arrows - Only show if multiple images */}
-                          {hasMultipleImages && (
-                            <>
-                              {/* Left Arrow */}
-                              <button
-                                onClick={(e) =>
-                                  handlePrevImage(e, section.id, vendor.id)
-                                }
-                                className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/10 backdrop-blur-lg border border-white/30 hover:bg-white/20 text-white rounded-full p-2 shadow-lg transition-all duration-300"
-                                aria-label="Previous image"
-                              >
-                                <ChevronLeft className="w-5 h-5" />
-                              </button>
-
-                              {/* Right Arrow */}
-                              <button
-                                onClick={(e) =>
-                                  handleNextImage(e, section.id, vendor.id)
-                                }
-                                className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/10 backdrop-blur-lg border border-white/30 hover:bg-white/20 text-white rounded-full p-2 shadow-lg transition-all duration-300"
-                                aria-label="Next image"
-                              >
-                                <ChevronRight className="w-5 h-5" />
-                              </button>
-
-                              {/* 5 Cycling Dots */}
-                              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2">
-                                {[0, 1, 2, 3, 4].map((dotIndex) => {
-                                  const activeDot =
-                                    currentImageIndex % 5 === dotIndex;
-
-                                  return (
-                                    <div
-                                      key={dotIndex}
-                                      className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${activeDot
-                                        ? 'bg-white scale-125'
-                                        : 'bg-white/50 hover:bg-white'
-                                        }`}
-                                    />
-                                  );
-                                })}
-                              </div>
-                            </>
-                          )}
-                        </div>
-
-                        {/* Card Content */}
-                        <div className="p-4 sm:p-5 md:p-6">
-                          {/* Location and Rating */}
-                          <div className="flex items-center justify-between mb-3 sm:mb-4">
-                            <div className="flex items-center gap-1.5 text-black">
-                              <svg
-                                className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0"
-                                fill="currentColor"
-                                viewBox="0 0 20 20"
-                              >
-                                <path
-                                  fillRule="evenodd"
-                                  d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-                                  clipRule="evenodd"
-                                />
-                              </svg>
-                              <span className="text-sm sm:text-base font-medium">
-                                {vendor.eventLocation}
-                              </span>
-                            </div>
-                            {renderRating(vendor.rating, vendor.reviewCount)}
-                          </div>
-
-                          {/* Studio Name */}
-                          <h3 className="text-2xl sm:text-2xl font-bold text-gray-900 mb-2 sm:mb-3">
-                            {vendor.name}
-                          </h3>
-
-                          {/* Description */}
-                          <p className="text-sm sm:text-base text-gray-600 leading-relaxed mb-4 sm:mb-5 line-clamp-3">
-                            {vendor.description}
-                          </p>
-
-                          {/* Pricing */}
-                          <div className="mb-4 sm:mb-5">
-                            <span className="text-sm sm:text-base text-gray-600">
-                              Pricing :{' '}
-                            </span>
-                            <span className="text-base sm:text-lg font-semibold text-gray-900">
-                              {vendor.pricing}
-                            </span>
-                          </div>
-
-                          {/* Action Buttons */}
-                          <div
-                            className="flex flex-row gap-2"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                   <button
-  className="w-[70%] sm:flex-1 bg-[#F83482] border border-[#F83482] text-white py-2.5 sm:py-3 px-4 rounded-lg font-semibold hover:bg-[#F83482] transition-colors text-sm sm:text-base flex items-center justify-center gap-2"
-  onClick={(e) => openPricingDialog(e, vendor, section.selectedService)} // Pass section.selectedService
->
-  Request Pricing
-</button>
-                            <button
-                              className="w-[15%] sm:w-12 h-11 sm:h-12 bg-gray-100 border border-gray-300 rounded-lg flex items-center justify-center hover:bg-gray-200 transition-colors"
-                              onClick={() => {
-                                const phoneNumber = "9071010096";
-                                const message = "Hello, I'm interested in your services";
-                                const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
-                                window.open(whatsappUrl, '_blank');
-                              }}
-                            >
-                              <FaWhatsapp size={26} className="text-gray-700" />
-                            </button>
-
-                            <button
-                              className="w-[15%] sm:w-12 h-11 sm:h-12 bg-gray-100 border border-gray-300 rounded-lg flex items-center justify-center hover:bg-gray-200 transition-colors"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                const phoneNumber = vendor?.phone || "9071010096";
-                                window.location.href = `tel:${phoneNumber}`;
-                              }}
-                            >
-                              <Phone className="w-5 h-5 text-gray-700" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Request Pricing Dialog */}
-      {showPricingDialog && (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
-          {/* Backdrop */}
-          <div 
-            className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
-            onClick={closePricingDialog}
-          ></div>
-          
-          {/* Modal */}
-          <div className="flex min-h-full items-center justify-center p-4">
-            <div className="relative transform overflow-hidden rounded-lg bg-white shadow-xl transition-all w-full max-w-md">
-              <div className="bg-white px-6 pb-6 pt-5">
-                {/* Header */}
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-xl font-semibold text-gray-900">
-                    Request Pricing
-                  </h3>
-                  <button
-                    onClick={closePricingDialog}
-                    className="text-gray-400 hover:text-gray-600 transition-colors"
-                  >
-                    <X size={24} />
-                  </button>
-                </div>
-
-                {/* Vendor Info */}
-                {selectedVendor && (
-                  <div className="mb-4 p-3 bg-gray-50 rounded-lg">
-                    <p className="text-sm text-gray-600">Vendor:</p>
-                    <p className="font-medium text-gray-900">{selectedVendor.name}</p>
-                  </div>
+    <div className="min-h-screen bg-[#f8f8f8]">
+      <div className="mx-auto max-w-7xl px-8 pt-6 pb-14 sm:px-5">
+ 
+        {vendorSections.map((section) => (
+          <div key={section.id} className="mb-12">
+ 
+            {/* ── Section Header (Document 1 design) ── */}
+            <div className="mb-6">
+              <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-3 py-1.5 text-[12px] font-bold uppercase tracking-widest text-[#F83482]">
+                <Sparkles size={10} /> {section.selectedService}
+              </span>
+              <h2 className="text-[24px] font-bold leading-snug text-gray-900 sm:text-[26px]">
+                {section.title.split(' ').map((w, i, arr) =>
+                  i === arr.length - 1
+                    ? <span key={i} className="text-[#F83482]"> {w}</span>
+                    : `${w} `
                 )}
-
-                {/* Form */}
-                <form onSubmit={handlePricingSubmit}>
-                  <div className="space-y-4">
-                    {/* Name Field */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Name <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        name="name"
-                        value={pricingForm.name}
-                        onChange={handlePricingFormChange}
-                        required
-                        className={fieldClass}
-                        placeholder="Enter your name"
-                      />
-                    </div>
-
-                    {/* Mobile Number Field */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Mobile Number <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="tel"
-                        name="contact"
-                        value={pricingForm.contact}
-                        onChange={(e) => {
-                          const value = e.target.value.replace(/\D/g, '');
-                          if (value.length <= 10) {
-                            setPricingForm(prev => ({ ...prev, contact: value }));
-                          }
-                        }}
-                        required
-                        maxLength={10}
-                        className={fieldClass}
-                        placeholder="Enter 10-digit mobile number"
-                      />
-                    </div>
-
-                    {/* Email Field */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Email <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="email"
-                        name="email"
-                        value={pricingForm.email}
-                        onChange={handlePricingFormChange}
-                        required
-                        className={fieldClass}
-                        placeholder="Enter your email"
-                      />
-                    </div>
-
-                    {/* Address Field */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Address
-                      </label>
-                      <input
-                        type="text"
-                        name="address"
-                        value={pricingForm.address}
-                        onChange={handlePricingFormChange}
-                        className={fieldClass}
-                        placeholder="Enter your address"
-                      />
-                    </div>
-
-                    {/* Event Budget Dropdown */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Event Budget <span className="text-red-500">*</span>
-                      </label>
-                      <select
-                        name="eventBudget"
-                        value={pricingForm.eventBudget}
-                        onChange={handlePricingFormChange}
-                        required
-                        className={fieldClass}
-                      >
-                        <option value="">Select Budget Range</option>
-                        <option value="0-5000">0 – 5k</option>
-                        <option value="5000-10000">5k – 10k</option>
-                        <option value="10000-25000">10k – 25k</option>
-                        <option value="25000-50000">25k – 50k</option>
-                        <option value="50000-100000">50k – 1lac</option>
-                        <option value="100000+">1lac Above</option>
-                      </select>
-                    </div>
-
-                    {/* Requirements Field */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Requirement Details <span className="text-red-500">*</span>
-                      </label>
-                      <textarea
-                        name="requirementDetails"
-                        value={pricingForm.requirementDetails}
-                        onChange={handlePricingFormChange}
-                        required
-                        rows="4"
-                        className={fieldClass}
-                        placeholder="Tell us about your requirements..."
-                      />
-                    </div>
-
-                    {/* Submit Button */}
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full bg-[#F83482] text-white py-3 rounded-lg font-semibold hover:bg-[#F83482]/90 transition-colors disabled:bg-[#F83482]/50 disabled:cursor-not-allowed"
-                    >
-                      {loading ? 'Submitting...' : 'Send Message'}
-                    </button>
-                  </div>
-                </form>
+              </h2>
+              <div className="mt-3 flex items-center gap-2">
+                <div className="h-[3px] w-9 rounded-full bg-[#F83482]" />
+                <div className="h-[3px] w-4 rounded-full bg-pink-200" />
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* OTP Dialog Modal with Separate Boxes */}
-      {showOtpDialog && (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
-          {/* Backdrop */}
-          <div 
-            className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
-            onClick={handleOtpCancel}
-          ></div>
-          
-          {/* Modal */}
-          <div className="flex min-h-full items-center justify-center p-4">
-            <div className="relative transform overflow-hidden rounded-lg bg-white shadow-xl transition-all w-full max-w-md">
-              <div className="bg-white px-4 pb-4 pt-5 sm:p-6">
-                <div className="text-center">
-                  <h3 className="text-lg font-semibold leading-6 text-gray-900 mb-2">
-                    Verify OTP
-                  </h3>
-                  <p className="text-sm text-gray-500 mb-6">
-                    Enter the 6-digit code sent to {otpPhoneNumber}
-                  </p>
-                  
-                  {/* OTP Input Boxes */}
-                  <div className="flex justify-center gap-2 mb-6" onPaste={handleOtpPaste}>
-                    {otpValues.map((value, index) => (
-                      <input
-                        key={index}
-                        ref={inputRefs[index]}
-                        type="text"
-                        value={value}
-                        onChange={(e) => handleOtpChange(index, e.target.value)}
-                        onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                        maxLength={1}
-                        disabled={otpLoading}
-                        className="w-12 h-12 text-center text-xl font-semibold border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                      />
-                    ))}
+ 
+            {/* ── Cards: 1 col mobile, 2 col sm, 3 col lg (Document 1 design) ── */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {section.vendors.map((vendor) => {
+                const ratingStr = String(vendor.rating || '0');
+                const parts = ratingStr.includes('(') ? ratingStr.split('(') : [ratingStr, vendor.reviewCount ? `${vendor.reviewCount})` : '0)'];
+                const rNum = parts[0]?.trim() || '0';
+                const reviewCount = parts[1]?.replace(')', '') || vendor.reviewCount || '0';
+ 
+                return (
+                  <div
+                    key={vendor.id}
+                    onClick={() => handleVendorClick(vendor)}
+                    className="cursor-pointer overflow-hidden rounded-2xl bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(248,52,130,0.13)]"
+                    style={{ border: '1px solid #f0f0f0' }}
+                  >
+                    {/* Image block */}
+                    <div className="relative w-full overflow-hidden bg-gray-100" style={{ aspectRatio: '4/3' }}>
+                      {vendor.portfolioImages?.length > 0 ? (
+                        <>
+                          <ImageSlider
+                            imgs={vendor.portfolioImages}
+                            vendorName={vendor.name}
+                            sectionId={section.id}
+                            vendorId={vendor.id}
+                            imgIndexes={currentImageIndexes}
+                            setImgIndexes={setCurrentImageIndexes}
+                          />
+                          {/* bottom fade */}
+                          <div
+                            className="pointer-events-none absolute inset-0"
+                            style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.52) 0%, transparent 52%)' }}
+                          />
+                        </>
+                      ) : (
+                        <div style={{ background: placeholderGradient(vendor.name) }} className="flex h-full w-full items-center justify-center">
+                          <span className="text-5xl font-bold text-gray-400">{vendor.name?.charAt(0)}</span>
+                        </div>
+                      )}
+ 
+                      {/* Premium badge — top left */}
+                      {vendor.isPremium && (
+                        <div className="absolute left-3 top-3 z-10">
+                          <span
+                            className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-bold"
+                            style={{ background: 'rgba(255,255,255,0.95)', color: '#a07010' }}
+                          >
+                            <Crown size={11} fill="#c9920a" stroke="none" /> Premium
+                          </span>
+                        </div>
+                      )}
+ 
+                      {/* Rating — bottom left, overlaid */}
+                      <div className="absolute bottom-3 left-3 z-10">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/92 px-2.5 py-1.5 text-[14px] font-bold text-gray-900 shadow-sm backdrop-blur-sm">
+                          <Star size={13} fill="#f5a623" stroke="none" />
+                          {rNum}
+                          <span className="text-[13px] font-normal text-gray-500">({reviewCount})</span>
+                        </span>
+                      </div>
+                    </div>
+ 
+                    {/* Card body */}
+                    <div className="p-4">
+ 
+                      {/* Location */}
+                      <div className="mb-2 flex items-center gap-1.5">
+                        <MapPin size={13} className="shrink-0 text-[#F83482]" />
+                        <span className="text-[14px] text-gray-500">{vendor.eventLocation}</span>
+                      </div>
+ 
+                      {/* Vendor name */}
+                      <h3 className="mb-2 text-[19px] font-bold leading-snug text-gray-900 sm:text-[20px]">
+                        {vendor.name}
+                      </h3>
+ 
+                      {/* Description */}
+                      {vendor.description ? (
+                        <p className="mb-3 line-clamp-2 text-[14px] leading-relaxed text-gray-500">
+                          {vendor.description}
+                        </p>
+                      ) : null}
+ 
+                      {/* Service tags */}
+                      {vendor.services.length > 0 && (
+                        <div className="mb-3 flex flex-wrap gap-1.5">
+                          {vendor.services.slice(0, 3).map((s, i) => {
+                            const Icon = s.icon;
+                            return (
+                              <span key={i} className="inline-flex items-center gap-1 rounded-lg bg-gray-50 px-2.5 py-1 text-[13px] font-medium text-gray-600" style={{ border: '1px solid #ececec' }}>
+                                <Icon size={12} className="text-[#F83482]" />
+                                {s.text}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
+ 
+                      {/* Divider */}
+                      <div className="my-3 h-px bg-gray-100" />
+ 
+                      {/* Price */}
+                      <div className="mb-4">
+                        <p className="mb-0.5 text-[12px] font-semibold tracking-wider text-gray-400">Starting at</p>
+                        <p className="text-[14px] font-bold text-gray-900">{vendor.pricing}</p>
+                      </div>
+ 
+                      {/* Buttons */}
+                      <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          onClick={(e) => openPricingDialog(e, vendor, section.selectedService)}
+                          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#F83482] py-3 text-[15px] font-semibold text-white transition hover:opacity-90 active:scale-[0.97]"
+                        >
+                          Get Pricing <ArrowRight size={15} />
+                        </button>
+ 
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const msg = buildWhatsAppMessage(vendor, section.selectedService);
+                            window.open(`https://wa.me/${vendor.phone || '9071010096'}?text=${encodeURIComponent(msg)}`, '_blank');
+                          }}
+                          className="flex h-[46px] w-[46px] items-center justify-center rounded-xl transition hover:bg-green-50 active:scale-95"
+                          style={{ border: '1px solid #ececec', background: '#fafafa' }}
+                          aria-label="WhatsApp"
+                        >
+                          <FaWhatsapp size={30} className="text-[#25d366]" />
+                        </button>
+ 
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            window.location.href = `tel:${vendor.phone || '9071010096'}`;
+                          }}
+                          className="flex h-[46px] w-[46px] items-center justify-center rounded-xl transition hover:bg-pink-50 active:scale-95"
+                          style={{ border: '1px solid #ececec', background: '#fafafa' }}
+                          aria-label="Call"
+                        >
+                          <Phone size={22} className="text-gray-500" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-
-                  {/* Timer and Resend */}
-                  <div className="mb-4">
-                    {otpTimer > 0 ? (
-                      <p className="text-sm text-gray-500">
-                        Resend OTP in {otpTimer} seconds
-                      </p>
-                    ) : (
-                      <button
-                        onClick={handleResendOTP}
-                        disabled={!canResend || otpLoading}
-                        className="text-sm text-blue-600 hover:text-blue-700 font-medium disabled:text-gray-400 disabled:cursor-not-allowed"
-                      >
-                        {otpLoading ? 'Sending...' : 'Resend OTP'}
-                      </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+ 
+      {/* ══════════════════════ PRICING MODAL (Document 1 design) ══════════════════════ */}
+      {showPricingDialog && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={closePricingDialog}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[92vh] w-full max-w-[460px] overflow-y-auto bg-white px-5 pb-8 pt-4 md:rounded-3xl"
+            style={{ borderRadius: '24px 24px 0 0' }}
+          >
+            <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-gray-200" />
+ 
+            {/* Modal header */}
+            <div className="mb-5 flex items-start justify-between">
+              <div>
+                <p className="mb-1 text-[12px] font-bold uppercase tracking-widest text-[#F83482]">Get a Quote</p>
+                <h3 className="text-[24px] font-bold text-gray-900">Request Pricing</h3>
+              </div>
+              <button onClick={closePricingDialog} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 transition hover:bg-gray-200">
+                <X size={16} className="text-gray-600" />
+              </button>
+            </div>
+ 
+            {/* Vendor info inside modal */}
+            {selectedVendor && (
+              <div className="mb-5 flex items-center gap-3 rounded-2xl p-4" style={{ background: '#fff5f8', border: '1px solid #fce' }}>
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-2xl font-bold text-gray-500" style={{ background: placeholderGradient(selectedVendor.name) }}>
+                  {selectedVendor.name?.charAt(0)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[16px] font-semibold text-gray-900">{selectedVendor.name}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    {selectedVendor.eventLocation && (
+                      <span className="flex items-center gap-1 text-[13px] text-gray-500">
+                        <MapPin size={11} className="text-[#F83482]" /> {selectedVendor.eventLocation}
+                      </span>
+                    )}
+                    {selectedVendor.serviceName && (
+                      <span className="rounded-full bg-pink-100 px-2.5 py-0.5 text-[12px] font-semibold text-[#F83482]">
+                        {selectedVendor.serviceName}
+                      </span>
                     )}
                   </div>
-
-                  {/* Buttons */}
-                  <div className="flex gap-3">
-                    <button
-                      onClick={handleOtpCancel}
-                      disabled={otpLoading}
-                      className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleOtpSubmit}
-                      disabled={otpLoading || otpValues.join('').length !== 6}
-                      className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {otpLoading ? 'Verifying...' : 'Verify OTP'}
-                    </button>
-                  </div>
+                  {selectedVendor.pricing && (
+                    <p className="mt-1 text-[13px] text-gray-400">
+                      Starting at <span className="text-[16px] font-bold text-gray-900">{selectedVendor.pricing}</span>
+                    </p>
+                  )}
                 </div>
               </div>
+            )}
+ 
+            {/* Form */}
+            <form onSubmit={handlePricingSubmit} className="flex flex-col gap-3">
+              <input
+                type="text"
+                name="name"
+                placeholder="Full Name"
+                value={pricingForm.name}
+                onChange={handlePricingFormChange}
+                className={fieldClass}
+              />
+              <input
+                type="tel"
+                name="contact"
+                placeholder="Mobile Number"
+                value={pricingForm.contact}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/\D/g, '');
+                  if (value.length <= 10) setPricingForm((prev) => ({ ...prev, contact: value }));
+                }}
+                maxLength={10}
+                className={fieldClass}
+              />
+              <input
+                type="email"
+                name="email"
+                placeholder="Email Address"
+                value={pricingForm.email}
+                onChange={handlePricingFormChange}
+                className={fieldClass}
+              />
+              <input
+                type="text"
+                name="address"
+                placeholder="Address (optional)"
+                value={pricingForm.address}
+                onChange={handlePricingFormChange}
+                className={fieldClass}
+              />
+              <textarea
+                rows={3}
+                name="requirementDetails"
+                placeholder="Describe your requirements..."
+                value={pricingForm.requirementDetails}
+                onChange={handlePricingFormChange}
+                className={fieldClass + ' resize-none'}
+              />
+              <select
+                name="eventBudget"
+                value={pricingForm.eventBudget}
+                onChange={handlePricingFormChange}
+                className={fieldClass + ' appearance-none cursor-pointer'}
+              >
+                <option value="" disabled>Select Event Budget</option>
+                <option value="0-5000">0 – 5k</option>
+                <option value="5000-10000">5k – 10k</option>
+                <option value="10000-25000">10k – 25k</option>
+                <option value="25000-50000">25k – 50k</option>
+                <option value="50000-100000">50k – 1lac</option>
+                <option value="100000+">1lac Above</option>
+              </select>
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-1 rounded-2xl bg-[#F83482] py-4 text-[16px] font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+              >
+                {loading ? 'Submitting...' : 'Send Request →'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+ 
+      {/* ══════════════════════ OTP MODAL (Document 1 design) ══════════════════════ */}
+      {showOtpDialog && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center"
+          onClick={handleOtpCancel}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[460px] bg-white px-5 pb-8 pt-4 md:rounded-3xl"
+            style={{ borderRadius: '24px 24px 0 0' }}
+          >
+            <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-gray-200" />
+ 
+            <div className="mb-6 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-pink-50">
+                <Phone size={26} className="text-[#F83482]" />
+              </div>
+              <h3 className="text-[24px] font-bold text-gray-900">Verify OTP</h3>
+              <p className="mt-1.5 text-[15px] text-gray-500">
+                Code sent to <strong className="text-gray-900">+91 {otpPhoneNumber}</strong>
+              </p>
+            </div>
+ 
+            <div onPaste={handleOtpPaste} className="mb-6 flex justify-center gap-2">
+              {otpValues.map((v, i) => (
+                <input
+                  key={i}
+                  ref={inputRefs[i]}
+                  type="text"
+                  maxLength={1}
+                  value={v}
+                  disabled={otpLoading}
+                  onChange={(e) => handleOtpChange(i, e.target.value)}
+                  onKeyDown={(e) => handleOtpKeyDown(i, e)}
+                  className="h-[54px] w-[46px] rounded-2xl border-2 border-gray-200 bg-gray-50 text-center text-[20px] font-bold text-gray-900 outline-none transition focus:border-[#F83482] focus:bg-white focus:ring-4 focus:ring-pink-100 disabled:opacity-50"
+                />
+              ))}
+            </div>
+ 
+            <button
+              onClick={handleOtpSubmit}
+              disabled={otpLoading || otpValues.join('').length !== 6}
+              className="mb-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#F83482] py-4 text-[16px] font-bold text-white transition hover:opacity-90 disabled:opacity-50"
+            >
+              {otpLoading ? 'Verifying...' : <><Check size={16} /> Verify & Continue</>}
+            </button>
+ 
+            <div className="text-center">
+              {otpTimer > 0 ? (
+                <p className="text-[14px] text-gray-400">
+                  Resend in <span className="font-bold text-[#F83482]">{otpTimer}s</span>
+                </p>
+              ) : (
+                <button
+                  onClick={handleResendOTP}
+                  disabled={!canResend || otpLoading}
+                  className="text-[14px] font-bold text-[#F83482] disabled:opacity-40 hover:underline"
+                >
+                  Resend OTP
+                </button>
+              )}
             </div>
           </div>
         </div>
       )}
-
-      {/* Toast Container */}
-      <ToastContainer
-        position="top-right"
-        autoClose={3000}
-        hideProgressBar={false}
-        newestOnTop={true}
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        theme="colored"
-      />
+ 
+      <ToastContainer position="top-right" autoClose={3000} theme="colored" />
     </div>
   );
 };
-
+ 
 export default FinestVendors;
