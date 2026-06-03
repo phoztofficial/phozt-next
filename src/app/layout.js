@@ -34,7 +34,7 @@ export default function RootLayout({ children }) {
           <HeaderTwo />
           {children}
           <PrimaryFooter />
-          <SecondaryFooter />
+          {/* <SecondaryFooter /> */}
         </Providers>
       </body>
     </html>

@@ -322,13 +322,13 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
               <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-3 py-1.5 text-[12px] font-bold uppercase tracking-widest text-[#F83482]">
                 <Sparkles size={10} /> {section.selectedService}
               </span>
-              <h2 className="text-[24px] font-bold leading-snug text-gray-900 sm:text-[26px]">
+              <h1 className="text-[28px] font-bold leading-snug text-gray-900 sm:text-[32px]">
                 {section.title.split(" ").map((w, i, arr) =>
                   i === arr.length - 1
                     ? <span key={i} className="text-[#F83482]"> {w}</span>
                     : `${w} `
                 )}
-              </h2>
+              </h1>
               <div className="mt-3 flex items-center gap-2">
                 <div className="h-[3px] w-9 rounded-full bg-[#F83482]" />
                 <div className="h-[3px] w-4 rounded-full bg-pink-200" />
