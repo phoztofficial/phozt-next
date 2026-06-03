@@ -553,10 +553,12 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
                 onChange={(e) => setForm((p) => ({ ...p, eventBudget: e.target.value }))}
                 className={fieldClass + " appearance-none cursor-pointer"}>
                 <option value="" disabled>Select Event Budget</option>
-                <option value="under_50k">Under ₹50,000</option>
-                <option value="50k_150k">₹50,000 – ₹1,50,000</option>
-                <option value="150k_300k">₹1,50,000 – ₹3,00,000</option>
-                <option value="above_300k">Above ₹3,00,000</option>
+                <option value="below_5k">Below ₹5,000</option>
+                <option value="5k_10k">₹5,000 – ₹10,000</option>
+                <option value="10k_300k">₹10,000 – ₹25,000</option>
+                <option value="25k_50k">₹25,000 – ₹50,000</option>
+                <option value="50k_100k">₹50,000 – ₹1,00,000</option>
+                <option value="above_100k">Above ₹1,00,000</option>
               </select>
               <button type="submit" disabled={loading}
                 className="mt-1 rounded-2xl bg-[#F83482] py-4 text-[16px] font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60">
