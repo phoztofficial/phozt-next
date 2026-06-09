@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { toast } from 'react-toastify';
 import { apiCreatePublicLead, apiSendOTP, apiResendOTP, apiVerifyOTP } from '../helper/api';
 import {useRouter} from 'next/navigation';
 import { ShieldCheck, X } from 'lucide-react';
+import { optimizedImageUrl } from '../utils/optimizedImage';
 
 const LeadForm = ({ 
   compact = false,
@@ -326,7 +326,7 @@ const ServiceHero = ({ serviceData }) => {
           <div
             className="absolute inset-0"
             style={{
-              backgroundImage: `url('${basicInfo.bannerImage}')`,
+              backgroundImage: `url('${optimizedImageUrl(basicInfo.bannerImage, 1600)}')`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
             }}
@@ -487,15 +487,6 @@ const ServiceHero = ({ serviceData }) => {
         </div>
       )}
  
-      <ToastContainer
-        position="top-right"
-        autoClose={3000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        pauseOnHover
-        theme="colored"
-      />
     </div>
   );
 };

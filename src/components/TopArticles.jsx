@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { apiGetAllArticles, apiAddArticleView } from '../helper/api';
 import { useCity } from '../context/CityContext';
 import { usePathname, useRouter } from 'next/navigation';
+import { optimizedImageUrl } from '../utils/optimizedImage';
 
 const getShortText = (text, limit = 150) => {
   if (!text) return '';
@@ -176,10 +177,11 @@ const TopArticles = ({ serviceName, topSearches }) => {
             {/* IMAGE */}
             <div className="relative h-52 bg-gray-100 overflow-hidden">
               <img
-                src={
+                src={optimizedImageUrl(
                   article.featuredImages?.[0] ||
-                  'https://via.placeholder.com/400x300?text=No+Image'
-                }
+                  'https://via.placeholder.com/400x300?text=No+Image',
+                  560,
+                )}
                 alt={article.title}
                 loading="lazy"
                 decoding="async"

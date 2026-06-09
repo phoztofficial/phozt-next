@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { toast, ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import {
   Star, Phone, Camera, Video, Image, Users, Flower2, Brush, Utensils,
   ChevronLeft, ChevronRight, Crown, X, MapPin, ArrowRight, Check, Sparkles,
@@ -10,6 +9,7 @@ import { FaWhatsapp } from "react-icons/fa";
 import {
   apiCreatePublicLead, apiSendOTP, apiResendOTP, apiVerifyOTP,
 } from "../helper/api";
+import { optimizedImageUrl } from "../utils/optimizedImage";
  
 const gradients = [
   "linear-gradient(135deg,#fce4ec,#f8bbd9)",
@@ -311,8 +311,12 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
     <div className="min-h-screen bg-[#f8f8f8]">
       <div className="mx-auto w-full px-4 pt-0 lg:pt-6 pb-14 sm:px-5">
  
-        {vendorSections.map((section) => (
-          <div key={section.id} className="mb-12">
+        {vendorSections.map((section, sectionIndex) => (
+          <div
+            key={section.id}
+            className="mb-12"
+            style={{ contentVisibility: "auto", containIntrinsicSize: "0 720px" }}
+          >
  
             {/* ── Section Header ── */}
             <div className="mb-6">
@@ -339,7 +343,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
  
             {/* ── Cards: 1 col mobile, 2 col sm, 3 col lg ── */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {section.vendors.map((vendor) => {
+              {section.vendors.map((vendor, vendorIndex) => {
                 const parts = (vendor.rating + "").split("(");
                 const rNum = parts[0]?.trim() || "0";
                 const reviewCount = parts[1]?.replace(")", "") || "0";
@@ -362,6 +366,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
                             vendorId={vendor.id}
                             imgIndexes={imgIndexes}
                             setImgIndexes={setImgIndexes}
+                            priority={sectionIndex === 0 && vendorIndex === 0}
                           />
                           {/* bottom fade */}
                           <div
@@ -619,18 +624,18 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
         </div>
       )}
  
-      <ToastContainer position="top-right" autoClose={3000} theme="colored" />
     </div>
   );
 };
  
 // ─── Internal ImageSlider (used inside vendor card) ───────────────────────────
-const ImageSlider = ({ imgs, vendorName, sectionId, vendorId, imgIndexes, setImgIndexes }) => {
+const ImageSlider = ({ imgs, vendorName, sectionId, vendorId, imgIndexes, setImgIndexes, priority = false }) => {
   const timerRef = useRef(null);
   const cardRef = useRef(null);
   const key = `${sectionId}-${vendorId}`;
   const idx = imgIndexes[key] || 0;
   const multi = imgs.length > 1;
+  const nextIdx = multi ? (idx + 1) % imgs.length : idx;
  
   useEffect(() => {
     if (!multi) return;
@@ -669,11 +674,27 @@ const ImageSlider = ({ imgs, vendorName, sectionId, vendorId, imgIndexes, setImg
         className="flex h-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{ width: `${imgs.length * 100}%`, transform: `translateX(-${idx * (100 / imgs.length)}%)` }}
       >
-        {imgs.map((img, i) => (
-          <div key={i} className="h-full flex-shrink-0" style={{ width: `${100 / imgs.length}%` }}>
-            <img src={img} alt={`${vendorName}-${i}`} className="h-full w-full object-cover" />
+        {imgs.map((img, i) => {
+          const shouldLoad = i === idx || i === nextIdx || (priority && i === 0);
+
+          return (
+          <div key={i} className="h-full flex-shrink-0 bg-gray-100" style={{ width: `${100 / imgs.length}%` }}>
+            {shouldLoad && (
+              <img
+                src={optimizedImageUrl(img, priority ? 720 : 560)}
+                alt={`${vendorName}-${i}`}
+                loading={priority && i === 0 ? "eager" : "lazy"}
+                fetchPriority={priority && i === 0 ? "high" : "low"}
+                decoding="async"
+                width="640"
+                height="480"
+                sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) 50vw, 33vw"
+                className="h-full w-full object-cover"
+              />
+            )}
           </div>
-        ))}
+        );
+        })}
       </div>
  
       {multi && (

@@ -3,8 +3,10 @@
 import React, {
   useState,
   useEffect,
+  useRef,
 } from 'react';
 
+import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import { ChevronUp } from 'lucide-react';
 
@@ -22,14 +24,49 @@ import {
 
 // 🔥 Lazy Components
 import OurFinestServiceVendors from '../components/OurFinestServiceVendors';
-import SeamlessProcess from '../components/SeamlessProcess';
-import ServiceReviewsSlider from '../components/ServiceReviewsSlider';
-import ServicePricingPackages from '../components/ServicePricingPackages';
-import TopArticles from '../components/TopArticles';
-import ServiceAboutUs from '../components/ServiceAboutUs';
-import RelatedServiceLinks from '../components/RelatedServiceLinks';
-import ServiceTopSearches from '../components/ServiceTopSearches';
-import FaqSection from '../components/FaqSection';
+const SeamlessProcess = dynamic(() => import('../components/SeamlessProcess'), { loading: () => null });
+const ServiceReviewsSlider = dynamic(() => import('../components/ServiceReviewsSlider'), { loading: () => null });
+const ServicePricingPackages = dynamic(() => import('../components/ServicePricingPackages'), { loading: () => null });
+const TopArticles = dynamic(() => import('../components/TopArticles'), { loading: () => null });
+const ServiceAboutUs = dynamic(() => import('../components/ServiceAboutUs'), { loading: () => null });
+const RelatedServiceLinks = dynamic(() => import('../components/RelatedServiceLinks'), { loading: () => null });
+const ServiceTopSearches = dynamic(() => import('../components/ServiceTopSearches'), { loading: () => null });
+const FaqSection = dynamic(() => import('../components/FaqSection'), { loading: () => null });
+
+const LazySection = ({ children, height = '560px' }) => {
+  const sectionRef = useRef(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    if (isVisible) return;
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      setIsVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '800px 0px' },
+    );
+
+    if (sectionRef.current) observer.observe(sectionRef.current);
+    return () => observer.disconnect();
+  }, [isVisible]);
+
+  return (
+    <div
+      ref={sectionRef}
+      style={!isVisible ? { contentVisibility: 'auto', containIntrinsicSize: `0 ${height}` } : undefined}
+    >
+      {isVisible ? children : null}
+    </div>
+  );
+};
 
 
 function ServiceDynamic({ slugUrl: propSlugUrl, initialData = null }) {
@@ -277,7 +314,8 @@ function ServiceDynamic({ slugUrl: propSlugUrl, initialData = null }) {
     pageTitle: basicInfo?.pageTitle || 'Phozt Services',
     description: metaDescription,
     url: canonicalUrl,
-    defaultType: 'Service',
+    businessName: "Phozt",
+  areaServed: "Bangalore",
   });
 
   return (
@@ -318,43 +356,59 @@ function ServiceDynamic({ slugUrl: propSlugUrl, initialData = null }) {
                 serviceTitle={basicInfo?.pageTitle || 'Our Service'}
               />
 
-              <ServiceReviewsSlider
-                reviews={reviews}
-                averageRating={metadata?.stats?.averageRating}
-                reviewsCount={metadata?.stats?.reviewsCount}
-              />
+              <LazySection height="420px">
+                <ServiceReviewsSlider
+                  reviews={reviews}
+                  averageRating={metadata?.stats?.averageRating}
+                  reviewsCount={metadata?.stats?.reviewsCount}
+                />
+              </LazySection>
 
-              <ServicePricingPackages pricingPackages={pricingPackages} />
+              <LazySection height="640px">
+                <ServicePricingPackages pricingPackages={pricingPackages} />
+              </LazySection>
 
-              <SeamlessProcess
-                serviceType={basicInfo?.pageTitle?.split(' ')[0] || 'Service'}
-              />
+              <LazySection height="420px">
+                <SeamlessProcess
+                  serviceType={basicInfo?.pageTitle?.split(' ')[0] || 'Service'}
+                />
+              </LazySection>
 
-              <TopArticles
-                serviceName={basicInfo?.pageTitle || 'Service'}
-                topSearches={topSearches}
-              />
+              <LazySection height="520px">
+                <TopArticles
+                  serviceName={basicInfo?.pageTitle || 'Service'}
+                  topSearches={topSearches}
+                />
+              </LazySection>
 
-              <RelatedServiceLinks
-                internalLinks={internalLinks}
-                serviceName={basicInfo?.pageTitle || 'Service'}
-                locationName="Bangalore"
-              />
+              <LazySection height="360px">
+                <RelatedServiceLinks
+                  internalLinks={internalLinks}
+                  serviceName={basicInfo?.pageTitle || 'Service'}
+                  locationName="Bangalore"
+                />
+              </LazySection>
 
-              <ServiceTopSearches
-                topSearches={topSearches}
-                serviceName={basicInfo?.pageTitle || 'Service'}
-              />
+              <LazySection height="320px">
+                <ServiceTopSearches
+                  topSearches={topSearches}
+                  serviceName={basicInfo?.pageTitle || 'Service'}
+                />
+              </LazySection>
 
-              <ServiceAboutUs
-                content={content}
-                serviceName={basicInfo?.pageTitle || 'Service'}
-              />
+              <LazySection height="520px">
+                <ServiceAboutUs
+                  content={content}
+                  serviceName={basicInfo?.pageTitle || 'Service'}
+                />
+              </LazySection>
 
-              <FaqSection
-                faqs={faqs}
-                title={`${basicInfo?.pageTitle || 'Service'} FAQs`}
-              />
+              <LazySection height="420px">
+                <FaqSection
+                  faqs={faqs}
+                  title={`${basicInfo?.pageTitle || 'Service'} FAQs`}
+                />
+              </LazySection>
 
               {/* <VendorRegistration
                 serviceName={basicInfo?.pageTitle || 'Service'}
