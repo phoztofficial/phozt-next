@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { toast } from "react-toastify";
 import {
   Star, Phone, Camera, Video, Image, Users, Flower2, Brush, Utensils,
   ChevronLeft, ChevronRight, Crown, X, MapPin, ArrowRight, Check, Sparkles,
 } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa";
-import {
-  apiCreatePublicLead, apiSendOTP, apiResendOTP, apiVerifyOTP,
-} from "../helper/api";
 import { optimizedImageUrl } from "../utils/optimizedImage";
+
+const ServiceVendorPricingModal = dynamic(() => import("./ServiceVendorPricingModal"), {
+  ssr: false,
+  loading: () => null,
+});
  
 const gradients = [
   "linear-gradient(135deg,#fce4ec,#f8bbd9)",
@@ -149,8 +150,11 @@ const buildWhatsAppMessage = (vendor, serviceName) => {
   return `Hello! 🙏\n\nI am interested in the following vendor:\n\n*Vendor Details:*\n• Studio Name: ${vendor.name}\n• Location: ${vendor.eventLocation || "N/A"}\n• Service Category: ${serviceName || "N/A"}\n• Sub-services: ${services}\n• Starting Price: ${vendor.pricing || "N/A"}\n• Rating: ${vendor.rating || "N/A"}\n\nPlease share more details and a customised quote for my event.\n\nThank you!`;
 };
  
-const fieldClass =
-  "w-full rounded-2xl border border-gray-200 bg-gray-50 px-5 py-4 text-[16px] font-medium text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-[#F83482] focus:bg-white focus:ring-4 focus:ring-pink-100";
+const WhatsAppIcon = () => (
+  <svg aria-hidden="true" viewBox="0 0 32 32" className="h-[30px] w-[30px] fill-[#25d366]">
+    <path d="M16.04 3.2A12.74 12.74 0 0 0 5.1 22.48L3.2 29.4l7.08-1.86A12.73 12.73 0 1 0 16.04 3.2Zm0 23.3a10.57 10.57 0 0 1-5.39-1.48l-.39-.23-4.2 1.1 1.12-4.09-.26-.42a10.54 10.54 0 1 1 9.12 5.12Zm5.79-7.9c-.31-.16-1.86-.92-2.15-1.02-.29-.11-.5-.16-.71.16-.21.31-.81 1.02-1 1.23-.18.21-.37.24-.68.08-.31-.16-1.33-.49-2.53-1.56-.94-.84-1.57-1.87-1.75-2.18-.18-.31-.02-.48.14-.64.14-.14.31-.37.47-.55.16-.18.21-.31.31-.52.11-.21.05-.39-.03-.55-.08-.16-.71-1.7-.97-2.33-.25-.61-.51-.53-.71-.54h-.6c-.21 0-.55.08-.84.39-.29.31-1.1 1.08-1.1 2.62 0 1.55 1.13 3.04 1.29 3.25.16.21 2.22 3.39 5.38 4.75.75.32 1.34.52 1.79.66.75.24 1.44.21 1.98.13.6-.09 1.86-.76 2.12-1.5.26-.73.26-1.36.18-1.5-.08-.13-.29-.21-.6-.37Z" />
+  </svg>
+);
  
 // ─── Main Component ───────────────────────────────────────────────────────────
 const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
@@ -159,23 +163,6 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
   const [imgIndexes, setImgIndexes] = useState({});
   const [showPricing, setShowPricing] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState(null);
-  const [form, setForm] = useState({ name: "", contact: "", email: "", requirementDetails: "", address: "", eventBudget: "" });
-  const [loading, setLoading] = useState(false);
-  const [showOtp, setShowOtp] = useState(false);
-  const [otpLoading, setOtpLoading] = useState(false);
-  const [otpVals, setOtpVals] = useState(["", "", "", "", "", ""]);
-  const [otpPhone, setOtpPhone] = useState("");
-  const [otpTimer, setOtpTimer] = useState(0);
-  const [canResend, setCanResend] = useState(false);
-  const otpRefs = useRef([...Array(6)].map(() => React.createRef()));
- 
-  useEffect(() => {
-    if (otpTimer <= 0) return;
-    const id = setInterval(() => {
-      setOtpTimer((t) => { if (t <= 1) { setCanResend(true); return 0; } return t - 1; });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [otpTimer]);
  
   useEffect(() => {
     if (!Array.isArray(vendorsData)) return;
@@ -212,99 +199,6 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
   const closePricing = () => {
     setShowPricing(false);
     setSelectedVendor(null);
-    setForm({ name: "", contact: "", email: "", requirementDetails: "", address: "", eventBudget: "" });
-  };
- 
-  const resetOtp = () => { setOtpVals(["", "", "", "", "", ""]); setOtpTimer(0); setCanResend(false); setOtpPhone(""); };
- 
-  const handleOtpChange = (i, val) => {
-    if (val && !/^\d$/.test(val)) return;
-    const next = [...otpVals]; next[i] = val; setOtpVals(next);
-    if (val && i < 5) otpRefs.current[i + 1]?.focus();
-  };
- 
-  const handleOtpKey = (i, e) => {
-    if (e.key === "Backspace" && !otpVals[i] && i > 0) otpRefs.current[i - 1]?.focus();
-  };
- 
-  const handleOtpPaste = (e) => {
-    e.preventDefault();
-    const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
-    if (!digits) return;
-    const next = [...otpVals];
-    digits.split("").forEach((d, i) => { next[i] = d; });
-    setOtpVals(next);
-    otpRefs.current[Math.min(digits.length, 5)]?.focus();
-  };
- 
-  const sendOtp = async (phone) => {
-    setOtpLoading(true);
-    try {
-      const r = await apiSendOTP(phone);
-      if (r?.data?.success) { toast.success("OTP sent!"); setOtpTimer(60); setCanResend(false); }
-      else toast.error(r?.data?.message || "Failed to send OTP");
-    } catch (err) { toast.error(err?.response?.data?.message || "Failed to send OTP"); }
-    finally { setOtpLoading(false); }
-  };
- 
-  const resendOtp = async () => {
-    if (!canResend) return;
-    setOtpLoading(true);
-    try {
-      const r = await apiResendOTP(otpPhone);
-      if (r?.data?.success) {
-        toast.success("OTP resent!"); setOtpTimer(60); setCanResend(false);
-        setOtpVals(["", "", "", "", "", ""]);
-        setTimeout(() => otpRefs.current[0]?.focus(), 100);
-      } else toast.error(r?.data?.message || "Failed");
-    } catch (err) { toast.error(err?.response?.data?.message || "Failed"); }
-    finally { setOtpLoading(false); }
-  };
- 
-  const verifyOtp = async () => {
-    const code = otpVals.join("");
-    if (code.length !== 6) { toast.error("Enter 6-digit OTP"); return; }
-    setOtpLoading(true);
-    try {
-      const r = await apiVerifyOTP(otpPhone, code);
-      if (r?.data?.success) {
-        toast.success("Verified!"); setShowOtp(false); resetOtp(); closePricing();
-        router.push("/thank-you", {
-          state: { vendorName: selectedVendor?.name, vendorId: selectedVendor?.id, serviceName: selectedVendor?.serviceName || serviceTitle },
-        });
-      } else toast.error(r?.data?.message || "Invalid OTP");
-    } catch (err) { toast.error(err?.response?.data?.message || "Verification failed"); }
-    finally { setOtpLoading(false); }
-  };
- 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const { name, contact, email, requirementDetails, eventBudget } = form;
-    if (!name.trim()) return toast.error("Please enter your name");
-    if (!contact.trim()) return toast.error("Please enter WhatsApp number");
-    if (!/^[6-9]\d{9}$/.test(contact)) return toast.error("Enter valid 10-digit Indian WhatsApp number");
-    if (email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) return toast.error("Enter valid email");
-    setLoading(true);
-    try {
-      const payload = {
-        name: name.trim(), contact: contact.trim(), email: email.trim().toLowerCase(),
-        address: form.address?.trim() || "", requirementDetails: requirementDetails?.trim() || "", eventBudget: eventBudget || "",
-        vendorId: selectedVendor?.id, vendorName: selectedVendor?.name,
-        vendorLocation: selectedVendor?.eventLocation, vendorPricing: selectedVendor?.pricing,
-        vendorRating: selectedVendor?.rating, serviceName: selectedVendor?.serviceName,
-        subServices: selectedVendor?.services?.map((s) => s.text).join(", "),
-        source: "vendor_pricing_request",
-      };
-      const res = await apiCreatePublicLead(payload);
-      if (res?.data?.success) {
-        toast.success("Request submitted!");
-        setOtpPhone(contact.trim());
-        await sendOtp(contact.trim());
-        setShowOtp(true);
-        setTimeout(() => otpRefs.current[0]?.focus(), 100);
-      } else toast.error(res?.data?.message || "Submission failed");
-    } catch (err) { toast.error(err?.response?.data?.message || "Failed. Check your connection."); }
-    finally { setLoading(false); }
   };
  
   return (
@@ -468,7 +362,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
                           style={{ border: "1px solid #ececec", background: "#fafafa" }}
                           aria-label="WhatsApp"
                         >
-                          <FaWhatsapp size={30} className="text-[#25d366]" />
+                          <WhatsAppIcon />
                         </button>
  
                         <button
@@ -490,7 +384,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
       </div>
  
       {/* ══════════════════════ PRICING MODAL ══════════════════════ */}
-      {showPricing && (
+      {false && showPricing && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={closePricing}>
           <div
             onClick={(e) => e.stopPropagation()}
@@ -577,7 +471,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
       )}
  
       {/* ══════════════════════ OTP MODAL ══════════════════════ */}
-      {showOtp && (
+      {false && showOtp && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center"
           onClick={() => { setShowOtp(false); resetOtp(); }}>
           <div onClick={(e) => e.stopPropagation()}
@@ -623,7 +517,13 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
           </div>
         </div>
       )}
- 
+      <ServiceVendorPricingModal
+        show={showPricing}
+        vendor={selectedVendor}
+        onClose={closePricing}
+        serviceTitle={serviceTitle}
+      />
+
     </div>
   );
 };
