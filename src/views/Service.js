@@ -24,6 +24,7 @@ import {
 import OurFinestServiceVendors from '../components/OurFinestServiceVendors';
 import SeamlessProcess from '../components/SeamlessProcess';
 import ServiceReviewsSlider from '../components/ServiceReviewsSlider';
+import ServicePricingPackages from '../components/ServicePricingPackages';
 import TopArticles from '../components/TopArticles';
 import ServiceAboutUs from '../components/ServiceAboutUs';
 import RelatedServiceLinks from '../components/RelatedServiceLinks';
@@ -253,6 +254,7 @@ function ServiceDynamic({ slugUrl: propSlugUrl, initialData = null }) {
     internalLinks,
     otherVendors,
     reviews,
+    pricingPackages,
     topSearches,
     faqs,
     ratingSchema,
@@ -293,33 +295,6 @@ function ServiceDynamic({ slugUrl: propSlugUrl, initialData = null }) {
         content={content}
       />
 
-      {/* Mobile Filter Toggle Button */}
-      {/* <div className="lg:hidden bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 py-3">
-          <button
-            onClick={toggleFilter}
-            className="flex items-center justify-center w-full py-2 px-4 bg-[#BE1572] text-white rounded-lg hover:bg-[#a81265] transition-colors"
-          >
-            <svg
-              className="w-5 h-5 mr-2"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
-              />
-            </svg>
-            {isFilterOpen ? 'Hide Filters' : 'Show Filters'}
-            <span className="ml-2 bg-white/20 text-xs px-2 py-1 rounded-full">
-              {Object.values(filters).filter(Boolean).length}
-            </span>
-          </button>
-        </div>
-      </div> */}
 
       {/* Main Layout with Sidebar */}
       <div className="max-w-7xl mx-auto">
@@ -333,39 +308,7 @@ function ServiceDynamic({ slugUrl: propSlugUrl, initialData = null }) {
 
           {/* Right Side - All Other Components */}
           <div className="">
-            {/* Active Filters Display */}
-            {/* <div className="bg-white border-b p-4">
-              <div className="max-w-7xl mx-auto">
-                <div className="flex items-center justify-between">
-                  {Object.values(filters).some(Boolean) && (
-                    <button
-                      onClick={handleClearFilters}
-                      className="text-sm text-red-600 hover:text-red-800"
-                    >
-                      Clear All
-                    </button>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {Object.entries(filters)
-                    .filter(([_, value]) => value)
-                    .map(([key, value]) => (
-                      <span
-                        key={key}
-                        className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 text-sm px-3 py-1 rounded-full"
-                      >
-                        {key}: {value}
-                        <button
-                          onClick={() => handleFilterChange(key, null)}
-                          className="text-blue-500 hover:text-blue-700 ml-1"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                </div>
-              </div>
-            </div> */}
+       
 
             {/* All Other Components */}
             <div className="space-y-8 py-8">
@@ -380,6 +323,8 @@ function ServiceDynamic({ slugUrl: propSlugUrl, initialData = null }) {
                 averageRating={metadata?.stats?.averageRating}
                 reviewsCount={metadata?.stats?.reviewsCount}
               />
+
+              <ServicePricingPackages pricingPackages={pricingPackages} />
 
               <SeamlessProcess
                 serviceType={basicInfo?.pageTitle?.split(' ')[0] || 'Service'}

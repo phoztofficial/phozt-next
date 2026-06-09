@@ -45,7 +45,7 @@ export const NAV_COMING_SOON_PAGES = {
     title: "Contact Us",
     eyebrow: "Support",
     description:
-      "A complete contact page is on the way. For now, you can call Phozt at +91-9071010096 for assistance.",
+      "A complete contact page is on the way. For now, you can call Phozt at +91-9148721299 for assistance.",
   },
   innovation: {
     title: "Innovation & Insights",

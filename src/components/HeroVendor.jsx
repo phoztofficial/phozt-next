@@ -441,7 +441,7 @@ export default function VendorDetailPage({ vendorSlug: propVendorSlug, initialDa
                 />
                 <input
                   type="tel"
-                  placeholder="Phone number*"
+                  placeholder="WhatsApp number*"
                   className="flex-1 border-b outline-none py-2 focus:border-blue-500"
                   required
                 />

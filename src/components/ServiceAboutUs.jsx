@@ -15,10 +15,10 @@ const SectionLabel = ({ children }) => (
 const SectionCard = ({ heading, paragraph, points }) => (
   <div style={{ background: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 12, padding: '1.25rem', marginBottom: '0.75rem' }}>
     {heading && (
-      <p style={{ fontSize: 13, fontWeight: 600, color: '#111', marginBottom: 8 }}>{heading}</p>
+      <h2 style={{ fontSize: 16, fontWeight: 600, color: '#111', marginBottom: 8 }}>{heading}</h2>
     )}
     {paragraph && (
-      <p style={{ fontSize: 12, color: '#666', lineHeight: 1.8, whiteSpace: 'pre-line' }}>{paragraph}</p>
+      <p style={{ fontSize: 14, color: '#666', lineHeight: 1.6, whiteSpace: 'pre-line' }}>{paragraph}</p>
     )}
     {points && points.length > 0 && (
       <ul style={{ marginTop: 8, paddingLeft: 16 }}>
@@ -47,7 +47,7 @@ const ServiceAboutUs = ({ content }) => {
 
         {/* Eyebrow — mainHeading */}
         {mainHeading && (
-          <p style={{ fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: PINK, fontWeight: 500, marginBottom: '0.75rem' }}>
+          <p style={{ fontSize: 16, letterSpacing: '0.14em', textTransform: 'uppercase', color: PINK, fontWeight: 500, marginBottom: '0.75rem' }}>
             {mainHeading}
           </p>
         )}

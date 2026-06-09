@@ -447,7 +447,7 @@ export default function VendorDetailPage({ vendorSlug: propVendorSlug, initialDa
                 />
                 <input
                   type="tel"
-                  placeholder="Phone number*"
+                  placeholder="WhatsApp number*"
                   className={fieldClass}
                   required
                 />

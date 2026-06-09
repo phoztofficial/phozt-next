@@ -1,6 +1,9 @@
 import Home from "@/views/Home";
 import { createMetadata, fetchHomePageForDefaultCity, DEFAULT_DESCRIPTION } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function generateMetadata() {
   const { city, data } = await fetchHomePageForDefaultCity();
   const title = data?.seo?.metaTitle || `Best Photographers in ${city?.cityName || "India"} | Phozt`;

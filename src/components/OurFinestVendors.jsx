@@ -229,7 +229,7 @@ const FinestVendors = ({ vendors }) => {
           vendorSlug: vendor.vendorSlug,
           vendorId: vendor._id,
           isPremium: vendor.isPremium,
-          phone: vendor.phone || '9071010096',
+          phone: vendor.phone || '9148721299',
           services: (vendor.services || []).map((service) => ({
             icon: serviceListIcons[service] || Users,
             text: service,
@@ -383,15 +383,15 @@ const FinestVendors = ({ vendors }) => {
  
   const handlePricingSubmit = async (e) => {
     e.preventDefault();
-    if (!pricingForm.name || !pricingForm.contact || !pricingForm.email || !pricingForm.requirementDetails || !pricingForm.eventBudget) {
-      toast.error('Please fill in all required fields');
+    if (!pricingForm.name || !pricingForm.contact) {
+      toast.error('Please enter your name and WhatsApp number');
       return;
     }
     if (!/^\d{10}$/.test(pricingForm.contact)) {
-      toast.error('Please enter a valid 10-digit mobile number');
+      toast.error('Please enter a valid 10-digit WhatsApp number');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(pricingForm.email)) {
+    if (pricingForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(pricingForm.email)) {
       toast.error('Please enter a valid email address');
       return;
     }
@@ -592,7 +592,7 @@ const FinestVendors = ({ vendors }) => {
                           onClick={(e) => {
                             e.stopPropagation();
                             const msg = buildWhatsAppMessage(vendor, section.selectedService);
-                            window.open(`https://wa.me/${vendor.phone || '9071010096'}?text=${encodeURIComponent(msg)}`, '_blank');
+                            window.open(`https://wa.me/${vendor.phone || '9148721299'}?text=${encodeURIComponent(msg)}`, '_blank');
                           }}
                           className="flex h-[46px] w-[46px] items-center justify-center rounded-xl transition hover:bg-green-50 active:scale-95"
                           style={{ border: '1px solid #ececec', background: '#fafafa' }}
@@ -604,7 +604,7 @@ const FinestVendors = ({ vendors }) => {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            window.location.href = `tel:${vendor.phone || '9071010096'}`;
+                            window.location.href = `tel:${vendor.phone || '9148721299'}`;
                           }}
                           className="flex h-[46px] w-[46px] items-center justify-center rounded-xl transition hover:bg-pink-50 active:scale-95"
                           style={{ border: '1px solid #ececec', background: '#fafafa' }}
@@ -685,7 +685,7 @@ const FinestVendors = ({ vendors }) => {
               <input
                 type="tel"
                 name="contact"
-                placeholder="Mobile Number"
+                placeholder="WhatsApp Number"
                 value={pricingForm.contact}
                 onChange={(e) => {
                   const value = e.target.value.replace(/\D/g, '');
@@ -705,7 +705,7 @@ const FinestVendors = ({ vendors }) => {
               <input
                 type="text"
                 name="address"
-                placeholder="Address (optional)"
+                placeholder="Address"
                 value={pricingForm.address}
                 onChange={handlePricingFormChange}
                 className={fieldClass}

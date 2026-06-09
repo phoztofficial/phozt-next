@@ -1,6 +1,9 @@
 import VendorDetailPage from "@/views/VendorDetailPage";
 import { createMetadata, fetchVendorPage } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function generateMetadata({ params }) {
   const { vendorSlug } = await params;
   const data = await fetchVendorPage(vendorSlug);

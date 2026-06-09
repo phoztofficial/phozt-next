@@ -28,7 +28,7 @@ const LeadForm = ({
       <input
   type="tel"
   name="contact"
-  placeholder="Mobile Number *"
+  placeholder="WhatsApp Number *"
   value={formData.contact}
   onChange={(e) =>
     handleChange({
@@ -46,23 +46,21 @@ const LeadForm = ({
       <input
         type="email"
         name="email"
-        placeholder="Email Address *"
+        placeholder="Email Address"
         value={formData.email}
         onChange={handleChange}
-        required
         className={inputClass}
       />
       <input
         name="requirementDetails"
-        placeholder="Requirement Details *"
+        placeholder="Requirement Details"
         value={formData.requirementDetails}
         onChange={handleChange}
-        required
         className={inputClass}
       />
       <input
         name="address"
-        placeholder="Address (Optional)"
+        placeholder="Address"
         value={formData.address}
         onChange={handleChange}
         className={inputClass}
@@ -71,10 +69,9 @@ const LeadForm = ({
         name="eventBudget"
         value={formData.eventBudget}
         onChange={handleChange}
-        required
         className={`${inputClass} bg-white`}
       >
-        <option value="">Budget Range *</option>
+        <option value="">Budget Range</option>
         <option value="0-5000">₹0 – ₹5,000</option>
         <option value="5000-10000">₹5,000 – ₹10,000</option>
         <option value="10000-25000">₹10,000 – ₹25,000</option>
@@ -168,10 +165,10 @@ const ServiceHero = ({ serviceData }) => {
       return;
     }
     if (!/^\d{10}$/.test(formData.contact)) {
-      toast.error('Please enter a valid 10-digit mobile number');
+      toast.error('Please enter a valid 10-digit WhatsApp number');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(formData.email)) {
+    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(formData.email)) {
       toast.error('Please enter a valid email address');
       return;
     }
@@ -323,7 +320,7 @@ const ServiceHero = ({ serviceData }) => {
   return (
     <div className="w-full">
       {/* ── HERO BANNER ── */}
-      <div className="relative w-full overflow-hidden">
+      <div className="relative w-full overflow-hidden hidden lg:block">
         {/* Background */}
         {basicInfo?.bannerImage ? (
           <div

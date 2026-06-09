@@ -177,10 +177,10 @@ const LeadFormModal = ({ isOpen, onClose }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!/^\d{10}$/.test(formData.contact)) {
-      toast.error("Please enter a valid 10-digit mobile number");
+      toast.error("Please enter a valid 10-digit WhatsApp number");
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(formData.email)) {
+    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(formData.email)) {
       toast.error("Please enter a valid email address");
       return;
     }
@@ -288,7 +288,7 @@ const LeadFormModal = ({ isOpen, onClose }) => {
                 <input
                   type="text"
                   name="contact"
-                  placeholder="Mobile Number *"
+                  placeholder="WhatsApp Number *"
                   value={formData.contact}
                   onChange={(e) => {
                     const value = e.target.value.replace(/\D/g, "");
@@ -306,10 +306,9 @@ const LeadFormModal = ({ isOpen, onClose }) => {
                 <input
                   type="email"
                   name="email"
-                  placeholder="Email Address *"
+                  placeholder="Email Address"
                   value={formData.email}
                   onChange={handleChange}
-                  required
                   className="w-full h-11 pl-10 pr-4 rounded-xl bg-white border border-pink-100 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-[#DF0E77] focus:ring-4 focus:ring-pink-100 transition-all"
                 />{" "}
               </div>{" "}
@@ -319,11 +318,10 @@ const LeadFormModal = ({ isOpen, onClose }) => {
                 <MessageSquare className="absolute left-3.5 top-3.5 w-4 h-4 text-pink-400" />{" "}
                 <textarea
                   name="requirementDetails"
-                  placeholder="Requirement Details *"
+                  placeholder="Requirement Details"
                   value={formData.requirementDetails}
                   onChange={handleChange}
                   rows={3}
-                  required
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-pink-100 text-sm text-gray-900 placeholder-gray-400 outline-none resize-none focus:border-[#DF0E77] focus:ring-4 focus:ring-pink-100 transition-all"
                 />{" "}
               </div>{" "}
@@ -331,7 +329,7 @@ const LeadFormModal = ({ isOpen, onClose }) => {
               <input
                 type="text"
                 name="address"
-                placeholder="Address (Optional)"
+                placeholder="Address"
                 value={formData.address}
                 onChange={handleChange}
                 className="w-full h-11 px-4 rounded-xl bg-white border border-pink-100 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-[#DF0E77] focus:ring-4 focus:ring-pink-100 transition-all"
@@ -341,11 +339,10 @@ const LeadFormModal = ({ isOpen, onClose }) => {
                 name="eventBudget"
                 value={formData.eventBudget}
                 onChange={handleChange}
-                required
                 className="w-full h-11 px-4 rounded-xl bg-white border border-pink-100 text-sm text-gray-700 outline-none focus:border-[#DF0E77] focus:ring-4 focus:ring-pink-100 transition-all"
               >
                 {" "}
-                <option value="">Budget Range *</option>{" "}
+                <option value="">Budget Range</option>{" "}
                 <option value="0-5000"> ₹0 – ₹5,000 </option>{" "}
                 <option value="5000-10000"> ₹5,000 – ₹10,000 </option>{" "}
                 <option value="10000-25000"> ₹10,000 – ₹25,000 </option>{" "}

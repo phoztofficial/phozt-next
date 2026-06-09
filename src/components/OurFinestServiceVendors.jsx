@@ -153,7 +153,7 @@ const fieldClass =
   "w-full rounded-2xl border border-gray-200 bg-gray-50 px-5 py-4 text-[16px] font-medium text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-[#F83482] focus:bg-white focus:ring-4 focus:ring-pink-100";
  
 // ─── Main Component ───────────────────────────────────────────────────────────
-const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
+const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
   const router = useRouter();
   const [vendorSections, setVendorSections] = useState([]);
   const [imgIndexes, setImgIndexes] = useState({});
@@ -195,7 +195,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
           portfolioImages: v.portfolioImages || [],
           vendorSlug: v.vendorSlug || v._id,
           isPremium: v.isPremium || false,
-          phone: v.phone || "9071010096",
+          phone: v.phone || "9148721299",
         })),
       }))
     );
@@ -281,17 +281,14 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
     e.preventDefault();
     const { name, contact, email, requirementDetails, eventBudget } = form;
     if (!name.trim()) return toast.error("Please enter your name");
-    if (!contact.trim()) return toast.error("Please enter mobile number");
-    if (!email.trim()) return toast.error("Please enter email");
-    if (!requirementDetails.trim()) return toast.error("Describe your requirements");
-    if (!eventBudget) return toast.error("Select event budget");
-    if (!/^[6-9]\d{9}$/.test(contact)) return toast.error("Enter valid 10-digit Indian mobile number");
-    if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) return toast.error("Enter valid email");
+    if (!contact.trim()) return toast.error("Please enter WhatsApp number");
+    if (!/^[6-9]\d{9}$/.test(contact)) return toast.error("Enter valid 10-digit Indian WhatsApp number");
+    if (email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) return toast.error("Enter valid email");
     setLoading(true);
     try {
       const payload = {
         name: name.trim(), contact: contact.trim(), email: email.trim().toLowerCase(),
-        address: form.address?.trim() || "", requirementDetails: requirementDetails.trim(), eventBudget,
+        address: form.address?.trim() || "", requirementDetails: requirementDetails?.trim() || "", eventBudget: eventBudget || "",
         vendorId: selectedVendor?.id, vendorName: selectedVendor?.name,
         vendorLocation: selectedVendor?.eventLocation, vendorPricing: selectedVendor?.pricing,
         vendorRating: selectedVendor?.rating, serviceName: selectedVendor?.serviceName,
@@ -312,7 +309,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
  
   return (
     <div className="min-h-screen bg-[#f8f8f8]">
-      <div className="mx-auto w-full px-4 pt-6 pb-14 sm:px-5">
+      <div className="mx-auto w-full px-4 pt-0 lg:pt-6 pb-14 sm:px-5">
  
         {vendorSections.map((section) => (
           <div key={section.id} className="mb-12">
@@ -322,13 +319,18 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
               <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-3 py-1.5 text-[12px] font-bold uppercase tracking-widest text-[#F83482]">
                 <Sparkles size={10} /> {section.selectedService}
               </span>
-              <h1 className="text-[28px] font-bold leading-snug text-gray-900 sm:text-[32px]">
+              <div className="lg:hidden px-4 pt-3 pb-2">
+  <h1 className="text-2xl font-bold leading-tight text-gray-900">
+    {basicInfo?.pageTitle}
+  </h1>
+</div>
+              <h2 className="text-[28px] font-bold leading-snug hidden lg:block text-gray-900 sm:text-[32px]">
                 {section.title.split(" ").map((w, i, arr) =>
                   i === arr.length - 1
                     ? <span key={i} className="text-[#F83482]"> {w}</span>
                     : `${w} `
                 )}
-              </h1>
+              </h2>
               <div className="mt-3 flex items-center gap-2">
                 <div className="h-[3px] w-9 rounded-full bg-[#F83482]" />
                 <div className="h-[3px] w-4 rounded-full bg-pink-200" />
@@ -455,7 +457,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
                           onClick={(e) => {
                             e.stopPropagation();
                             const msg = buildWhatsAppMessage(vendor, section.selectedService);
-                            window.open(`https://wa.me/${vendor.phone || "9071010096"}?text=${encodeURIComponent(msg)}`, "_blank");
+                            window.open(`https://wa.me/${vendor.phone || "9148721299"}?text=${encodeURIComponent(msg)}`, "_blank");
                           }}
                           className="flex h-[46px] w-[46px] items-center justify-center rounded-xl transition hover:bg-green-50 active:scale-95"
                           style={{ border: "1px solid #ececec", background: "#fafafa" }}
@@ -465,7 +467,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
                         </button>
  
                         <button
-                          onClick={(e) => { e.stopPropagation(); window.location.href = `tel:${vendor.phone || "9071010096"}`; }}
+                          onClick={(e) => { e.stopPropagation(); window.location.href = `tel:${vendor.phone || "9148721299"}`; }}
                           className="flex h-[46px] w-[46px] items-center justify-center rounded-xl transition hover:bg-pink-50 active:scale-95"
                           style={{ border: "1px solid #ececec", background: "#fafafa" }}
                           aria-label="Call"
@@ -537,13 +539,13 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle }) => {
               <input type="text" placeholder="Full Name" value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 className={fieldClass} />
-              <input type="tel" placeholder="Mobile Number" value={form.contact}
+              <input type="tel" placeholder="WhatsApp Number" value={form.contact}
                 onChange={(e) => { const v = e.target.value.replace(/\D/g, ""); if (v.length <= 10) setForm((p) => ({ ...p, contact: v })); }}
                 className={fieldClass} />
               <input type="email" placeholder="Email Address" value={form.email}
                 onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                 className={fieldClass} />
-              <input type="text" placeholder="Address (optional)" value={form.address}
+              <input type="text" placeholder="Address" value={form.address}
                 onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
                 className={fieldClass} />
               <textarea rows={3} placeholder="Describe your requirements..." value={form.requirementDetails}
