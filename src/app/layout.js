@@ -28,6 +28,13 @@ export const metadata = {
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
+
+  verification: {
+    other: {
+      "msvalidate.01": "8F204515093CA110A416E68A551D1CE7",
+    },
+  },
+
   icons: {
     icon: "/favicon.ico",
     apple: "/phozticon.webp",
