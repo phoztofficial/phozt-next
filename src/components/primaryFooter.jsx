@@ -190,10 +190,10 @@ const Footer = forwardRef((props, ref) => {
             <div className="flex items-center gap-2 mb-4">
               <Phone size={16} className="text-white" />
               <a
-                href="tel:+91-9148721299"
+                href="tel:+91-80887 90096"
                 className="text-white hover:text-pink-200 transition-colors"
               >
-                +91-9148721299
+                +91-80887 90096
               </a>
             </div>
 
