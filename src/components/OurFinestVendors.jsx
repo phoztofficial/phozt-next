@@ -229,7 +229,7 @@ const FinestVendors = ({ vendors }) => {
           vendorSlug: vendor.vendorSlug,
           vendorId: vendor._id,
           isPremium: vendor.isPremium,
-          phone: vendor.phone || '80887 90096',
+          phone: vendor.phone || '918088790096',
           services: (vendor.services || []).map((service) => ({
             icon: serviceListIcons[service] || Users,
             text: service,
@@ -592,7 +592,7 @@ const FinestVendors = ({ vendors }) => {
                           onClick={(e) => {
                             e.stopPropagation();
                             const msg = buildWhatsAppMessage(vendor, section.selectedService);
-                            window.open(`https://wa.me/${vendor.phone || '80887 90096'}?text=${encodeURIComponent(msg)}`, '_blank');
+                            window.open(`https://wa.me/${vendor.phone || '918088790096'}?text=${encodeURIComponent(msg)}`, '_blank');
                           }}
                           className="flex h-[46px] w-[46px] items-center justify-center rounded-xl transition hover:bg-green-50 active:scale-95"
                           style={{ border: '1px solid #ececec', background: '#fafafa' }}
@@ -604,7 +604,7 @@ const FinestVendors = ({ vendors }) => {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            window.location.href = `tel:${vendor.phone || '80887 90096'}`;
+                            window.location.href = `tel:${vendor.phone || '918088790096'}`;
                           }}
                           className="flex h-[46px] w-[46px] items-center justify-center rounded-xl transition hover:bg-pink-50 active:scale-95"
                           style={{ border: '1px solid #ececec', background: '#fafafa' }}
