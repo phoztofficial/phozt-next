@@ -91,8 +91,10 @@ export const buildRatingSchema = ({
 
   if (!ratingValue || !reviewCount) return null;
 
-  const schemaType =
-    ratingSchema?.schemaType || "ProfessionalService";
+  const rawSchemaType = ratingSchema?.schemaType || "ProfessionalService";
+
+const schemaType =
+  rawSchemaType === "Service" ? "ProfessionalService" : rawSchemaType;
 
   const schema = {
     "@context": "https://schema.org",
@@ -122,22 +124,28 @@ export const buildRatingSchema = ({
 
   const visibleReviews = getVisibleReviews(reviews);
 
-  if (visibleReviews.length) {
-    schema.review = visibleReviews.map((review) => ({
-      "@type": "Review",
-      author: {
-        "@type": "Person",
-        name: review?.name || "Customer",
-      },
-      reviewRating: {
-        "@type": "Rating",
-        ratingValue: Number(review.rating),
-        bestRating: 5,
-        worstRating: 1,
-      },
-      reviewBody: review?.comment || review?.review || "",
-    }));
-  }
+ const validReviews = visibleReviews.filter(
+  (review) =>
+    Number(review?.rating) > 0 &&
+    (review?.comment || review?.review)
+);
+
+if (validReviews.length) {
+  schema.review = validReviews.map((review) => ({
+    "@type": "Review",
+    author: {
+      "@type": "Person",
+      name: review?.name || "Customer",
+    },
+    reviewRating: {
+      "@type": "Rating",
+      ratingValue: Number(review.rating),
+      bestRating: 5,
+      worstRating: 1,
+    },
+    reviewBody: review.comment || review.review,
+  }));
+}
 
   Object.keys(schema).forEach((key) => {
     if (
