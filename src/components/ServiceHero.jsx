@@ -1,9 +1,12 @@
+/* eslint-disable @next/next/no-img-element -- The service hero uses an explicit Cloudinary srcset. */
 import React, { useState, useRef, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { apiCreatePublicLead, apiSendOTP, apiResendOTP, apiVerifyOTP } from '../helper/api';
 import {useRouter} from 'next/navigation';
 import { ShieldCheck, X } from 'lucide-react';
-import { optimizedImageUrl } from '../utils/optimizedImage';
+import { optimizedServiceHeroUrl } from '../utils/optimizedImage';
+
+const SERVICE_HERO_WIDTHS = [1280, 1600, 1920, 2560];
 
 const LeadForm = ({ 
   compact = false,
@@ -311,6 +314,14 @@ const ServiceHero = ({ serviceData }) => {
       setOtpLoading(false);
     }
   };
+
+  const isCloudinaryHero = basicInfo?.bannerImage?.includes('res.cloudinary.com');
+  const heroImageSrc = optimizedServiceHeroUrl(basicInfo?.bannerImage, 1920);
+  const heroImageSrcSet = isCloudinaryHero
+    ? SERVICE_HERO_WIDTHS
+        .map((width) => `${optimizedServiceHeroUrl(basicInfo.bannerImage, width)} ${width}w`)
+        .join(', ')
+    : undefined;
  
   
  
@@ -323,15 +334,19 @@ const ServiceHero = ({ serviceData }) => {
       <div className="relative w-full overflow-hidden hidden lg:block">
         {/* Background */}
         {basicInfo?.bannerImage ? (
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage: `url('${optimizedImageUrl(basicInfo.bannerImage, 1600)}')`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-            }}
-          >
-            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/40" />
+          <div className="absolute inset-0">
+            <img
+              src={heroImageSrc}
+              srcSet={heroImageSrcSet}
+              sizes="100vw"
+              alt=""
+              aria-hidden="true"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="h-full w-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/40 to-black/20" />
           </div>
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-[#1a0a2e] via-[#16213e] to-[#0f3460]" />
