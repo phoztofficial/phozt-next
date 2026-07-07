@@ -91,6 +91,7 @@ const FinestVendors = ({ vendors }) => {
   const [otpTimer, setOtpTimer] = useState(0);
   const [canResend, setCanResend] = useState(false);
   const [otpPhoneNumber, setOtpPhoneNumber] = useState('');
+  const [selectedImageIndexes, setSelectedImageIndexes] = useState({});
  
   const inputRefs = [
     useRef(null),
@@ -369,6 +370,14 @@ const FinestVendors = ({ vendors }) => {
       router.push('/vendor-details');
     }
   };
+
+  const handleImageDotClick = (e, vendorId, imageIndex) => {
+    e.stopPropagation();
+    setSelectedImageIndexes((prev) => ({
+      ...prev,
+      [vendorId]: imageIndex,
+    }));
+  };
  
   if (!vendorSections.length) return null;
  
@@ -405,9 +414,14 @@ const FinestVendors = ({ vendors }) => {
                 const parts = ratingStr.includes('(') ? ratingStr.split('(') : [ratingStr, vendor.reviewCount ? `${vendor.reviewCount})` : '0)'];
                 const rNum = parts[0]?.trim() || '0';
                 const reviewCount = parts[1]?.replace(')', '') || vendor.reviewCount || '0';
-                const vendorImage = vendor.portfolioImages?.find(
+                const vendorImages = (vendor.portfolioImages || []).filter(
                   (imageUrl) => typeof imageUrl === 'string' && imageUrl.trim(),
                 );
+                const selectedImageIndex = Math.min(
+                  selectedImageIndexes[vendor.id] || 0,
+                  Math.max(vendorImages.length - 1, 0),
+                );
+                const vendorImage = vendorImages[selectedImageIndex];
  
                 return (
                   <div
@@ -434,6 +448,26 @@ const FinestVendors = ({ vendors }) => {
                             className="pointer-events-none absolute inset-0"
                             style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.52) 0%, transparent 52%)' }}
                           />
+                          {vendorImages.length > 1 ? (
+                            <div
+                              className="absolute bottom-4 right-3 z-20 flex items-center gap-1.5 rounded-full bg-black/25 px-2 py-1 backdrop-blur-sm"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {vendorImages.map((_, imageIndex) => (
+                                <button
+                                  key={`${vendor.id}-image-dot-${imageIndex}`}
+                                  type="button"
+                                  aria-label={`Show ${vendor.name} image ${imageIndex + 1}`}
+                                  onClick={(e) => handleImageDotClick(e, vendor.id, imageIndex)}
+                                  className={`h-2 rounded-full transition-all duration-200 ${
+                                    imageIndex === selectedImageIndex
+                                      ? 'w-5 bg-white'
+                                      : 'w-2 bg-white/55 hover:bg-white/80'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                          ) : null}
                         </>
                       ) : (
                         <div style={{ background: placeholderGradient(vendor.name) }} className="flex h-full w-full items-center justify-center">
