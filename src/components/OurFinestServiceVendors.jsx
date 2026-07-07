@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
@@ -63,6 +63,8 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
   const [showPricing, setShowPricing] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [selectedImageIndexes, setSelectedImageIndexes] = useState({});
+  const imageTouchStarts = useRef({});
+  const swipedImageVendors = useRef({});
  
   useEffect(() => {
     if (!Array.isArray(vendorsData)) return;
@@ -88,7 +90,14 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
     );
   }, [vendorsData, serviceTitle]);
  
-  const goVendor = (v) => router.push(v.vendorSlug ? `/service/vendor/${v.vendorSlug}` : "/vendor-details");
+  const goVendor = (v) => {
+    if (swipedImageVendors.current[v.id]) {
+      swipedImageVendors.current[v.id] = false;
+      return;
+    }
+
+    router.push(v.vendorSlug ? `/service/vendor/${v.vendorSlug}` : "/vendor-details");
+  };
  
   const openPricing = (e, vendor, svc) => {
     e.stopPropagation();
@@ -107,6 +116,50 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
       ...prev,
       [vendorId]: imageIndex,
     }));
+  };
+
+  const handleImageTouchStart = (e, vendorId, imageCount) => {
+    if (imageCount < 2) return;
+    const touch = e.touches?.[0];
+    if (!touch) return;
+    imageTouchStarts.current[vendorId] = {
+      x: touch.clientX,
+      y: touch.clientY,
+    };
+  };
+
+  const handleImageTouchEnd = (e, vendorId, imageCount) => {
+    const start = imageTouchStarts.current[vendorId];
+    delete imageTouchStarts.current[vendorId];
+
+    if (!start || imageCount < 2) return;
+
+    const touch = e.changedTouches?.[0];
+    if (!touch) return;
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    const isHorizontalSwipe = Math.abs(deltaX) >= 40 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2;
+
+    if (!isHorizontalSwipe) return;
+
+    e.stopPropagation();
+    swipedImageVendors.current[vendorId] = true;
+    window.setTimeout(() => {
+      swipedImageVendors.current[vendorId] = false;
+    }, 350);
+
+    setSelectedImageIndexes((prev) => {
+      const currentIndex = Math.min(prev[vendorId] || 0, imageCount - 1);
+      const nextIndex = deltaX < 0
+        ? (currentIndex + 1) % imageCount
+        : (currentIndex - 1 + imageCount) % imageCount;
+
+      return {
+        ...prev,
+        [vendorId]: nextIndex,
+      };
+    });
   };
  
   return (
@@ -166,7 +219,12 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
                     style={{ border: "1px solid #f0f0f0" }}
                   >
                     {/* Image block with overlay rating */}
-                    <div className="relative w-full overflow-hidden bg-gray-100" style={{ aspectRatio: "4/3" }}>
+                    <div
+                      className="relative w-full overflow-hidden bg-gray-100"
+                      style={{ aspectRatio: "4/3", touchAction: "pan-y" }}
+                      onTouchStart={(e) => handleImageTouchStart(e, vendor.id, vendorImages.length)}
+                      onTouchEnd={(e) => handleImageTouchEnd(e, vendor.id, vendorImages.length)}
+                    >
                       {vendorImage ? (
                         <>
                           <img
