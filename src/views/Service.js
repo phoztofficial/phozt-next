@@ -360,7 +360,7 @@ function ServiceDynamic({ slugUrl: propSlugUrl, initialData = null }) {
                 <ServiceReviewsSlider
                   reviews={reviews}
                   averageRating={metadata?.stats?.averageRating}
-                  reviewsCount={metadata?.stats?.reviewsCount}
+                  reviewsCount={metadata?.stats?.displayReviewsCount ?? reviews?.length}
                 />
               </LazySection>
 

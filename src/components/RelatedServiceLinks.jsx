@@ -1,4 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+
+const normalizeLinkUrl = (value) => {
+  const url = String(value || '').trim();
+  if (!url || url === '#') return null;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(url)) return url;
+  return url.startsWith('/') ? url : `/${url.replace(/^\.\//, '')}`;
+};
 
 const RelatedLinks = ({
   internalLinks = {},
@@ -57,7 +65,10 @@ const RelatedLinks = ({
 
   // Filter out empty or invalid link pairs
   const validLinkPairs = linkPairs.filter(
-    (pair) => pair.blockName && pair.blockName.trim() !== ''
+    (pair) =>
+      pair.blockName &&
+      pair.blockName.trim() !== '' &&
+      normalizeLinkUrl(pair.linkUrl),
   );
 
   // Function to generate service link text
@@ -177,13 +188,10 @@ const RelatedLinks = ({
 
         {/* Two Columns - Dynamic Content */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-  {validLinkPairs.map((pair, index) => (
-    <a
-      key={pair._id || index}
-      href={pair.linkUrl || '#'}
-      target={pair.linkUrl?.startsWith('http') ? '_blank' : '_self'}
-      rel="noopener noreferrer"
-      className="
+  {validLinkPairs.map((pair, index) => {
+    const href = normalizeLinkUrl(pair.linkUrl);
+    const isExternal = /^https?:\/\//i.test(href);
+    const className = `
         group
         rounded-2xl
         border border-gray-200
@@ -196,13 +204,27 @@ const RelatedLinks = ({
         hover:bg-white
         hover:border-gray-300
         hover:shadow-md
-      "
-    >
-      <span className="block text-[15px] font-medium">
-        {getServiceText(pair)}
-      </span>
-    </a>
-  ))}
+      `;
+    const content = (
+      <span className="block text-[15px] font-medium">{getServiceText(pair)}</span>
+    );
+
+    return isExternal ? (
+      <a
+        key={pair._id || index}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+      >
+        {content}
+      </a>
+    ) : (
+      <Link key={pair._id || index} href={href} className={className}>
+        {content}
+      </Link>
+    );
+  })}
 </div>
       </div>
     </section>

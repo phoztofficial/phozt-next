@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Star, Phone, Camera, Video, Image, Users, Flower2, Brush, Utensils,
-  ChevronLeft, ChevronRight, Crown, X, MapPin, ArrowRight, Check, Sparkles,
+  Crown, X, MapPin, ArrowRight, Check, Sparkles,
 } from "lucide-react";
 import { optimizedImageUrl } from "../utils/optimizedImage";
 
@@ -44,106 +44,6 @@ const serviceListIcons = {
   "Buffet and Plated Service": Utensils,
 };
  
-// ─── Auto-scroll image card ───────────────────────────────────────────────────
-const AutoScrollImage = ({ imgs, vendorName, isPremium, sectionId, vendorId, imgIndexes, setImgIndexes }) => {
-  const cardRef = useRef(null);
-  const timerRef = useRef(null);
-  const key = `${sectionId}-${vendorId}`;
-  const idx = imgIndexes[key] || 0;
-  const multi = imgs.length > 1;
- 
-  useEffect(() => {
-    if (!multi) return;
-    const el = cardRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          timerRef.current = setInterval(() => {
-            setImgIndexes((p) => ({ ...p, [key]: ((p[key] || 0) + 1) % imgs.length }));
-          }, 2500);
-        } else {
-          clearInterval(timerRef.current);
-        }
-      },
-      { threshold: 0.5 }
-    );
-    observer.observe(el);
-    return () => { observer.disconnect(); clearInterval(timerRef.current); };
-  }, [multi, imgs.length, key]);
- 
-  const prevImg = (e) => {
-    e.stopPropagation();
-    clearInterval(timerRef.current);
-    setImgIndexes((p) => ({ ...p, [key]: (p[key] || 0) === 0 ? imgs.length - 1 : (p[key] || 0) - 1 }));
-  };
- 
-  const nextImg = (e) => {
-    e.stopPropagation();
-    clearInterval(timerRef.current);
-    setImgIndexes((p) => ({ ...p, [key]: ((p[key] || 0) + 1) % imgs.length }));
-  };
- 
-  return (
-    <div ref={cardRef} className="relative w-full overflow-hidden bg-gray-100" style={{ aspectRatio: "4/3" }}>
-      {imgs?.length > 0 ? (
-        <>
-          <div
-            className="flex h-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{ width: `${imgs.length * 100}%`, transform: `translateX(-${idx * (100 / imgs.length)}%)` }}
-          >
-            {imgs.map((img, i) => (
-              <div key={i} className="h-full flex-shrink-0" style={{ width: `${100 / imgs.length}%` }}>
-                <img src={img} alt={`${vendorName}-${i}`} className="h-full w-full object-cover" />
-              </div>
-            ))}
-          </div>
-          {/* bottom gradient for overlay readability */}
-          <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.5) 0%, transparent 55%)" }} />
-        </>
-      ) : (
-        <div style={{ background: placeholderGradient(vendorName) }} className="flex h-full w-full items-center justify-center">
-          <span className="text-5xl font-bold text-gray-500">{vendorName?.charAt(0)}</span>
-        </div>
-      )}
- 
-      {/* Premium badge — top left, only if premium */}
-      {isPremium && (
-        <div className="absolute left-3 top-3 z-10">
-          <span className="inline-flex items-center gap-1 rounded-md bg-white/95 px-2.5 py-1 text-[12px] font-bold shadow-sm" style={{ color: "#b8860b" }}>
-            <Crown size={11} fill="#d4a017" stroke="none" /> Premium
-          </span>
-        </div>
-      )}
- 
-      {/* Nav arrows */}
-      {multi && (
-        <>
-          <button onClick={prevImg} className="absolute left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 shadow transition hover:scale-110">
-            <ChevronLeft size={16} className="text-gray-700" />
-          </button>
-          <button onClick={nextImg} className="absolute right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 shadow transition hover:scale-110">
-            <ChevronRight size={16} className="text-gray-700" />
-          </button>
-          <div className="absolute bottom-10 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
-            {imgs.map((_, di) => (
-              <span key={di} className={`block rounded-full transition-all duration-500 ${di === idx ? "h-1.5 w-4 bg-white" : "h-1.5 w-1.5 bg-white/50"}`} />
-            ))}
-          </div>
-        </>
-      )}
- 
-      {/* Rating pill — bottom left, overlaid on image */}
-      <div className="absolute bottom-3 left-3 z-10">
-        <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-2.5 py-1.5 text-[14px] font-bold text-gray-900 shadow-sm">
-          <Star size={13} fill="#f5a623" stroke="none" />
-          {/* rNum and reviewCount passed via props not available here — rendered in parent */}
-        </span>
-      </div>
-    </div>
-  );
-};
- 
 // ─── WhatsApp message ─────────────────────────────────────────────────────────
 const buildWhatsAppMessage = (vendor, serviceName) => {
   const services = vendor.services?.map((s) => s.text).join(", ") || "N/A";
@@ -160,7 +60,6 @@ const WhatsAppIcon = () => (
 const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
   const router = useRouter();
   const [vendorSections, setVendorSections] = useState([]);
-  const [imgIndexes, setImgIndexes] = useState({});
   const [showPricing, setShowPricing] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState(null);
  
@@ -241,6 +140,9 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
                 const parts = (vendor.rating + "").split("(");
                 const rNum = parts[0]?.trim() || "0";
                 const reviewCount = parts[1]?.replace(")", "") || "0";
+                const vendorImage = vendor.portfolioImages?.find(
+                  (imageUrl) => typeof imageUrl === "string" && imageUrl.trim(),
+                );
  
                 return (
                   <div
@@ -251,16 +153,21 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
                   >
                     {/* Image block with overlay rating */}
                     <div className="relative w-full overflow-hidden bg-gray-100" style={{ aspectRatio: "4/3" }}>
-                      {vendor.portfolioImages?.length > 0 ? (
+                      {vendorImage ? (
                         <>
-                          <ImageSlider
-                            imgs={vendor.portfolioImages}
-                            vendorName={vendor.name}
-                            sectionId={section.id}
-                            vendorId={vendor.id}
-                            imgIndexes={imgIndexes}
-                            setImgIndexes={setImgIndexes}
-                            priority={sectionIndex === 0 && vendorIndex === 0}
+                          <img
+                            src={optimizedImageUrl(
+                              vendorImage,
+                              sectionIndex === 0 && vendorIndex === 0 ? 720 : 560,
+                            )}
+                            alt={vendor.name}
+                            loading={sectionIndex === 0 && vendorIndex === 0 ? "eager" : "lazy"}
+                            fetchPriority={sectionIndex === 0 && vendorIndex === 0 ? "high" : "low"}
+                            decoding="async"
+                            width="640"
+                            height="480"
+                            sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) 50vw, 33vw"
+                            className="h-full w-full object-cover"
                           />
                           {/* bottom fade */}
                           <div
@@ -524,94 +431,6 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
         serviceTitle={serviceTitle}
       />
 
-    </div>
-  );
-};
- 
-// ─── Internal ImageSlider (used inside vendor card) ───────────────────────────
-const ImageSlider = ({ imgs, vendorName, sectionId, vendorId, imgIndexes, setImgIndexes, priority = false }) => {
-  const timerRef = useRef(null);
-  const cardRef = useRef(null);
-  const key = `${sectionId}-${vendorId}`;
-  const idx = imgIndexes[key] || 0;
-  const multi = imgs.length > 1;
-  const nextIdx = multi ? (idx + 1) % imgs.length : idx;
- 
-  useEffect(() => {
-    if (!multi) return;
-    const el = cardRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          timerRef.current = setInterval(() => {
-            setImgIndexes((p) => ({ ...p, [key]: ((p[key] || 0) + 1) % imgs.length }));
-          }, 2500);
-        } else {
-          clearInterval(timerRef.current);
-        }
-      },
-      { threshold: 0.5 }
-    );
-    observer.observe(el);
-    return () => { observer.disconnect(); clearInterval(timerRef.current); };
-  }, [multi, imgs.length, key]);
- 
-  const prev = (e) => {
-    e.stopPropagation();
-    clearInterval(timerRef.current);
-    setImgIndexes((p) => ({ ...p, [key]: (p[key] || 0) === 0 ? imgs.length - 1 : (p[key] || 0) - 1 }));
-  };
-  const next = (e) => {
-    e.stopPropagation();
-    clearInterval(timerRef.current);
-    setImgIndexes((p) => ({ ...p, [key]: ((p[key] || 0) + 1) % imgs.length }));
-  };
- 
-  return (
-    <div ref={cardRef} className="h-full w-full">
-      <div
-        className="flex h-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{ width: `${imgs.length * 100}%`, transform: `translateX(-${idx * (100 / imgs.length)}%)` }}
-      >
-        {imgs.map((img, i) => {
-          const shouldLoad = i === idx || i === nextIdx || (priority && i === 0);
-
-          return (
-          <div key={i} className="h-full flex-shrink-0 bg-gray-100" style={{ width: `${100 / imgs.length}%` }}>
-            {shouldLoad && (
-              <img
-                src={optimizedImageUrl(img, priority ? 720 : 560)}
-                alt={`${vendorName}-${i}`}
-                loading={priority && i === 0 ? "eager" : "lazy"}
-                fetchPriority={priority && i === 0 ? "high" : "low"}
-                decoding="async"
-                width="640"
-                height="480"
-                sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) 50vw, 33vw"
-                className="h-full w-full object-cover"
-              />
-            )}
-          </div>
-        );
-        })}
-      </div>
- 
-      {multi && (
-        <>
-          <button onClick={prev} className="absolute left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 shadow transition hover:scale-110">
-            <ChevronLeft size={16} className="text-gray-700" />
-          </button>
-          <button onClick={next} className="absolute right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 shadow transition hover:scale-110">
-            <ChevronRight size={16} className="text-gray-700" />
-          </button>
-          <div className="absolute bottom-12 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
-            {imgs.map((_, di) => (
-              <span key={di} className={`block rounded-full transition-all duration-500 ${di === idx ? "h-1.5 w-4 bg-white" : "h-1.5 w-1.5 bg-white/50"}`} />
-            ))}
-          </div>
-        </>
-      )}
     </div>
   );
 };

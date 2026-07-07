@@ -440,7 +440,8 @@ export const apiGetRelatedServicePages = (servicePageId, limit = 3) =>
 
 // Get all events
 export const apiGetAllEvents = () => UserAPI.get('/pages/events');
-export const apiGetAllArticles = () => UserAPI.get('/admin/articles');
+export const apiGetAllArticles = (params = {}) =>
+  UserAPI.get('/articles', { params });
 export const apiGetSingleArticle = (articleId) => UserAPI.get(`/articles/${articleId}`);
 
 // Get single event by ID
@@ -452,7 +453,7 @@ export const apiCreatePublicLead = (payload) =>
   UserAPI.post('/public/public-lead', payload);
 
 export const apiAddArticleView = (id) =>
-  UserAPI.post(`/admin/articles/${id}/view`);
+  UserAPI.post(`/articles/${id}/view`);
 
 
 

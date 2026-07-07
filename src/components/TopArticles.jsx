@@ -58,29 +58,18 @@ const TopArticles = ({ serviceName, topSearches }) => {
 
    const fetchArticles = async () => {
     try {
-      const res = await apiGetAllArticles();
+      const res = await apiGetAllArticles({
+        city: selectedCity._id,
+        pageCategory: pageType,
+        limit: 30,
+      });
 
-      console.log('Fetched articles:', res.data.articles);
+      const sortedArticles = [...(res.data.articles || [])].sort((a, b) => {
+        const dateDifference = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        return dateDifference || String(b._id).localeCompare(String(a._id));
+      });
 
-      let filteredArticles = (res.data.articles || []).filter(
-        (article) =>
-          article.status === 'published' &&
-          article.city &&
-          article.city._id === selectedCity._id
-      );
-
-      // Apply page category filter based on page type
-      if (pageType === 'home') {
-        filteredArticles = filteredArticles.filter(
-          (article) => article.pageCategory === 'home'
-        );
-      } else if (pageType === 'service') {
-        filteredArticles = filteredArticles.filter(
-          (article) => article.pageCategory === 'service'
-        );
-      }
-
-      setArticles(filteredArticles);
+      setArticles(sortedArticles);
     } catch (error) {
       console.error('Fetch articles error:', error);
     }
@@ -88,7 +77,7 @@ const TopArticles = ({ serviceName, topSearches }) => {
 
   // FETCH ARTICLES
   useEffect(() => {
-    if (selectedCity?._id) {
+    if (selectedCity?._id && pageType) {
       fetchArticles();
       setCurrentIndex(0);
     }

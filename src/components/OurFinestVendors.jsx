@@ -12,8 +12,6 @@ import {
   Flower2,
   Brush,
   Utensils,
-  ChevronLeft,
-  ChevronRight,
   Crown,
   X,
   MapPin,
@@ -49,77 +47,6 @@ const buildWhatsAppMessage = (vendor, serviceName) => {
   return `Hello! 🙏\n\nI am interested in the following vendor:\n\n*Vendor Details:*\n• Studio Name: ${vendor.name}\n• Location: ${vendor.eventLocation || 'N/A'}\n• Service Category: ${serviceName || 'N/A'}\n• Sub-services: ${services}\n• Starting Price: ${vendor.pricing || 'N/A'}\n• Rating: ${vendor.rating || 'N/A'}\n\nPlease share more details and a customised quote for my event.\n\nThank you!`;
 };
  
-// ─── Internal ImageSlider (from Document 1) ───────────────────────────────────
-const ImageSlider = ({ imgs, vendorName, sectionId, vendorId, imgIndexes, setImgIndexes }) => {
-  const timerRef = useRef(null);
-  const cardRef = useRef(null);
-  const key = `${sectionId}-${vendorId}`;
-  const idx = imgIndexes[key] || 0;
-  const multi = imgs.length > 1;
- 
-  useEffect(() => {
-    if (!multi) return;
-    const el = cardRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          timerRef.current = setInterval(() => {
-            setImgIndexes((p) => ({ ...p, [key]: ((p[key] || 0) + 1) % imgs.length }));
-          }, 2500);
-        } else {
-          clearInterval(timerRef.current);
-        }
-      },
-      { threshold: 0.5 }
-    );
-    observer.observe(el);
-    return () => { observer.disconnect(); clearInterval(timerRef.current); };
-  }, [multi, imgs.length, key]);
- 
-  const prev = (e) => {
-    e.stopPropagation();
-    clearInterval(timerRef.current);
-    setImgIndexes((p) => ({ ...p, [key]: (p[key] || 0) === 0 ? imgs.length - 1 : (p[key] || 0) - 1 }));
-  };
-  const next = (e) => {
-    e.stopPropagation();
-    clearInterval(timerRef.current);
-    setImgIndexes((p) => ({ ...p, [key]: ((p[key] || 0) + 1) % imgs.length }));
-  };
- 
-  return (
-    <div ref={cardRef} className="h-full w-full">
-      <div
-        className="flex h-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{ width: `${imgs.length * 100}%`, transform: `translateX(-${idx * (100 / imgs.length)}%)` }}
-      >
-        {imgs.map((img, i) => (
-          <div key={i} className="h-full flex-shrink-0" style={{ width: `${100 / imgs.length}%` }}>
-            <img src={img} alt={`${vendorName}-${i}`} className="h-full w-full object-cover" />
-          </div>
-        ))}
-      </div>
- 
-      {multi && (
-        <>
-          <button onClick={prev} className="absolute left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 shadow transition hover:scale-110">
-            <ChevronLeft size={16} className="text-gray-700" />
-          </button>
-          <button onClick={next} className="absolute right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 shadow transition hover:scale-110">
-            <ChevronRight size={16} className="text-gray-700" />
-          </button>
-          <div className="absolute bottom-12 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
-            {imgs.map((_, di) => (
-              <span key={di} className={`block rounded-full transition-all duration-500 ${di === idx ? 'h-1.5 w-4 bg-white' : 'h-1.5 w-1.5 bg-white/50'}`} />
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-};
- 
 // ─── Service icon map ─────────────────────────────────────────────────────────
 const serviceListIcons = {
   Photography: Camera,
@@ -145,8 +72,6 @@ const FinestVendors = ({ vendors }) => {
   const router = useRouter();
  
   // ── All state from Document 2 (untouched) ──
-  const [currentImageIndexes, setCurrentImageIndexes] = useState({});
- 
   const [showPricingDialog, setShowPricingDialog] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [pricingForm, setPricingForm] = useState({
@@ -480,6 +405,9 @@ const FinestVendors = ({ vendors }) => {
                 const parts = ratingStr.includes('(') ? ratingStr.split('(') : [ratingStr, vendor.reviewCount ? `${vendor.reviewCount})` : '0)'];
                 const rNum = parts[0]?.trim() || '0';
                 const reviewCount = parts[1]?.replace(')', '') || vendor.reviewCount || '0';
+                const vendorImage = vendor.portfolioImages?.find(
+                  (imageUrl) => typeof imageUrl === 'string' && imageUrl.trim(),
+                );
  
                 return (
                   <div
@@ -490,15 +418,16 @@ const FinestVendors = ({ vendors }) => {
                   >
                     {/* Image block */}
                     <div className="relative w-full overflow-hidden bg-gray-100" style={{ aspectRatio: '4/3' }}>
-                      {vendor.portfolioImages?.length > 0 ? (
+                      {vendorImage ? (
                         <>
-                          <ImageSlider
-                            imgs={vendor.portfolioImages}
-                            vendorName={vendor.name}
-                            sectionId={section.id}
-                            vendorId={vendor.id}
-                            imgIndexes={currentImageIndexes}
-                            setImgIndexes={setCurrentImageIndexes}
+                          <img
+                            src={vendorImage}
+                            alt={vendor.name}
+                            loading="lazy"
+                            decoding="async"
+                            width="640"
+                            height="480"
+                            className="h-full w-full object-cover"
                           />
                           {/* bottom fade */}
                           <div
