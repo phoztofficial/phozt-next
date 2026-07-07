@@ -23,6 +23,7 @@ import {
 import { FaWhatsapp } from 'react-icons/fa';
  
 import { apiCreatePublicLead, apiSendOTP, apiResendOTP, apiVerifyOTP } from '../helper/api';
+import { trackWhatsappClick } from '../utils/analytics';
  
 // ─── Design helpers (from Document 1) ────────────────────────────────────────
 const gradients = [
@@ -611,6 +612,7 @@ const FinestVendors = ({ vendors }) => {
                           onClick={(e) => {
                             e.stopPropagation();
                             const msg = buildWhatsAppMessage(vendor, section.selectedService);
+                            trackWhatsappClick(vendor);
                             window.open(`https://wa.me/${vendor.phone || '918088790096'}?text=${encodeURIComponent(msg)}`, '_blank');
                           }}
                           className="flex h-[46px] w-[46px] items-center justify-center rounded-xl transition hover:bg-green-50 active:scale-95"
