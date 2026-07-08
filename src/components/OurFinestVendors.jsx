@@ -507,7 +507,7 @@ const FinestVendors = ({ vendors }) => {
                           />
                           {vendorImages.length > 1 ? (
                             <div
-                              className="absolute bottom-4 right-3 z-20 flex items-center gap-1.5 rounded-full bg-black/25 px-2 py-1 backdrop-blur-sm"
+                              className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/25 px-2 py-1 backdrop-blur-sm"
                               onClick={(e) => e.stopPropagation()}
                             >
                               {vendorImages.map((_, imageIndex) => (
@@ -544,23 +544,23 @@ const FinestVendors = ({ vendors }) => {
                         </div>
                       )}
  
-                      {/* Rating — bottom left, overlaid */}
-                      <div className="absolute bottom-3 left-3 z-10">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/92 px-2.5 py-1.5 text-[14px] font-bold text-gray-900 shadow-sm backdrop-blur-sm">
-                          <Star size={13} fill="#f5a623" stroke="none" />
-                          {rNum}
-                          <span className="text-[13px] font-normal text-gray-500">({reviewCount})</span>
-                        </span>
-                      </div>
                     </div>
  
                     {/* Card body */}
                     <div className="p-4">
  
                       {/* Location */}
-                      <div className="mb-2 flex items-center gap-1.5">
-                        <MapPin size={13} className="shrink-0 text-[#F83482]" />
-                        <span className="text-[14px] text-gray-500">{vendor.eventLocation}</span>
+                      <div className="mb-2 flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <MapPin size={13} className="shrink-0 text-[#F83482]" />
+                          <span className="truncate text-[14px] text-gray-500">{vendor.eventLocation}</span>
+                        </div>
+
+                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-gray-50 px-2.5 py-1.5 text-[14px] font-bold text-gray-900" style={{ border: '1px solid #ececec' }}>
+                          <Star size={13} fill="#f5a623" stroke="none" />
+                          {rNum}
+                          <span className="text-[13px] font-normal text-gray-500">({reviewCount})</span>
+                        </span>
                       </div>
  
                       {/* Vendor name */}
