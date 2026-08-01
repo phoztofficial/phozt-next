@@ -48,17 +48,28 @@ export async function generateMetadata() {
 
 export default async function Page() {
 
+  let city = null;
+  let data = null;
 
-  const { city, data } =
-    await fetchHomePageForDefaultCity();
+  try {
+    const response = await fetchHomePageForDefaultCity();
+
+    city = response.city;
+    data = response.data;
+
+  } catch (error) {
+    console.log(
+      "Homepage API failed during build:",
+      error.message
+    );
+  }
 
 
-
-return (
-  <Home
-    initialCity={city}
-    initialData={data}
-  />
-);
+  return (
+    <Home
+      initialCity={city}
+      initialData={data}
+    />
+  );
 
 }

@@ -11,6 +11,7 @@ import {
   MessageSquare,
   ShieldCheck,
 } from "lucide-react";
+import { cn } from "@/utils/cn";
 
 import {
   FaAward,
