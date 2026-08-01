@@ -1,66 +1,113 @@
 "use client";
 
-// context/CityContext.js
-import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
 
-const CityContext = createContext();
+const CityContext = createContext(null);
 
 export const useCity = () => {
   const context = useContext(CityContext);
+
   if (!context) {
-    throw new Error('useCity must be used within a CityProvider');
+    throw new Error("useCity must be used within CityProvider");
   }
+
   return context;
 };
 
-export const CityProvider = ({ children, initialCity = null }) => {
+export const CityProvider = ({
+  children,
+  initialCity = null,
+}) => {
+  // Server and first client render use the same city
   const [selectedCity, setSelectedCity] = useState(initialCity);
-  const [cities, setCities] = useState(initialCity ? [initialCity] : []);
+
+  const [cities, setCities] = useState(
+    initialCity ? [initialCity] : []
+  );
+
   const [loading, setLoading] = useState(true);
 
-  // Load saved city on initial render
+  const [mounted, setMounted] = useState(false);
+
+  // Mark hydration complete
   useEffect(() => {
-    const savedCityData = localStorage.getItem('selectedCityData');
-    if (savedCityData) {
-      try {
-        const city = JSON.parse(savedCityData);
-        setSelectedCity(city);
-      } catch (error) {
-        console.error('Error parsing saved city data:', error);
-      }
-    }
-    setLoading(false);
+    setMounted(true);
   }, []);
 
-  // Save city to localStorage whenever it changes
+  // Read localStorage AFTER hydration
   useEffect(() => {
-    if (selectedCity) {
-      localStorage.setItem('selectedCity', selectedCity._id || selectedCity.id);
-      localStorage.setItem('selectedCityName', selectedCity.cityName || selectedCity.name);
-      localStorage.setItem('selectedCityData', JSON.stringify(selectedCity));
-    }
-  }, [selectedCity]);
+    if (!mounted) return;
 
-  // Function to update city
+    try {
+      const saved = localStorage.getItem("selectedCityData");
+
+      if (saved) {
+        const parsed = JSON.parse(saved);
+
+        if (
+          parsed &&
+          parsed._id &&
+          parsed._id !== selectedCity?._id
+        ) {
+          setSelectedCity(parsed);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to read city:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [mounted]);
+
+  // Save whenever city changes
+  useEffect(() => {
+    if (!mounted || !selectedCity) return;
+
+    try {
+      localStorage.setItem(
+        "selectedCityData",
+        JSON.stringify(selectedCity)
+      );
+
+      localStorage.setItem(
+        "selectedCity",
+        selectedCity._id || ""
+      );
+
+      localStorage.setItem(
+        "selectedCityName",
+        selectedCity.cityName || ""
+      );
+    } catch (err) {
+      console.error("Failed to save city:", err);
+    }
+  }, [mounted, selectedCity]);
+
   const updateCity = useCallback((city) => {
     setSelectedCity(city);
   }, []);
 
-  // Function to set cities list
-  const updateCitiesList = useCallback((citiesArray) => {
-    setCities(citiesArray);
+  const updateCitiesList = useCallback((list) => {
+    setCities(list);
   }, []);
 
-  const value = {
-    selectedCity,
-    cities,
-    loading,
-    updateCity,
-    updateCitiesList
-  };
-
   return (
-    <CityContext.Provider value={value}>
+    <CityContext.Provider
+      value={{
+        selectedCity,
+        cities,
+        loading,
+        mounted,
+        updateCity,
+        updateCitiesList,
+      }}
+    >
       {children}
     </CityContext.Provider>
   );

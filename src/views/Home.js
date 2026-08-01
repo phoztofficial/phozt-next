@@ -1,331 +1,465 @@
+// [CLIENT] /Users/personal/Desktop/phozt-next/phozt-next/src/views/Home.js
 'use client';
-import React, { useState, useEffect, useRef } from 'react';
+
+import React, { useState, useEffect } from 'react';
 import { useCity } from '../context/CityContext';
-import { apiGetHomePageByLocation } from '../helper/api';
+import { apiGetHomePageByLocation, apiGetCourses, apiGetMentors } from '../helper/api';
 import { ChevronUp } from 'lucide-react';
+
 import { buildFaqSchema, buildRatingSchema } from '../utils/seoSchema';
 
-// Regular imports for above-the-fold components
 import Hero from '../components/Hero';
-
-// Lazy load below-the-fold components
-import BlockSection from '../components/BlockSection';
 import OurFinestVendors from '../components/OurFinestVendors';
-import SeamlessProcess from '../components/SeamlessProcess';
 import ReviewsSlider from '../components/ReviewsSlider';
-import RelatedLinks from '../components/RelatedLinks';
 import TopArticles from '../components/TopArticles';
 import AboutUs from '../components/AboutUs';
 import TopSearches from '../components/TopSearches';
 import FaqSection from '../components/FaqSection';
+import FindUsInCity from '../components/FindUsInCity';
 
-// Loading placeholders
-const LoadingPlaceholder = ({ height = 'h-64' }) => (
-  <div className={`${height} bg-gray-100 animate-pulse rounded-lg`}></div>
-);
+import PlanHub from "@/components/PlanHub";
+import FeaturedCoursesSection from "@/components/FeaturedCoursesSection";
+import CoursesSection from "@/components/CoursesSection";
+import MentorsSection from "@/components/MentorsSection";
 
-// Simple preloader component
-const Preloader = () => (
-  <div className="flex items-center justify-center min-h-screen bg-white">
-    <div
-      className="flex flex-col items-center gap-6"
-      style={{
-        animation: 'blink 1.8s ease-in-out infinite',
-      }}
-    >
-      <img
-        src="/phoztlogo-lcp.webp"
-        srcSet="/phoztlogo-lcp-240.webp 240w, /phoztlogo-lcp.webp 336w"
-        sizes="(max-width: 768px) 192px, 256px"
-        alt="Phozt"
-        width="336"
-        height="224"
-        loading="eager"
-        fetchPriority="high"
-        decoding="async"
-        className="w-48 md:w-64 object-contain"
-      />
-      <style>{`@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }`}</style>
-    </div>
-  </div>
-);
 
-// Safe storage utility that works in incognito mode
-const safeStorage = {
-  getItem: (key) => {
+function Home({
+  initialData = null,
+  initialCity = null
+}) {
+
+const { selectedCity, mounted } = useCity();
+
+const city = mounted
+  ? (selectedCity || initialCity)
+  : initialCity;
+
+
+  const [homeData,setHomeData] =
+    useState(initialData);
+
+
+  const [loading,setLoading] =
+    useState(false);
+
+
+  const [showScrollButton,setShowScrollButton] =
+    useState(false);
+
+
+  const [courses,setCourses] =
+    useState([]);
+
+
+  const [mentors,setMentors] =
+    useState([]);
+
+
+
+
+  // ==========================
+  // FETCH CITY CHANGE DATA
+  // ==========================
+useEffect(() => {
+  if (!city?._id) return;
+
+  if (initialData && city._id === initialCity?._id) {
+    return;
+  }
+
+  const loadHome = async () => {
     try {
-      return sessionStorage.getItem(key);
-    } catch (e) {
-      try {
-        return localStorage.getItem(key);
-      } catch (e2) {
-        return null;
+      setLoading(true);
+
+      const response = await apiGetHomePageByLocation(city._id);
+
+      console.log("FULL RESPONSE", response.data);
+
+      if (response.data.success) {
+        setHomeData(response.data.data);
       }
+    } catch (error) {
+      console.log("Homepage fetch error", error);
+    } finally {
+      setLoading(false);
     }
-  },
-  setItem: (key, value) => {
-    try {
-      sessionStorage.setItem(key, value);
-    } catch (e) {
-      try {
-        localStorage.setItem(key, value);
-      } catch (e2) {
-        console.warn('Storage not available in this browser mode');
-      }
-    }
-  },
-};
-
-function Home({ initialData = null, initialCity = null }) {
-  const { selectedCity } = useCity();
-  const effectiveCity = selectedCity || initialCity;
-  const [homeData, setHomeData] = useState(initialData);
-  const [loading, setLoading] = useState(!initialData);
-  const [showPreloader, setShowPreloader] = useState(!initialData);
-  const [initialLoadComplete, setInitialLoadComplete] = useState(Boolean(initialData));
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(Boolean(initialData));
-  const [loadError, setLoadError] = useState(null);
-  const [showScrollButton, setShowScrollButton] = useState(false);
-
-  const hasStartedLoadingRef = useRef(false);
-  const safetyTimerRef = useRef(null);
-  // Scroll-to-top button logic (same as working project)
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowScrollButton(window.scrollY > 600);
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Initialize - check if we should skip preloader
-  useEffect(() => {
-    const hasSeenPreloader = safeStorage.getItem('hasSeenPreloader');
+  loadHome();
+}, [city?._id]);
 
-    if (hasSeenPreloader === 'true') {
-      setShowPreloader(false);
-      setHasLoadedOnce(true);
-    }
 
-    safetyTimerRef.current = setTimeout(() => {
-      if (showPreloader) {
-        console.log('Safety timer triggered - hiding preloader');
-        setShowPreloader(false);
-        setHasLoadedOnce(true);
-      }
-    }, 4000);
 
-    return () => {
-      if (safetyTimerRef.current) {
-        clearTimeout(safetyTimerRef.current);
-      }
-    };
-  }, []);
+  // ==========================
+  // FETCH COURSES & MENTORS (ADMIN-DRIVEN, NOT CITY-DEPENDENT)
+  // ==========================
 
-  // Main data loading effect
-  useEffect(() => {
-    if (initialData && (!selectedCity || selectedCity?._id === initialCity?._id)) return;
-    if (hasStartedLoadingRef.current || !effectiveCity?._id) return;
+  useEffect(()=>{
 
-    hasStartedLoadingRef.current = true;
-    const fetchHome = async () => {
-      const startTime = Date.now();
 
-      try {
-        setLoading(true);
-        setLoadError(null);
+    const loadCoursesAndMentors = async()=>{
 
-        const res = await apiGetHomePageByLocation(effectiveCity._id);
 
-        if (res.data.success) {
-          setHomeData(res.data.data);
+      try{
 
-          if (res.data.data?.basicInfo?.bannerImage) {
-            const img = new Image();
-            img.src = res.data.data.basicInfo.bannerImage;
-          }
-        } else {
-          throw new Error('API response not successful');
+        const [coursesRes, mentorsRes] =
+          await Promise.all([
+            apiGetCourses(),
+            apiGetMentors()
+          ]);
+
+
+        if(coursesRes?.data?.success){
+
+          setCourses(
+            coursesRes.data.data || []
+          );
+
         }
-      } catch (err) {
-        console.error('Failed to fetch homepage:', err);
-        setLoadError('Failed to load page data. Please refresh.');
-      } finally {
-        setLoading(false);
 
-        safeStorage.setItem('hasSeenPreloader', 'true');
-        setHasLoadedOnce(true);
 
-        const elapsedTime = Date.now() - startTime;
-        const minDisplayTime = 800;
-        const remainingTime = Math.max(minDisplayTime - elapsedTime, 0);
+        if(mentorsRes?.data?.success){
 
-        setTimeout(() => {
-          setShowPreloader(false);
-          setTimeout(() => {
-            setInitialLoadComplete(true);
-          }, 50);
-        }, remainingTime);
+          setMentors(
+            mentorsRes.data.data || []
+          );
 
-        if (safetyTimerRef.current) {
-          clearTimeout(safetyTimerRef.current);
         }
+
+
       }
+      catch(error){
+
+        console.log(
+          "Courses/Mentors fetch error",
+          error
+        );
+
+      }
+
+
     };
 
-    fetchHome();
 
-    return () => {
-      hasStartedLoadingRef.current = false;
+    loadCoursesAndMentors();
+
+
+  },[]);
+
+
+
+
+  // ==========================
+  // SCROLL BUTTON
+  // ==========================
+
+  useEffect(()=>{
+
+
+    const scrollHandler = ()=>{
+
+      setShowScrollButton(
+        window.scrollY > 600
+      );
+
     };
-  }, [effectiveCity?._id, initialData, initialCity?._id, selectedCity]);
 
-  // Set document title and meta tags
-  useEffect(() => {
-  }, [homeData, loading, effectiveCity]);
 
-  if (showPreloader) {
-    return <Preloader />;
-  }
-
-  if (loading && hasLoadedOnce) {
-    return (
-      <div className="min-h-screen bg-white">
-        <div className="min-h-[60vh] flex items-center justify-center">
-          <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600"></div>
-          </div>
-        </div>
-      </div>
+    window.addEventListener(
+      "scroll",
+      scrollHandler
     );
-  }
 
-  if (loadError && !homeData) {
+
+    return ()=>{
+
+      window.removeEventListener(
+        "scroll",
+        scrollHandler
+      );
+
+    };
+
+
+  },[]);
+
+
+
+
+  if(loading){
+
     return (
-      <div className="min-h-screen bg-white flex flex-col">
-        <div className="flex-1 flex items-center justify-center p-4">
-          <div className="text-center max-w-md">
-            <div className="text-red-500 text-5xl mb-4">⚠️</div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">
-              Unable to Load Page
-            </h2>
-            <p className="text-gray-600 mb-6">{loadError}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="bg-pink-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-pink-700 transition-colors"
-            >
-              Refresh Page
-            </button>
-          </div>
-        </div>
+
+      <div className="min-h-screen flex items-center justify-center">
+
+        Loading...
+
       </div>
+
     );
+
   }
 
-  const metaTitle =
-    homeData?.seo?.metaTitle ||
-    `Best Photographers in ${effectiveCity?.cityName || 'India'} | Phozt`;
+
+
 
   const metaDescription =
     homeData?.seo?.metaDescription ||
-    `Hire professional photographers in ${effectiveCity?.cityName || 'India'} for weddings, events, pre-wedding shoots and more.`;
+    "Find photographers and event professionals";
 
-  const focusedKeyword = homeData?.seo?.focusedKeyword || '';
-  const canonicalUrl =
-    typeof window !== 'undefined' ? window.location.origin : 'https://phozt.com';
-  const faqSchema = buildFaqSchema(homeData?.faqs || []);
-  const aggregateRatingSchema = buildRatingSchema({
-    ratingSchema: homeData?.ratingSchema || {},
-    reviews: homeData?.reviews || [],
-    pageTitle: homeData?.basicInfo?.pageTitle || `Best Photographers in ${effectiveCity?.cityName || 'India'}`,
-    description: metaDescription,
-    url: canonicalUrl,
-    defaultType: 'LocalBusiness',
-  });
 
-  return (
-    <>
-      {faqSchema && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
-      )}
-      {aggregateRatingSchema && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(aggregateRatingSchema) }} />
-      )}
+  const faqSchema =
+    buildFaqSchema(
+      homeData?.faqs || []
+    );
 
-      {/* ABOVE THE FOLD */}
-      <Hero homeData={homeData} />
 
-      {/* BELOW THE FOLD - Lazy load */}
-      {initialLoadComplete && (
-        <>
-          
-            <BlockSection blocks={homeData?.blocks || []} />
-          
 
-          
-            <OurFinestVendors vendors={homeData?.otherVendors || []} />
-          
+  const ratingSchema =
+    buildRatingSchema({
 
-          
-            <SeamlessProcess />
-          
+      ratingSchema:
+        homeData?.ratingSchema || {},
 
-          
-            <TopArticles />
-          
+      reviews:
+        homeData?.reviews || [],
 
-          
-            <RelatedLinks />
-          
+      pageTitle:
+        homeData?.basicInfo?.pageTitle ||
+        "Phozt",
 
-          
-            <ReviewsSlider reviews={homeData?.reviews || []} />
-          
+      description:
+        metaDescription,
 
-          
-            <AboutUs />
-          
+      url:
+        "https://phozt.com",
 
-          
-            <FaqSection
-              faqs={homeData?.faqs || []}
-              title={`${homeData?.basicInfo?.pageTitle || 'Phozt'} FAQs`}
-            />
-          
+      defaultType:
+        "LocalBusiness"
 
-          
-            <TopSearches searches={homeData?.topSearches || []} />
-          
+    });
 
-        </>
-      )}
 
-      {/* Scroll to Top Button - renders outside footer, controlled by Home */}
-      {showScrollButton && (
-        <button
-          onClick={scrollToTop}
-          className="
-            fixed bottom-6 right-6 w-12 h-12 rounded-full
-            backdrop-blur-md bg-white/20
-            border border-white/30
-            shadow-xl
-            flex items-center justify-center
-            text-white
-            z-50
-            hover:bg-white/30
-            transition-all duration-300
-          "
-        >
-          <ChevronUp className="w-6 h-6" />
-        </button>
-      )}
-    </>
-  );
+
+return (
+
+<>
+
+
+{
+faqSchema &&
+
+<script
+type="application/ld+json"
+dangerouslySetInnerHTML={{
+__html:
+JSON.stringify(faqSchema)
+}}
+/>
+
 }
+
+
+
+{
+ratingSchema &&
+
+<script
+type="application/ld+json"
+dangerouslySetInnerHTML={{
+__html:
+JSON.stringify(ratingSchema)
+}}
+/>
+
+}
+
+
+
+{/* ======================
+ HERO FROM ADMIN
+====================== */}
+
+<Hero
+homeData={homeData}
+/>
+
+
+
+{/* ======================
+ SERVICE BLOCKS FROM ADMIN
+
+ blocks:[
+ {
+ serviceName,
+ imageUrl
+ }
+ ]
+
+====================== */}
+
+{
+homeData?.blocks?.length > 0 &&
+
+<section className="py-10">
+
+<div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+
+{
+homeData.blocks.map(
+(block,index)=>(
+
+
+<div
+key={index}
+className="rounded-xl overflow-hidden"
+>
+
+
+<img
+src={block.imageUrl}
+alt={block.serviceName}
+className="w-full h-48 object-cover"
+/>
+
+
+<h3 className="text-center font-semibold mt-3">
+
+{block.serviceName}
+
+</h3>
+
+
+</div>
+
+
+)
+)
+
+}
+
+
+</div>
+
+
+</section>
+
+}
+
+
+
+
+{/* PLAN HUB */}
+
+<PlanHub />
+
+
+<FeaturedCoursesSection courses={courses} mentors={mentors} />
+
+
+
+
+
+{/* ARTICLES */}
+
+<TopArticles />
+
+
+
+
+{/* REVIEWS */}
+
+<ReviewsSlider
+
+reviews={
+homeData?.reviews || []
+}
+
+/>
+
+<FindUsInCity />
+
+{/* FAQ */}
+<FaqSection
+
+faqs={
+homeData?.faqs || []
+}
+
+title={
+`${homeData?.basicInfo?.pageTitle || "Phozt"} FAQs`
+}
+
+/>
+
+
+
+<AboutUs
+  content={homeData?.content}
+/>
+
+
+
+
+
+<TopSearches
+
+searches={
+homeData?.topSearches || []
+}
+
+/>
+
+
+
+
+
+
+{
+showScrollButton &&
+
+<button
+
+onClick={()=>
+window.scrollTo({
+top:0,
+behavior:"smooth"
+})
+}
+
+className="
+fixed
+bottom-6
+right-6
+w-12
+h-12
+rounded-full
+bg-black/40
+text-white
+flex
+items-center
+justify-center
+z-50
+"
+
+>
+
+<ChevronUp />
+
+</button>
+
+
+}
+
+
+
+</>
+
+
+);
+
+
+}
+
 
 export default Home;

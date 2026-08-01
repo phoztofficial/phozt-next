@@ -1,12 +1,18 @@
 'use client';
 import React, { useState, useEffect, forwardRef } from 'react';
 import { Phone } from 'lucide-react';
-import { FaFacebookF, FaInstagram, FaXTwitter, FaYoutube } from 'react-icons/fa6';
+import {
+  FaFacebookF,
+  FaInstagram,
+  FaXTwitter,
+  FaYoutube,
+  FaLinkedinIn,
+} from 'react-icons/fa6';
 import {
   apiGetPublicPrimaryFooter,
   apiGetPublicNavigation,
 } from '../helper/api';
-import Link  from 'next/link';
+import Link from 'next/link';
 
 const Footer = forwardRef((props, ref) => {
   const [footerData, setFooterData] = useState(null);
@@ -68,6 +74,8 @@ const Footer = forwardRef((props, ref) => {
       Instagram: FaInstagram,
       Youtube: FaYoutube,
       YouTube: FaYoutube,
+      LinkedIn: FaLinkedinIn,
+      Linkedin: FaLinkedinIn,
     };
     return icons[platform] || null;
   };
@@ -77,138 +85,178 @@ const Footer = forwardRef((props, ref) => {
     window.open(link, '_blank');
   };
 
-  // if (loading) {
-  //   return (
-  //     <footer ref={ref} className="w-full bg-[#F83482] py-12 px-4">
-  //       <div className="max-w-6xl mx-auto">
-  //         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-  //           {[1, 2, 3, 4].map((index) => (
-  //             <div key={index}>
-  //               <div className="h-6 bg-pink-300 rounded w-24 mb-4 animate-pulse"></div>
-  //               <div className="space-y-2">
-  //                 {[1, 2, 3].map((itemIndex) => (
-  //                   <div
-  //                     key={itemIndex}
-  //                     className="h-4 bg-pink-300 rounded w-full animate-pulse"
-  //                   ></div>
-  //                 ))}
-  //               </div>
-  //             </div>
-  //           ))}
-  //         </div>
-  //       </div>
-  //     </footer>
-  //   );
-  // }
-
   const knowUsItems = footerData?.knowUs;
-  // const servicesItems = footerData?.services;
-
-  const needToKnowItems = footerData?.needToKnow;
-
+  const forProfessionalsItems = footerData?.needToKnow;
   const socialLinks = footerData?.socialLinks;
 
   return (
-    <footer ref={ref} className="w-full bg-[#F83482] py-12 px-4">
+    <footer ref={ref} className="w-full bg-black py-12 px-4 border-t border-white/10">
       <div className="max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Column 1: Know Us */}
-          <div>
-            <h3 className="font-bold text-white text-lg mb-4">Know us</h3>
-            <ul className="space-y-2">
-              {knowUsItems?.map((item, index) => (
-                <li key={item._id || index}>
-                  <a
-                    href={item.link}
-                    className="text-white hover:text-pink-200 transition-colors"
-                    onClick={(e) => handleNavigation(item.link, e)}
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+{/* Column 1: Know Us */}
+<div>
+  <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
+    Know Us
+  </h3>
 
-          {/* Column 2: Services (Dynamic from Navigation API) */}
-          <div>
-            <h3 className="font-bold text-white text-lg mb-4">Services</h3>
+  <ul className="space-y-3 mt-4">
+    {[
+      ...(knowUsItems || []),
+      {
+        label: "Blog",
+        link: "/blog",
+      },
+    {
+  label: "Privacy Policy",
+  link: "https://www.privacy.com/",
+},
+      {
+        label: "Disclaimer",
+        link: "/disclaimer",
+      },
+    ].map((item, index) => (
+      <li key={item._id || item.label || index}>
+        <a
+          href={item.link}
+          className="text-gray-300 hover:text-white transition-colors"
+          onClick={(e) => handleNavigation(item.link, e)}
+        >
+          {item.label}
+        </a>
+      </li>
+    ))}
+  </ul>
+</div>
 
-            {loadingServices ? (
-              <p className="text-white text-sm">Loading...</p>
-            ) : services.length === 0 ? (
-              <p className="text-white text-sm">No services available</p>
-            ) : (
-              <ul className="space-y-2">
-                {services.map((service, index) => (
-                  <li key={service._id || index}>
-                    {/* <a
-                      href={`/services/${service._id}`}
-                      className="text-white hover:text-pink-200 transition-colors"
-                    >
-                      {service.title ||
-                        service.serviceName ||
-                        service.name ||
-                        'Service'}
-                    </a> */}
-                    <Link
-                      href={`/all-services/${service._id}`}
-                      className="text-white hover:text-pink-200 transition-colors"
-                    >
-                      {service.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+{/* Column 2: Our Services */}
+<div>
+  <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
+    Our Services
+  </h3>
 
-          {/* Column 3: Need to Know */}
-          <div>
-            <h3 className="font-bold text-white text-lg mb-4">Need to Know</h3>
-            <ul className="space-y-2">
-              {needToKnowItems?.map((item, index) => (
-                <li key={item._id || index}>
-                  <a
-                    href={item.link}
-                    className="text-white hover:text-pink-200 transition-colors"
-                    onClick={(e) => handleNavigation(item.link, e)}
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+ <ul className="space-y-3 mt-4">
+  <li>
+    <Link
+      href="/photography-services"
+      className="text-gray-300 hover:text-white transition-colors"
+    >
+      Photography Services
+    </Link>
+  </li>
 
+  <li>
+    <Link
+      href="/decoration-services"
+      className="text-gray-300 hover:text-white transition-colors"
+    >
+      Decoration Services
+    </Link>
+  </li>
+
+  <li>
+    <Link
+      href="/makeup-artist-services"
+      className="text-gray-300 hover:text-white transition-colors"
+    >
+      Makeup Artist Services
+    </Link>
+  </li>
+
+  <li>
+    <Link
+      href="/event-management-services"
+      className="text-gray-300 hover:text-white transition-colors"
+    >
+      Event Management Services
+    </Link>
+  </li>
+</ul>
+</div>
+
+{/* Column 3: For Professionals */}
+<div>
+  <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
+    For Professionals
+  </h3>
+
+  <ul className="space-y-3 mt-4">
+    {/* Dynamic items from API */}
+{forProfessionalsItems
+  ?.filter((item) => {
+    const label = item.label?.trim().toLowerCase();
+
+    return ![
+      "terms & conditions",
+      "terms and conditions",
+      "privacy policy",
+      "sitemap",
+      "join as professional",
+      "join as proffesional", // handles typo from API
+    ].includes(label);
+  })
+  .map((item, index) => (
+    <li key={item._id || index}>
+      <a
+        href={item.link}
+        className="text-gray-300 hover:text-white transition-colors"
+        onClick={(e) => handleNavigation(item.link, e)}
+      >
+        {item.label}
+      </a>
+    </li>
+  ))}
+
+{/* Join As Professional */}
+<li>
+  <a
+    href="/join-as-professional"
+    className="text-gray-300 hover:text-white transition-colors"
+    onClick={(e) => handleNavigation("/join-as-professional", e)}
+  >
+    Join As Professional
+  </a>
+</li>
+
+{/* Sitemap */}
+<li>
+  <a
+    href="/sitemap"
+    className="text-gray-300 hover:text-white transition-colors"
+    onClick={(e) => handleNavigation("/sitemap", e)}
+  >
+    Sitemap
+  </a>
+</li>
+  </ul>
+</div>
           {/* Column 4: Social Links */}
           <div>
-            <h3 className="font-bold text-white text-lg mb-4">
+            <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
               Stay Connected
             </h3>
 
-            <div className="flex items-center gap-2 mb-4">
-              <Phone size={16} className="text-white" />
+            <div className="flex items-center gap-2 mb-5 mt-4">
+              <Phone size={16} className="text-white flex-shrink-0" />
               <a
-                href="tel:+91-80887 90096"
-                className="text-white hover:text-pink-200 transition-colors"
+                href="tel:+91-9148721299"
+                className="text-gray-300 hover:text-white transition-colors"
               >
-                +91-80887 90096
+                +91-9148721299
               </a>
             </div>
 
-            <div className="flex gap-4">
+            <div className="flex gap-3">
               {socialLinks?.map((social, index) => {
                 const IconComponent = getSocialIcon(social.platform);
                 return IconComponent ? (
                   <a
                     key={social._id || index}
                     href={social.url}
-                    className="text-white hover:text-pink-200 transition-colors"
                     aria-label={social.platform}
                     onClick={(e) => handleNavigation(social.url, e)}
+                    className="w-9 h-9 flex items-center justify-center rounded-full bg-white text-black hover:bg-gray-200 transition-colors"
                   >
-                    <IconComponent size={24} />
+                    <IconComponent size={16} />
                   </a>
                 ) : null;
               })}
@@ -216,6 +264,8 @@ const Footer = forwardRef((props, ref) => {
           </div>
         </div>
       </div>
+
+      <div className="h-1 w-full bg-black mt-12 -mb-12" />
     </footer>
   );
 });

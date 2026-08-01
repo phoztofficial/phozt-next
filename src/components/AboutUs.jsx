@@ -1,325 +1,153 @@
-// import React, { useState, useEffect } from 'react';
-// import { apiGetHomePageByLocation } from "../helper/api";
-
-// const AboutUs = () => {
-//   const [content, setContent] = useState(null);
-//   const [loading, setLoading] = useState(true);
-//   const [cityData, setCityData] = useState(null);
-
-//   useEffect(() => {
-//     loadCityData();
-
-//     // Listen for city change events
-//     const handleCityChange = () => {
-//       loadCityData();
-//     };
-
-//     window.addEventListener('cityChanged', handleCityChange);
-
-//     return () => {
-//       window.removeEventListener('cityChanged', handleCityChange);
-//     };
-//   }, []);
-
-//   const loadCityData = async () => {
-//     try {
-//       setLoading(true);
-
-//       // Get saved city data
-//       const savedCityData = localStorage.getItem("selectedCityData");
-
-//       if (savedCityData) {
-//         try {
-//           const city = JSON.parse(savedCityData);
-//           setCityData(city);
-//           await fetchContentData(city._id || city.id);
-//         } catch (error) {
-//           console.error("Error parsing saved city data:", error);
-//           // Keep static content as fallback
-//           setContent(null);
-//         }
-//       } else {
-//         // No city selected, keep static content
-//         setContent(null);
-//       }
-//     } catch (error) {
-//       console.error("Error loading city data:", error);
-//       setContent(null);
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   const fetchContentData = async (cityId) => {
-//     try {
-//       const response = await apiGetHomePageByLocation(cityId);
-
-//       if (response.data.success && response.data.data?.content) {
-//         setContent(response.data.data.content);
-//       } else {
-//         // API success but no content, keep static content
-//         setContent(null);
-//       }
-//     } catch (error) {
-//       console.error("Error fetching content data:", error);
-//       setContent(null);
-//     }
-//   };
-
-//   // Static content as fallback (your original UI)
-//   const staticContent = {
-//     title: "About Phozt.com",
-//     subtitle: "Phozt.Com - Your One-Stop Solution For Unforgettable Celebrations Tailored For You.",
-//     description: `Welcome To Phozt.Com. Why Choose Ordinary When Extraordinary Is Within Your Reach! Let Phozt.Com Handle All
-//     Aspects Of Your Event Planning So You Can Focus On What Really Matters—Making Memories. We Are One Of The Top
-//     Rated Indian Event Planning Website Where You Can Find The Best Event Vendors, With The Click Of A Button
-//     Phozt.Com Can Help You Solve Your Event Planning Woes Through Its Unique Features. With A Checklist, Detailed
-//     Vendor List, You Won't Need To Spend Hours Planning A Event Any More.`
-//   };
-
-//   // Determine what content to display
-//   const displayTitle = content?.h2Headings?.[0]?.heading || staticContent.title;
-//   const displaySubtitle = content?.h3Headings?.[0]?.subheading1 || staticContent.subtitle;
-//   const displayDescription = content?.mainContent || staticContent.description;
-
-//   if (loading) {
-//     return (
-//       <div className="w-full bg-white py-16 px-4">
-//         <div className="max-w-6xl mx-auto">
-//           <div className="animate-pulse">
-//             <div className="h-10 bg-gray-200 rounded w-64 mb-4"></div>
-//             <div className="h-6 bg-gray-200 rounded w-full mb-6"></div>
-//             <div className="space-y-3">
-//               <div className="h-4 bg-gray-200 rounded"></div>
-//               <div className="h-4 bg-gray-200 rounded w-5/6"></div>
-//               <div className="h-4 bg-gray-200 rounded w-4/6"></div>
-//               <div className="h-4 bg-gray-200 rounded w-3/6"></div>
-//             </div>
-//           </div>
-//         </div>
-//       </div>
-//     );
-//   }
-
-//   return (
-//     <div className="w-full bg-white py-16 px-4">
-//       <div className="max-w-6xl mx-auto">
-//         {/* Main Heading - Dynamic or Static */}
-//         <h2 className="text-4xl font-bold text-black mb-4">
-//           {displayTitle}
-//         </h2>
-
-//         {/* Subheading - Dynamic or Static */}
-//         <h3 className="text-lg font-semibold text-black mb-6">
-//           {displaySubtitle}
-//         </h3>
-
-//         {/* Description Text - Dynamic or Static */}
-//         <div className="text-black leading-relaxed text-justify">
-//           {displayDescription.split('\n').map((paragraph, index) => (
-//             <p key={index} className="mb-4 last:mb-0">{paragraph}</p>
-//           ))}
-//         </div>
-
-//         {/* Additional H2 Headings from API (if any) */}
-//         {content?.h2Headings && content.h2Headings.length > 1 && (
-//           <div className="mt-8 space-y-6">
-//             {content.h2Headings.slice(1).map((h2, index) => (
-//               <div key={h2._id || index} className="space-y-3">
-//                 <h3 className="text-xl font-semibold text-black">
-//                   {h2.heading}
-//                 </h3>
-
-//                 {/* Corresponding H3 subheadings if available */}
-//                 {content.h3Headings && content.h3Headings[index + 1] && (
-//                   <div className="space-y-2 pl-4">
-//                     {content.h3Headings[index + 1].subheading1 && (
-//                       <p className="text-gray-700">
-//                         <span className="font-medium">• {content.h3Headings[index + 1].subheading1}</span>
-//                       </p>
-//                     )}
-//                     {content.h3Headings[index + 1].subheading2 && (
-//                       <p className="text-gray-700">
-//                         <span className="font-medium">• {content.h3Headings[index + 1].subheading2}</span>
-//                       </p>
-//                     )}
-//                   </div>
-//                 )}
-//               </div>
-//             ))}
-//           </div>
-//         )}
-
-//         {/* Additional H3 Headings without H2 from API */}
-//         {content?.h3Headings &&
-//          content.h3Headings.length > 1 &&
-//          (!content.h2Headings || content.h2Headings.length <= 1) && (
-//           <div className="mt-8 space-y-4">
-//             {content.h3Headings.slice(1).map((h3, index) => (
-//               <div key={h3._id || index} className="space-y-2">
-//                 {h3.subheading1 && (
-//                   <p className="text-gray-700 font-medium">
-//                     • {h3.subheading1}
-//                   </p>
-//                 )}
-//                 {h3.subheading2 && (
-//                   <p className="text-gray-600 ml-4">
-//                     {h3.subheading2}
-//                   </p>
-//                 )}
-//               </div>
-//             ))}
-//           </div>
-//         )}
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default AboutUs;
-
-import React, { useState, useEffect } from 'react';
-import { apiGetHomePageByLocation } from '../helper/api';
+import React, { useState, useEffect } from "react";
+import { apiGetHomePageByLocation } from "../helper/api";
 
 const AboutUs = () => {
   const [content, setContent] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [cityData, setCityData] = useState(null);
 
   useEffect(() => {
-    loadCityData();
+    loadContent();
 
     const handleCityChange = () => {
-      loadCityData();
+      loadContent();
     };
 
-    window.addEventListener('cityChanged', handleCityChange);
+    window.addEventListener("cityChanged", handleCityChange);
 
     return () => {
-      window.removeEventListener('cityChanged', handleCityChange);
+      window.removeEventListener("cityChanged", handleCityChange);
     };
   }, []);
 
-  const loadCityData = async () => {
+  const loadContent = async () => {
     try {
       setLoading(true);
 
-      const savedCityData = localStorage.getItem('selectedCityData');
+      const savedCity = localStorage.getItem("selectedCityData");
 
-      if (savedCityData) {
-        try {
-          const city = JSON.parse(savedCityData);
-          setCityData(city);
-          await fetchContentData(city._id || city.id);
-        } catch (error) {
-          console.error('Error parsing saved city data:', error);
-          setContent(null);
-        }
+      if (!savedCity) {
+        setContent(null);
+        return;
+      }
+
+      const city = JSON.parse(savedCity);
+      const cityId = city._id || city.id;
+
+      if (!cityId) {
+        setContent(null);
+        return;
+      }
+
+      const response = await apiGetHomePageByLocation(cityId);
+
+      if (response?.data?.success) {
+        setContent(response.data.data?.content || null);
       } else {
         setContent(null);
       }
     } catch (error) {
-      console.error('Error loading city data:', error);
+      console.error("AboutUs Error:", error);
       setContent(null);
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchContentData = async (cityId) => {
-    try {
-      const response = await apiGetHomePageByLocation(cityId);
+  if (loading) {
+    return (
+      <section className="w-full bg-white py-16 px-4">
+        <div className="max-w-6xl mx-auto animate-pulse space-y-5">
+          <div className="h-10 bg-gray-200 rounded w-72"></div>
+          <div className="h-6 bg-gray-200 rounded w-full"></div>
+          <div className="h-4 bg-gray-200 rounded"></div>
+          <div className="h-4 bg-gray-200 rounded w-5/6"></div>
+          <div className="h-4 bg-gray-200 rounded w-4/6"></div>
+        </div>
+      </section>
+    );
+  }
 
-      if (response.data.success && response.data.data?.content) {
-        setContent(response.data.data.content);
-      } else {
-        setContent(null);
-      }
-    } catch (error) {
-      console.error('Error fetching content data:', error);
-      setContent(null);
-    }
-  };
+  if (!content) {
+    return null;
+  }
 
-  const staticContent = {
-    title: 'About Phozt.com',
-    subtitle:
-      'Phozt.Com - Your One-Stop Solution For Unforgettable Celebrations Tailored For You.',
-    description: `Welcome To Phozt.Com. Why Choose Ordinary When Extraordinary Is Within Your Reach!
-Let Phozt.Com Handle All Aspects Of Your Event Planning So You Can Focus On What Really Matters—Making Memories.
-We Are One Of The Top Rated Indian Event Planning Website Where You Can Find The Best Event Vendors.`,
-  };
-
-  // if (loading) {
-  //   return (
-  //     <div className="w-full bg-white py-16 px-4">
-  //       <div className="max-w-6xl mx-auto animate-pulse space-y-4">
-  //         <div className="h-10 bg-gray-200 rounded w-64"></div>
-  //         <div className="h-6 bg-gray-200 rounded w-full"></div>
-  //         <div className="space-y-3">
-  //           <div className="h-4 bg-gray-200 rounded"></div>
-  //           <div className="h-4 bg-gray-200 rounded w-5/6"></div>
-  //           <div className="h-4 bg-gray-200 rounded w-4/6"></div>
-  //         </div>
-  //       </div>
-  //     </div>
-  //   );
-  // }
-
-  const displayTitle = content?.mainHeading || staticContent.title;
-  const displaySubtitle = content?.mainTitle || staticContent.subtitle;
-  const displayDescription =
-    content?.mainDescription || staticContent.description;
-  const displaySubDescription = content?.subDescription;
+  const {
+    mainHeading,
+    mainTitle,
+    mainDescription,
+    sections = [],
+  } = content;
 
   return (
-    <div className="w-full bg-white py-12 px-4 sm:py-16">
+    <section className="w-full bg-white py-12 sm:py-16 px-4">
       <div className="max-w-6xl mx-auto">
-        <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-black mb-4">
-          {displayTitle}
-        </h2>
 
-        <h3 className="text-base sm:text-lg font-semibold text-black mb-6">
-          {displaySubtitle}
-        </h3>
-
-        <div className="text-black text-sm sm:text-base leading-relaxed text-justify mb-6 space-y-1">
-          {displayDescription
-            .split('\n')
-            .filter(Boolean)
-            .map((paragraph, idx) => (
-              <p key={idx}>{paragraph}</p>
-            ))}
-        </div>
-
-        {/* {displaySubDescription && (
-          <p className="text-black text-xs sm:text-sm md:text-base font-medium mb-8">
-            {displaySubDescription}
-          </p>
-        )} */}
-
-        {content?.sections && content.sections.length > 0 && (
-          <ul className="mt-8 space-y-3 list-disc pl-5">
-            {content.sections.map((section, index) => (
-              <li
-                key={index}
-                className="text-black text-sm sm:text-base leading-relaxed"
-              >
-                {section.heading && (
-                  <span className="font-semibold">{section.heading}</span>
-                )}
-                {section.heading && section.paragraph && ' – '}
-                {section.paragraph && (
-                  <span className="font-normal text-black">
-                    {section.paragraph}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
+        {/* Main Heading */}
+        {mainHeading && (
+          <h2 className="text-3xl md:text-4xl font-bold text-black mb-4">
+            {mainHeading}
+          </h2>
         )}
+
+        {/* Main Title */}
+        {mainTitle && (
+          <h3 className="text-lg md:text-xl font-semibold text-gray-800 mb-6">
+            {mainTitle}
+          </h3>
+        )}
+
+        {/* Main Description */}
+        {mainDescription && (
+          <div className="space-y-4 text-gray-700 leading-8 text-justify">
+            {mainDescription
+              .split("\n")
+              .filter(Boolean)
+              .map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+          </div>
+        )}
+
+        {/* Dynamic Sections */}
+        {sections.length > 0 &&
+          sections.map((section, index) => (
+            <div key={index} className="mt-14">
+
+              {section.heading && (
+                <h2 className="text-2xl md:text-3xl font-bold text-black mb-5">
+                  {section.heading}
+                </h2>
+              )}
+
+              {section.paragraph && (
+                <div className="space-y-4 text-gray-700 leading-8 text-justify">
+                  {section.paragraph
+                    .split("\n")
+                    .filter(Boolean)
+                    .map((paragraph, i) => (
+                      <p key={i}>{paragraph}</p>
+                    ))}
+                </div>
+              )}
+
+              {section.points && section.points.length > 0 && (
+                <ul className="list-disc pl-6 mt-6 space-y-3">
+                  {section.points.map((point, i) => (
+                    <li
+                      key={i}
+                      className="text-gray-700 leading-7"
+                    >
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+            </div>
+          ))}
+
       </div>
-    </div>
+    </section>
   );
 };
 

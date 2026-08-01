@@ -1,13 +1,54 @@
 // userApi.js
-import axios from 'axios';
+import axios from "axios";
 
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "https://phozt.com/api";
 const UserAPI = axios.create({
-  // baseURL: 'http://localhost:5000/api',
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://phozt.com/api', // Use env variable with fallback
+  baseURL: BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+  withCredentials: false,
 });
 
-let navigationCache = null;
-let navigationCachePromise = null;
+// Debug
+console.log("BASE_URL =", BASE_URL);
+console.log("Axios BaseURL =", UserAPI.defaults.baseURL);
+console.log("NEXT_PUBLIC_API_URL =", process.env.NEXT_PUBLIC_API_URL);
+
+// Request interceptor
+UserAPI.interceptors.request.use(
+  (config) => {
+    console.log(
+      `➡️ ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`
+    );
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// -------------------------
+// Response Logger
+// -------------------------
+UserAPI.interceptors.response.use(
+  (response) => {
+    console.log(
+      `✅ ${response.status} ${response.config.url}`,
+      response.data
+    );
+    return response;
+  },
+  (error) => {
+    console.error("❌ API ERROR");
+    console.error("Status:", error.response?.status);
+    console.error("URL:", error.config?.baseURL + error.config?.url);
+console.error(error.response?.data);    console.error("Headers:", error.response?.headers);
+
+    return Promise.reject(error);
+  }
+);
+
+
 
 // -------------------
 // > Public Navigation Endpoints
@@ -78,7 +119,7 @@ export const apiGetCitiesWithPagination = (page = 1, limit = 10) =>
 
 // Get city statistics (public view)
 export const apiGetCityStatistics = () =>
-  UserAPI.get('/cities/public-statistics');
+  UserAPI.get('/cities/city-statistics');
 
 // -------------------
 // Public Header Endpoints
@@ -477,20 +518,28 @@ export const apiResendOTP = (phoneNumber) =>
   UserAPI.post('/admin/resend-otp', { phoneNumber });  // Added /admin prefix
 
 // Verify OTP
-export const apiVerifyOTP = (phoneNumber, otp) =>
-  UserAPI.post('/admin/verify-otp', { phoneNumber, otp });  // Added /admin prefix
+export const apiVerifyOTP = (phoneNumber, otp) => {
+  console.log("VERIFY OTP REQUEST", {
+    phoneNumber,
+    otp,
+  });
+
+  return UserAPI.post("/admin/verify-otp", {
+    phoneNumber,
+    otp,
+  });
+}; // Added /admin prefix
 
 // Check verification status
 export const apiCheckVerificationStatus = (phoneNumber) =>
   UserAPI.get(`/admin/verification-status/${phoneNumber}`);  // Added /admin prefix
+// [CLIENT] add near the other public endpoints in src/helper/api.js
+// -------------------
+// Public Course & Mentor Endpoints
+// -------------------
 
-// -------------------
-// Public Services Endpoints
-// -------------------
-// ... rest of the code continues
+export const apiGetCourses = () => UserAPI.get('/course');
+export const apiGetMentors = () => UserAPI.get('/mentor');
 
 export default UserAPI;
 
-
-export const apiGetSitemapXML = () =>
-  UserAPI.get('/sitemap.xml', { responseType: 'text' });

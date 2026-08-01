@@ -55,6 +55,8 @@ const TopSearches = () => {
   const fetchHomepageData = async (cityId) => {
     try {
       const response = await apiGetHomePageByLocation(cityId);
+      console.log("HOME PAGE RESPONSE");
+console.log(response.data);
       
       if (response.data.success && response.data.data) {
         setHomepageData(response.data.data);

@@ -4,17 +4,18 @@
 import React, { useState, useEffect } from "react";
 import { apiGetPublicActiveCities } from "../helper/api";
 import { useCity } from "../context/CityContext";
+import { MapPin, ChevronDown } from "lucide-react";
 
 const HeaderOne = () => {
   const [loadingCities, setLoadingCities] = useState(true);
   const [error, setError] = useState(null);
   const startupTaskRef = React.useRef(null);
-  
+
   const { selectedCity, cities, updateCity, updateCitiesList } = useCity();
 
   useEffect(() => {
     const startFetch = () => fetchCities();
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
       startupTaskRef.current = window.requestIdleCallback(startFetch, {
         timeout: 1200,
       });
@@ -24,7 +25,7 @@ const HeaderOne = () => {
 
     return () => {
       if (startupTaskRef.current) {
-        if (typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+        if (typeof window !== "undefined" && "cancelIdleCallback" in window) {
           window.cancelIdleCallback(startupTaskRef.current);
         } else {
           clearTimeout(startupTaskRef.current);
@@ -33,39 +34,32 @@ const HeaderOne = () => {
     };
   }, []);
 
-  
-
   const fetchCities = async () => {
     try {
       setLoadingCities(true);
       setError(null);
       const response = await apiGetPublicActiveCities();
-      
+
       let citiesArray = [];
-      
-      // Handle different response structures
+
       if (response.data && Array.isArray(response.data.data)) {
         citiesArray = response.data.data;
       } else if (Array.isArray(response.data)) {
         citiesArray = response.data;
       }
-      
-      // Filter valid cities
-      const activeCities = citiesArray.filter(city => {
-        if (!city || typeof city !== 'object') return false;
+
+      const activeCities = citiesArray.filter((city) => {
+        if (!city || typeof city !== "object") return false;
         const hasValidId = city._id || city.id;
         const hasValidName = city.cityName || city.name;
         return hasValidId && hasValidName;
       });
-      
-      // Update context
+
       updateCitiesList(activeCities);
-      
-      // If no city is selected yet, set the first one
+
       if (!selectedCity && activeCities.length > 0) {
         updateCity(activeCities[0]);
       }
-      
     } catch (error) {
       console.error("Error fetching cities:", error);
       setError("Failed to load cities. Please refresh the page.");
@@ -77,11 +71,10 @@ const HeaderOne = () => {
 
   const handleCityChange = (e) => {
     const newCityId = e.target.value;
-    const city = cities.find(c => (c._id || c.id) === newCityId);
-    
+    const city = cities.find((c) => (c._id || c.id) === newCityId);
+
     if (!city) return;
-    
-    // Update global city state
+
     updateCity(city);
   };
 
@@ -91,39 +84,37 @@ const HeaderOne = () => {
   };
 
   return (
-  <div className="critical-header-top bg-[#BE1572] text-white py-2 px-4 border-b border-black">
-    <div className="container mx-auto flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0">
-      <div className="flex items-center space-x-4">
-        <p className="critical-tagline text font-medium">
+    <div className="bg-white text-gray-700 py-2 px-4 border-b border-gray-200">
+      <div className="container mx-auto flex flex-col sm:flex-row items-center justify-between space-y-2 sm:space-y-0">
+        <p className="text-xs sm:text-sm font-medium text-gray-500">
           Discover India's Ultimate Event Planning Platform
         </p>
 
-
-        
         <div className="relative">
           {loadingCities ? (
-            <div className="border rounded px-4 py-1 text-sm bg-white text-gray-400 min-w-[160px] text-center">
+            <div className="border border-gray-200 rounded-full px-4 py-1 text-sm bg-gray-50 text-gray-400 min-w-[160px] text-center">
               Loading cities...
             </div>
           ) : error ? (
-            <div className="border rounded px-4 py-1 text-sm bg-red-100 text-red-700 min-w-[160px] text-center">
+            <div className="border border-red-200 rounded-full px-4 py-1 text-sm bg-red-50 text-red-600 min-w-[160px] text-center">
               {error}
-              <button 
+              <button
                 onClick={fetchCities}
-                className="ml-2 text-blue-500 hover:underline"
+                className="ml-2 text-[#DF0E77] hover:underline"
               >
                 Retry
               </button>
             </div>
           ) : cities.length === 0 ? (
-            <div className="border rounded px-4 py-1 text-sm bg-yellow-100 text-yellow-700 min-w-[160px] text-center">
+            <div className="border border-yellow-200 rounded-full px-4 py-1 text-sm bg-yellow-50 text-yellow-700 min-w-[160px] text-center">
               No cities available
             </div>
           ) : (
-            <>
-              <select 
-                className="critical-city-select border rounded text-black px-4 py-1 text-sm min-w-[160px] focus:outline-none focus:ring-2 focus:ring-orange-300"
-                value={selectedCity ? (selectedCity._id || selectedCity.id) : ""}
+            <div className="relative flex items-center border border-gray-200 rounded-full pl-3 pr-2 py-1 bg-gray-50 hover:border-gray-300 transition-colors">
+              <MapPin className="w-3.5 h-3.5 text-gray-500 mr-1.5 flex-shrink-0" />
+              <select
+                className="appearance-none bg-transparent text-gray-800 text-sm min-w-[130px] pr-5 focus:outline-none cursor-pointer"
+                value={selectedCity ? selectedCity._id || selectedCity.id : ""}
                 onChange={handleCityChange}
                 title="Select your city"
               >
@@ -131,7 +122,7 @@ const HeaderOne = () => {
                 {cities.map((city) => {
                   const cityId = city._id || city.id;
                   const cityName = getCityDisplayName(city);
-                  
+
                   return (
                     <option key={cityId} value={cityId}>
                       {cityName}
@@ -139,13 +130,13 @@ const HeaderOne = () => {
                   );
                 })}
               </select>
-            </>
+              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2 pointer-events-none" />
+            </div>
           )}
         </div>
       </div>
     </div>
-  </div>
-);
+  );
 };
 
 export default HeaderOne;

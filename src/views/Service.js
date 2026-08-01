@@ -113,8 +113,11 @@ function ServiceDynamic({ slugUrl: propSlugUrl, initialData = null }) {
       try {
         setLoading(true);
         setError(null);
+console.log("========== SERVICE PAGE ==========");
+console.log("Route Params:", params);
+console.log("Slug:", slugUrl);
+console.log("=================================");
 
-        console.log('Fetching service page for slug:', slugUrl);
         const response = await apiGetServicePageBySlugUrl(slugUrl);
 
         if (response.data.success) {
