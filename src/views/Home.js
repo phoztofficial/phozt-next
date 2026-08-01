@@ -281,7 +281,8 @@ JSON.stringify(ratingSchema)
 ====================== */}
 
 <Hero
-homeData={homeData}
+  homeData={homeData}
+  city={city}
 />
 
 

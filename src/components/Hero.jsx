@@ -83,17 +83,20 @@ const TRUST_STATS = [
 // HERO COMPONENT
 // =====================================================
 
-const Hero = ({ homeData }) => {
+const Hero = ({ homeData, city }) => {
 
-const [isModalOpen, setIsModalOpen] = useState(false);
-  const [searchQuery,setSearchQuery] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const {selectedCity} = useCity();
+  const [mounted, setMounted] = useState(false);
 
 
-  const cityName =
-    selectedCity?.cityName ||
-    "Your City";
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+const cityName =
+  city?.cityName || "Your City";
 
 
   // ================================
@@ -107,10 +110,9 @@ const [isModalOpen, setIsModalOpen] = useState(false);
 
 
   const description =
-    homeData?.basicInfo?.description ||
-    homeData?.content?.mainDescription ||
-    "Create memories that last a lifetime with Phozt.";
-
+  homeData?.basicInfo?.description ||
+  homeData?.content?.mainDescription ||
+  "Create memories that last a lifetime with Phozt.";
 
   const popularSearches =
     homeData?.topSearches?.length
