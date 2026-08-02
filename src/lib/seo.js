@@ -223,7 +223,10 @@ if(city){
 
 
 
-// 2. Fallback homepage API
+// 2. Fallback homepage API — /pages/all only returns a stripped-down
+// summary (no reviews, no faqs, several content fields excluded).
+// Use its slugUrl to fetch the FULL document via the slug endpoint,
+// which returns the complete unstripped homepage.
 
 const defaultHomeResponse =
 await UserAPI.get(
@@ -237,7 +240,7 @@ unwrapData(defaultHomeResponse);
 
 
 
-const homepage =
+const homepageSummary =
 defaultData?.homepages?.[0]
 ||
 defaultData?.homePages?.[0]
@@ -248,13 +251,57 @@ null;
 
 
 
+const slug =
+homepageSummary?.basicInfo?.slugUrl;
+
+
+
+if(slug){
+
+  try{
+
+    const fullHomeResponse =
+      await UserAPI.get(
+        `/pages/slug/${slug}`
+      );
+
+
+    const fullData =
+      unwrapData(fullHomeResponse);
+
+
+    if(fullData){
+
+      return {
+
+        city,
+
+        data:fullData,
+
+      };
+
+    }
+
+  }catch(fullFetchError){
+
+    console.error(
+      "Failed to fetch full homepage by slug:",
+      fullFetchError?.message
+    );
+
+  }
+
+}
+
+
+
 return {
 
 
 city,
 
 
-data:homepage,
+data:homepageSummary,
 
 
 };

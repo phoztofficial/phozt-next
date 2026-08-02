@@ -13,7 +13,6 @@ import OurFinestVendors from '../components/OurFinestVendors';
 import ReviewsSlider from '../components/ReviewsSlider';
 import TopArticles from '../components/TopArticles';
 import AboutUs from '../components/AboutUs';
-import TopSearches from '../components/TopSearches';
 import FaqSection from '../components/FaqSection';
 import FindUsInCity from '../components/FindUsInCity';
 
@@ -70,13 +69,19 @@ useEffect(() => {
   const loadHome = async () => {
     try {
       setLoading(true);
-
       const response = await apiGetHomePageByLocation(city._id);
-
       console.log("FULL RESPONSE", response.data);
+      const fetchedData = response.data?.data;
 
-      if (response.data.success) {
-        setHomeData(response.data.data);
+      if (
+        response.data.success &&
+        fetchedData &&
+        fetchedData.hasHomepage !== false &&
+        fetchedData.basicInfo
+      ) {
+        setHomeData(fetchedData);
+      } else {
+        console.log("No published homepage found for this city — keeping existing homepage data");
       }
     } catch (error) {
       console.log("Homepage fetch error", error);
@@ -208,10 +213,14 @@ useEffect(() => {
     "Find photographers and event professionals";
 
 
-  const faqSchema =
-    buildFaqSchema(
-      homeData?.faqs || []
-    );
+const globalFaqs =
+  initialData?.faqs?.length
+    ? initialData.faqs
+    : homeData?.faqs || [];
+
+    const globalContent =
+  initialData?.content || homeData?.content || {};
+const faqSchema = buildFaqSchema(globalFaqs);
 
 
 
@@ -282,6 +291,7 @@ JSON.stringify(ratingSchema)
 
 <Hero
 homeData={homeData}
+city={city}
 />
 
 
@@ -357,63 +367,37 @@ className="w-full h-48 object-cover"
 <FeaturedCoursesSection courses={courses} mentors={mentors} />
 
 
+{/* REVIEWS */}
 
-
+<ReviewsSlider
+  reviews={
+    initialData?.reviews?.length
+      ? initialData.reviews
+      : homeData?.reviews || []
+  }
+/>
 
 {/* ARTICLES */}
 
 <TopArticles />
 
 
-
-
-{/* REVIEWS */}
-
-<ReviewsSlider
-
-reviews={
-homeData?.reviews || []
-}
-
-/>
-
 <FindUsInCity />
 
 {/* FAQ */}
 <FaqSection
-
-faqs={
-homeData?.faqs || []
-}
-
-title={
-`${homeData?.basicInfo?.pageTitle || "Phozt"} FAQs`
-}
-
+  faqs={globalFaqs}
+  title="Frequently Asked Questions"
 />
 
 
 
 <AboutUs
-  content={homeData?.content}
+  content={
+    homeData?.content ||
+    initialData?.content
+  }
 />
-
-
-
-
-
-<TopSearches
-
-searches={
-homeData?.topSearches || []
-}
-
-/>
-
-
-
-
-
 
 {
 showScrollButton &&

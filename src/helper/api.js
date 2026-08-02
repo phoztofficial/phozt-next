@@ -517,6 +517,17 @@ export const apiVerifyOTP = (phoneNumber, otp) => {
   });
 }; // Added /admin prefix
 
+
+// Detect city from user's IP
+export const apiDetectUserCity = () =>
+  UserAPI.get("/cities/detect-user-city");
+
+// Detect city by city name
+export const apiDetectCity = (cityName) =>
+  UserAPI.post("/cities/detect-city", {
+    cityName,
+  });
+
 // Check verification status
 export const apiCheckVerificationStatus = (phoneNumber) =>
   UserAPI.get(`/admin/verification-status/${phoneNumber}`);  // Added /admin prefix

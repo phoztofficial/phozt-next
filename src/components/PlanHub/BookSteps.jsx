@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 
 const BookSteps = () => {
   return (
-    <section className="mt-4 w-full p-6 ">
+    <section className="mt-4 w-full p-6">
       {/* Header */}
       <div className="text-center mb-12 md:mb-16">
         <h2 className="text-2xl sm:text-2xl lg:text-5xl font-bold text-gray-900 tracking-tight">
@@ -18,7 +18,7 @@ const BookSteps = () => {
       </div>
 
       {/* Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 lg:gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-8 xl:gap-14">
         {BOOK_STEPS.map((step, index) => {
           const Icon = step.icon;
 
@@ -26,26 +26,20 @@ const BookSteps = () => {
             <div key={step.id} className="relative">
               {/* Arrow */}
               {index !== BOOK_STEPS.length - 1 && (
-                <div className="hidden xl:flex absolute top-1/2 -right-10 -translate-y-1/2 items-center z-10">
+                <div className="hidden xl:flex absolute top-1/2 -right-12 -translate-y-1/2 items-center justify-center z-20">
                   <ArrowRight
-                    className="w-7 h-7 text-gray-300"
+                    className="w-8 h-8 text-gray-300"
                     strokeWidth={2}
                   />
                 </div>
               )}
 
               {/* Card */}
-              <div
-                className="bg-white border border-gray-200 rounded-2xl p-6 min-h-[260px] w-full flex flex-col items-center text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1 ">
-                {/* Number */}
-                <span className="w-12 h-12 rounded-full border-2 border-black flex items-center justify-center font-bold text-black">
-                  {step.id}
-                </span>
-
+              <div className="bg-white border border-gray-200 rounded-2xl p-6 min-h-[240px] w-full flex flex-col items-center text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
                 {/* Icon */}
-                <div className="mt-5 w-14 h-14 rounded-lg bg-gray-200 flex items-center justify-center">
+                <div className="w-16 h-16 rounded-xl bg-gray-200 flex items-center justify-center">
                   <Icon
-                    className="w-7 h-7 text-black"
+                    className="w-8 h-8 text-black"
                     strokeWidth={1.8}
                   />
                 </div>

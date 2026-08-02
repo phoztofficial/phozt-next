@@ -44,14 +44,13 @@ export async function generateMetadata() {
 
 }
 
-
-
 export default async function Page() {
 
 
   const { city, data } =
     await fetchHomePageForDefaultCity();
 
+  console.log("SSR DATA:", data?.reviews?.length, data?.faqs?.length, data?.basicInfo?.pageTitle);
 
 
 return (

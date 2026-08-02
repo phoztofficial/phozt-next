@@ -91,10 +91,10 @@ const HeaderTwo = () => {
             <Image
               src={logoSrc}
               alt={logoAlt}
-              width={160}
+              width={150} 
               height={40}
               priority
-              className="h-9 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90"
+              className="h-10 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90 bg-black rounded-xl"
             />
           </Link>
 

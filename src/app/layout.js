@@ -2,7 +2,6 @@ import "./globals.css";
 import Script from "next/script";
 import Providers from "@/components/Providers";
 import LayoutWrapper from "@/components/LayoutWrapper";
-import SecondaryFooter from "@/components/secondaryFooter";
 
 import {
   createMetadata,
@@ -43,9 +42,13 @@ export const metadata = {
     },
   },
 
+  // ✅ Updated website icons
   icons: {
-    icon: "/favicon.ico",
-    apple: "/phozticon.webp",
+    icon: [
+      { url: "/logo.png", type: "image/png" },
+    ],
+    shortcut: "/logo.png",
+    apple: "/logo.png",
   },
 };
 
