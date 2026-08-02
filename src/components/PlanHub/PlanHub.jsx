@@ -13,8 +13,8 @@ return (
 <section className="bg-white py-20 p-6">
 <div className="max-w-[1360px] mx-auto px-6 ">
 <BookSteps />
-<div className="mt-40 border border-gray-300 p-8 rounded-3xl">
-<div className="grid grid-cols-1 lg:grid-cols-12 gap-14 p-8">
+<div className="mt-40 border border-gray-300 p-4 rounded-3xl">
+<div className="grid grid-cols-1 lg:grid-cols-12 gap-14 p-4">
 
 {/* LEFT */}
 
