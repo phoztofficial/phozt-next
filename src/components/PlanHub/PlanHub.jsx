@@ -51,8 +51,8 @@ const PlanHub = () => {
             </div>
 
             {/* RIGHT */}
-            <div className="lg:col-span-4">
-              <div className="mt-10 lg:mt-20 space-y-6 sm:space-y-8">
+<div className="lg:col-span-4">
+  <div className="mt-0 lg:mt-4 space-y-6 sm:space-y-8">
                 {STATS.map((item) => (
                   <StatCard key={item.id} {...item} />
                 ))}
