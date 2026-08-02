@@ -208,51 +208,16 @@ city
 // 1. Try city based homepage
 
 if(city){
+  try{
+    const homeResponse = await UserAPI.get(`/pages/location/${city._id || city.id}`);
+    const homeData = unwrapData(homeResponse);
 
-
-try{
-
-
-const homeResponse =
-await UserAPI.get(
-`/pages/location/${city._id || city.id}`
-);
-
-
-
-const homeData =
-unwrapData(homeResponse);
-
-
-
-if(homeData){
-
-
-return {
-
-city,
-
-data:homeData,
-
-};
-
-
-}
-
-
-}catch(cityError){
-
-
-console.log(
-"City homepage not found, using default homepage"
-);
-
-
-}
-
-
-
-
+    if(homeData && homeData.hasHomepage !== false && homeData.basicInfo){
+      return { city, data:homeData };
+    }
+  }catch(cityError){
+    console.log("City homepage not found, using default homepage");
+  }
 }
 
 

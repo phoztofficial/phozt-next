@@ -310,19 +310,6 @@ export const apiGetFeaturedBlogPosts = (limit = 3) =>
 export const apiSearchBlogPosts = (query, page = 1, limit = 10) =>
   UserAPI.get(`/blog/search?query=${query}&page=${page}&limit=${limit}`);
 
-// -------------------
-// Public FAQ Endpoints
-// -------------------
-
-// Get all FAQs
-export const apiGetAllFAQs = () => UserAPI.get('/faq/all');
-
-// Get FAQs by category
-export const apiGetFAQsByCategory = (category) =>
-  UserAPI.get(`/faq/category/${category}`);
-
-// Get FAQ categories
-export const apiGetFAQCategories = () => UserAPI.get('/faq/categories');
 
 // -------------------
 // Public Contact Endpoints

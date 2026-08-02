@@ -1,24 +1,15 @@
 // [CLIENT] /Users/personal/Desktop/phozt-next/phozt-next/src/views/Home.js
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
 import { useCity } from '../context/CityContext';
-import {
-  apiGetHomePageByLocation,
-  apiGetCourses,
-  apiGetMentors
-} from '../helper/api';
-
+import { apiGetHomePageByLocation, apiGetCourses, apiGetMentors } from '../helper/api';
 import { ChevronUp } from 'lucide-react';
 
-import {
-  buildFaqSchema,
-  buildRatingSchema
-} from '../utils/seoSchema';
-
+import { buildFaqSchema, buildRatingSchema } from '../utils/seoSchema';
 
 import Hero from '../components/Hero';
+import OurFinestVendors from '../components/OurFinestVendors';
 import ReviewsSlider from '../components/ReviewsSlider';
 import TopArticles from '../components/TopArticles';
 import AboutUs from '../components/AboutUs';
@@ -28,7 +19,8 @@ import FindUsInCity from '../components/FindUsInCity';
 
 import PlanHub from "@/components/PlanHub";
 import FeaturedCoursesSection from "@/components/FeaturedCoursesSection";
-
+import CoursesSection from "@/components/CoursesSection";
+import MentorsSection from "@/components/MentorsSection";
 
 
 function Home({
@@ -36,166 +28,88 @@ function Home({
   initialCity = null
 }) {
 
+const { selectedCity, mounted } = useCity();
 
-  const {
-    selectedCity
-  } = useCity();
-
-
-
-  /*
-    IMPORTANT:
-    Keep server city as first priority.
-    Prevents hydration mismatch.
-  */
-
-  const city =
-    selectedCity?._id
-      ? selectedCity
-      : initialCity;
+const city = mounted
+  ? (selectedCity || initialCity)
+  : initialCity;
 
 
-
-  const [
-    homeData,
-    setHomeData
-  ] = useState(initialData);
+  const [homeData,setHomeData] =
+    useState(initialData);
 
 
+  const [loading,setLoading] =
+    useState(false);
 
-  const [
-    loading,
-    setLoading
-  ] = useState(false);
+
+  const [showScrollButton,setShowScrollButton] =
+    useState(false);
+
+
+  const [courses,setCourses] =
+    useState([]);
+
+
+  const [mentors,setMentors] =
+    useState([]);
 
 
 
-  const [
-    showScrollButton,
-    setShowScrollButton
-  ] = useState(false);
 
+  // ==========================
+  // FETCH CITY CHANGE DATA
+  // ==========================
+useEffect(() => {
+  if (!city?._id) return;
 
+  if (initialData && city._id === initialCity?._id) {
+    return;
+  }
 
-  const [
-    courses,
-    setCourses
-  ] = useState([]);
+  const loadHome = async () => {
+    try {
+      setLoading(true);
 
+      const response = await apiGetHomePageByLocation(city._id);
 
+      console.log("FULL RESPONSE", response.data);
 
-  const [
-    mentors,
-    setMentors
-  ] = useState([]);
-
-
-
-  // ==================================
-  // LOAD CITY CHANGE DATA
-  // ==================================
-
-  useEffect(() => {
-
-
-    if (!city?._id) return;
-
-
-    // Do not refetch same server data
-    if (
-      initialData &&
-      initialCity?._id === city._id
-    ) {
-      return;
+      if (response.data.success) {
+        setHomeData(response.data.data);
+      }
+    } catch (error) {
+      console.log("Homepage fetch error", error);
+    } finally {
+      setLoading(false);
     }
+  };
+
+  loadHome();
+}, [city?._id]);
 
 
 
-    const loadHome = async()=>{
-
-
-      try{
-
-
-        setLoading(true);
-
-
-        const response =
-          await apiGetHomePageByLocation(
-            city._id
-          );
-
-
-
-        if(response?.data?.success){
-
-          setHomeData(
-            response.data.data
-          );
-
-        }
-
-
-      }
-      catch(error){
-
-        console.log(
-          "Homepage fetch error",
-          error
-        );
-
-      }
-      finally{
-
-        setLoading(false);
-
-      }
-
-
-    };
-
-
-    loadHome();
-
-
-  },[
-    city?._id
-  ]);
-
-
-
-
-
-  // ==================================
-  // COURSES & MENTORS
-  // ==================================
+  // ==========================
+  // FETCH COURSES & MENTORS (ADMIN-DRIVEN, NOT CITY-DEPENDENT)
+  // ==========================
 
   useEffect(()=>{
 
 
-    const loadCoursesMentors = async()=>{
+    const loadCoursesAndMentors = async()=>{
 
 
       try{
 
-
-        const [
-          coursesRes,
-          mentorsRes
-        ] =
-        await Promise.all([
-
-          apiGetCourses(),
-
-          apiGetMentors()
-
-        ]);
+        const [coursesRes, mentorsRes] =
+          await Promise.all([
+            apiGetCourses(),
+            apiGetMentors()
+          ]);
 
 
-
-        if(
-          coursesRes?.data?.success
-        ){
+        if(coursesRes?.data?.success){
 
           setCourses(
             coursesRes.data.data || []
@@ -204,10 +118,7 @@ function Home({
         }
 
 
-
-        if(
-          mentorsRes?.data?.success
-        ){
+        if(mentorsRes?.data?.success){
 
           setMentors(
             mentorsRes.data.data || []
@@ -220,7 +131,7 @@ function Home({
       catch(error){
 
         console.log(
-          "Courses/Mentors error",
+          "Courses/Mentors fetch error",
           error
         );
 
@@ -230,7 +141,7 @@ function Home({
     };
 
 
-    loadCoursesMentors();
+    loadCoursesAndMentors();
 
 
   },[]);
@@ -238,33 +149,26 @@ function Home({
 
 
 
-
-
-
-  // ==================================
+  // ==========================
   // SCROLL BUTTON
-  // ==================================
+  // ==========================
 
   useEffect(()=>{
 
 
     const scrollHandler = ()=>{
 
-
       setShowScrollButton(
         window.scrollY > 600
       );
 
-
     };
-
 
 
     window.addEventListener(
       "scroll",
       scrollHandler
     );
-
 
 
     return ()=>{
@@ -282,20 +186,11 @@ function Home({
 
 
 
-
-
-
   if(loading){
-
 
     return (
 
-      <div className="
-        min-h-screen
-        flex
-        items-center
-        justify-center
-      ">
+      <div className="min-h-screen flex items-center justify-center">
 
         Loading...
 
@@ -303,72 +198,46 @@ function Home({
 
     );
 
-
   }
 
 
 
 
-
-
-
   const metaDescription =
-
     homeData?.seo?.metaDescription ||
-
     "Find photographers and event professionals";
 
 
-
-
-
   const faqSchema =
-
     buildFaqSchema(
       homeData?.faqs || []
     );
 
 
 
-
-
-
   const ratingSchema =
-
     buildRatingSchema({
 
       ratingSchema:
         homeData?.ratingSchema || {},
 
-
       reviews:
         homeData?.reviews || [],
 
-
       pageTitle:
-
         homeData?.basicInfo?.pageTitle ||
-
         "Phozt",
-
 
       description:
         metaDescription,
 
-
       url:
         "https://phozt.com",
-
 
       defaultType:
         "LocalBusiness"
 
     });
-
-
-
-
-
 
 
 
@@ -381,23 +250,14 @@ return (
 faqSchema &&
 
 <script
-
 type="application/ld+json"
-
 dangerouslySetInnerHTML={{
-
 __html:
-
-JSON.stringify(
-  faqSchema
-)
-
+JSON.stringify(faqSchema)
 }}
-
 />
 
 }
-
 
 
 
@@ -405,119 +265,78 @@ JSON.stringify(
 ratingSchema &&
 
 <script
-
 type="application/ld+json"
-
 dangerouslySetInnerHTML={{
-
 __html:
-
-JSON.stringify(
-  ratingSchema
-)
-
+JSON.stringify(ratingSchema)
 }}
-
 />
 
 }
 
 
 
-
-
-
-{/* HERO */}
+{/* ======================
+ HERO FROM ADMIN
+====================== */}
 
 <Hero
-
-  homeData={homeData}
-
-  city={city}
-
+homeData={homeData}
 />
 
 
 
+{/* ======================
+ SERVICE BLOCKS FROM ADMIN
 
+ blocks:[
+ {
+ serviceName,
+ imageUrl
+ }
+ ]
 
-
-
-
-{/* ADMIN SERVICE BLOCKS */}
+====================== */}
 
 {
-
 homeData?.blocks?.length > 0 &&
-
 
 <section className="py-10">
 
-
-<div className="
-grid
-grid-cols-2
-md:grid-cols-4
-gap-5
-">
-
+<div className="grid grid-cols-2 md:grid-cols-4 gap-5">
 
 {
-
 homeData.blocks.map(
-
 (block,index)=>(
 
 
 <div
-
 key={index}
-
-className="
-rounded-xl
-overflow-hidden
-"
-
-
+className="rounded-xl overflow-hidden"
 >
 
 
 <img
-
 src={block.imageUrl}
-
 alt={block.serviceName}
-
-className="
-w-full
-h-48
-object-cover
-"
-
+className="w-full h-48 object-cover"
 />
 
 
-<h3 className="
-text-center
-font-semibold
-mt-3
-">
+<h3 className="text-center font-semibold mt-3">
 
 {block.serviceName}
 
 </h3>
 
 
-
 </div>
 
 
 )
-
 )
 
 }
-
 
 
 </div>
@@ -525,45 +344,25 @@ mt-3
 
 </section>
 
-
 }
 
 
 
 
-
-
-
-{/* PLAN */}
+{/* PLAN HUB */}
 
 <PlanHub />
 
 
-
-
-
-
-{/* COURSES */}
-
-<FeaturedCoursesSection
-
-courses={courses}
-
-mentors={mentors}
-
-/>
+<FeaturedCoursesSection courses={courses} mentors={mentors} />
 
 
 
 
 
-
-
+{/* ARTICLES */}
 
 <TopArticles />
-
-
-
 
 
 
@@ -578,62 +377,26 @@ homeData?.reviews || []
 
 />
 
-
-
-
-
-
-{/* CITY */}
-
 <FindUsInCity />
 
-
-
-
-
-
-
-
 {/* FAQ */}
-
 <FaqSection
 
 faqs={
 homeData?.faqs || []
 }
 
-
 title={
-
-`${
-
-homeData?.basicInfo?.pageTitle ||
-
-"Phozt"
-
-} FAQs`
-
+`${homeData?.basicInfo?.pageTitle || "Phozt"} FAQs`
 }
 
 />
-
-
-
-
-
 
 
 
 <AboutUs
-
-content={
-homeData?.content
-}
-
+  content={homeData?.content}
 />
-
-
-
 
 
 
@@ -652,28 +415,17 @@ homeData?.topSearches || []
 
 
 
-
-
 {
-
 showScrollButton &&
-
 
 <button
 
-
 onClick={()=>
-
 window.scrollTo({
-
 top:0,
-
 behavior:"smooth"
-
 })
-
 }
-
 
 className="
 fixed
@@ -692,9 +444,7 @@ z-50
 
 >
 
-
 <ChevronUp />
-
 
 </button>
 
@@ -710,7 +460,6 @@ z-50
 
 
 }
-
 
 
 export default Home;
