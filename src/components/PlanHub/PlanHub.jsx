@@ -35,8 +35,8 @@ return (
 Plan-Hub — Your Event, Completely Managed
 </h1>
 
-<p className="mt-8 text-xl leading-6 text-gray-600"> 
-  Planning An event Event Doesn't Have To Be Stressful. Share Your Requirement With Us, And Our Dedicated Team Will Connect With Trusted Professionals For Photography, Videography, Decors, Catering, Entertainment and More - All Through One Seamless Platform
+<p className="mt-8 text-xl leading-8 text-gray-600"> 
+  Planning An Event  Doesn't Have To Be Stressful. Share Your Requirement With Us, And Our Dedicated Team Will Connect With Trusted Professionals For Photography, Videography, Decors, Catering, Entertainment and More - All Through One Seamless Platform
 </p>
 
 
