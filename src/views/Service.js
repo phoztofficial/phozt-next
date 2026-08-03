@@ -341,7 +341,7 @@ function ServiceDynamic({
       )}
 
     </div>
-  );
+  ); 
 }
 
 export default ServiceDynamic;
