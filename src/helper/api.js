@@ -528,6 +528,10 @@ export const apiDetectCity = (cityName) =>
     cityName,
   });
   
+export const apiGetPublicArticles = (params = {}) =>
+  UserAPI.get("/articles/public", {
+    params,
+  });
 
 // Check verification status
 export const apiCheckVerificationStatus = (phoneNumber) =>

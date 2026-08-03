@@ -1,8 +1,9 @@
-// [CLIENT] src/components/Hero.jsx
+// [CLIENT] /Users/personal/Desktop/phozt-next/phozt-next/src/components/Hero.jsx
 
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import LeadFormModal from "./LeadFormModal";
 import {
   Search,
@@ -19,7 +20,7 @@ import { RiVerifiedBadgeLine } from "react-icons/ri";
 
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-
+import { apiSearchServicePages } from "@/helper/api";
 import { useCity } from "../context/CityContext";
 
 // =====================================================
@@ -67,6 +68,7 @@ const TRUST_STATS = [
 // =====================================================
 
 const Hero = ({ homeData }) => {
+  const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [mounted, setMounted] = useState(false);
@@ -95,7 +97,7 @@ const Hero = ({ homeData }) => {
     "Your Perfect Event with Trusted Event Professionals";
 
   const description =
-    homeData?.basicInfo?.description ||
+    homeData?.basicInfo?.h1Description ||   // ✅ correct field name (was: basicInfo?.description)
     homeData?.content?.mainDescription ||
     "Create memories that last a lifetime with Phozt.";
 
@@ -108,6 +110,34 @@ const Hero = ({ homeData }) => {
     homeData?.stats?.length
       ? homeData.stats
       : TRUST_STATS;
+
+  // ================================
+  // SEARCH HANDLER
+  // ================================
+const handleSearch = async () => {
+  if (!searchQuery.trim()) {
+    toast.error("Please enter the service you are looking for.");
+    return;
+  }
+
+  try {
+    const res = await apiSearchServicePages(searchQuery.trim());
+
+    const pages = res.data?.data || [];
+
+    if (!pages.length) {
+      toast.error("No matching service found.");
+      return;
+    }
+
+    const service = pages[0];
+
+    router.push(`/${service.basicInfo.slugUrl}`);
+  } catch (err) {
+    console.error(err);
+    toast.error("Something went wrong.");
+  }
+};
 
   return (
     <>
@@ -138,6 +168,9 @@ const Hero = ({ homeData }) => {
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleSearch();
+                }}
                 placeholder="What service do you need?"
                 className="w-full bg-transparent outline-none text-sm text-black placeholder:text-gray-500 leading-none"
               />
@@ -153,13 +186,7 @@ const Hero = ({ homeData }) => {
 
             {/* BUTTON */}
             <button
-              onClick={() => {
-                if (!searchQuery.trim()) {
-                  toast.error("Please enter the service you are looking for.");
-                  return;
-                }
-                setIsModalOpen(true);
-              }}
+              onClick={handleSearch}
               className="flex items-center justify-center px-8 py-4 min-w-[150px] bg-blue-500 hover:bg-blue-600 text-white font-semibold transition-colors text-sm"
             >
               Search

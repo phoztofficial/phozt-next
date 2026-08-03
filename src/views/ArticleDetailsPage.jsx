@@ -2,17 +2,38 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { apiGetSingleArticle, apiAddArticleView } from '../helper/api';
-import { ArrowLeft, Calendar, Eye, Tag } from 'lucide-react';
+import {
+  ArrowLeft,
+  Calendar,
+  Eye,
+  Tag,
+  MapPin,
+} from 'lucide-react';
 
+import {
+  apiGetSingleArticle,
+  apiAddArticleView,
+} from '../helper/api';
 
-export default function ArticleDetailPage() {
+const formatDate = (dateString) => {
+  if (!dateString) return '';
+
+  return new Date(dateString).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+};
+
+export default function ArticleDetailsPage() {
   const params = useParams();
-  const articleId = params?.articleId;
   const router = useRouter();
+
+  const articleId = params?.articleId;
+
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (articleId) {
@@ -23,156 +44,169 @@ export default function ArticleDetailPage() {
   const fetchArticle = async () => {
     try {
       setLoading(true);
-      const response = await apiGetSingleArticle(articleId);
-      
-      if (response.data.success) {
-        setArticle(response.data.article);
-        
-        // Track view
+
+      const res = await apiGetSingleArticle(articleId);
+
+      if (res.data.success) {
+        setArticle(res.data.article);
+
         try {
           await apiAddArticleView(articleId);
-        } catch (viewError) {
-          console.error('Error tracking view:', viewError);
+        } catch (err) {
+          console.error(err);
         }
       } else {
         setError('Article not found');
       }
-    } catch (error) {
-      console.error('Error fetching article:', error);
+    } catch (err) {
+      console.error(err);
       setError('Failed to load article');
     } finally {
       setLoading(false);
     }
   };
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
-
-  // if (loading) {
-  //   return (
-  //     <div className="max-w-4xl mx-auto px-4 py-8">
-  //       <div className="animate-pulse">
-  //         <div className="h-8 bg-gray-200 rounded w-3/4 mb-4"></div>
-  //         <div className="h-64 bg-gray-200 rounded mb-6"></div>
-  //         <div className="space-y-3">
-  //           <div className="h-4 bg-gray-200 rounded"></div>
-  //           <div className="h-4 bg-gray-200 rounded"></div>
-  //           <div className="h-4 bg-gray-200 rounded w-5/6"></div>
-  //         </div>
-  //       </div>
-  //     </div>
-  //   );
-  // }
-
-  if (error || !article) {
+  if (loading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-8 text-center">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">Error</h2>
-        <p className="text-gray-600 mb-4">{error || 'Article not found'}</p>
-        <button
-          onClick={() => router.push('/')}
-          className="text-blue-600 hover:text-blue-700"
-        >
-          Go Back
-        </button>
+      <div className="min-h-screen bg-white">
+        <div className="max-w-5xl mx-auto px-6 py-16">
+          <div className="animate-pulse space-y-6">
+            <div className="h-8 w-3/4 rounded bg-gray-200"></div>
+
+            <div className="h-[420px] rounded-xl bg-gray-200"></div>
+
+            <div className="space-y-3">
+              <div className="h-4 rounded bg-gray-200"></div>
+              <div className="h-4 rounded bg-gray-200"></div>
+              <div className="h-4 w-5/6 rounded bg-gray-200"></div>
+              <div className="h-4 w-2/3 rounded bg-gray-200"></div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
 
-  return (
+  if (error || !article) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
 
-    <>
-    <div className=" mx-auto p-16">
-      {/* Back button */}
+          <h2 className="text-3xl font-bold text-gray-900 mb-4">
+            {error || 'Article not found'}
+          </h2>
+
+          <button
+            onClick={() => router.back()}
+            className="bg-white hover:bg-blue-700 text-black px-6 py-3 rounded-lg transition"
+          >
+            Go Back
+          </button>
+
+        </div>
+      </div>
+    );
+  }
+
+return (
+  <div className="min-h-screen w-full bg-white text-black">
+    <div className="max-w-5xl mx-auto px-6 lg:px-8 py-12 bg-white">
+
+      {/* Back Button */}
       <button
-        onClick={() => router.push('/')}
-        className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6"
+        onClick={() => router.back()}
+        className="flex items-center gap-2 text-black hover:text-blue-600 mb-8 transition"
       >
         <ArrowLeft size={20} />
-        <span>Back</span>
+        <span className="font-medium">Back</span>
       </button>
 
       {/* Featured Image */}
-      {article.featuredImages?.[0] && (
-        <div className="rounded-lg overflow-hidden mb-8">
+      {article.featuredImages?.length > 0 && (
+        <div className="overflow-hidden rounded-2xl shadow-lg mb-10">
           <img
             src={article.featuredImages[0]}
             alt={article.title}
-            className="w-full h-[400px] object-cover"
+            className="w-full h-[500px] object-cover"
           />
         </div>
       )}
 
+      {/* Category */}
+      <span className="inline-block bg-blue-100 text-blue-700 text-sm font-medium px-4 py-1 rounded-full mb-5">
+        {article.pageCategory}
+      </span>
+
       {/* Title */}
-      <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
+      <h1 className="text-4xl md:text-5xl font-bold text-black mb-6 leading-tight">
         {article.title}
       </h1>
 
-      {/* Meta Info */}
-      <div className="flex flex-wrap items-center gap-4 mb-6 text-sm text-gray-600">
-        <div className="flex items-center gap-1">
-          <Calendar size={16} />
-          <span>{formatDate(article.createdAt)}</span>
+      {/* Meta */}
+      <div className="flex flex-wrap gap-6 text-gray-700 text-sm border-b border-gray-200 pb-6 mb-8">
+
+        <div className="flex items-center gap-2">
+          <Calendar size={17} />
+          {formatDate(article.createdAt)}
         </div>
-        
-        <div className="flex items-center gap-1">
-          <Eye size={16} />
-          <span>{article.views || 0} views</span>
+
+        <div className="flex items-center gap-2">
+          <Eye size={17} />
+          {article.views || 0} Views
         </div>
 
         {article.city && (
-          <div className="flex items-center gap-1">
-            <span>📍</span>
-            <span>{article.city.cityName}</span>
+          <div className="flex items-center gap-2">
+            <MapPin size={17} />
+            {article.city.cityName}
           </div>
         )}
+
       </div>
 
-      {/* Category Badge */}
-      <div className="mb-6">
-        <span className="bg-blue-100 text-blue-800 text-xs font-medium px-3 py-1 rounded-full">
-          {article.pageCategory}
-        </span>
-      </div>
-
-      {/* Excerpt (if exists) */}
+      {/* Excerpt */}
       {article.excerpt && (
-        <div className="bg-gray-50 p-4 rounded-lg mb-6">
-          <p className="text-gray-700 italic">{article.excerpt}</p>
+        <div className="bg-gray-100 border-l-4 border-blue-600 rounded-lg p-6 mb-10">
+          <p className="text-lg italic text-black">
+            {article.excerpt}
+          </p>
         </div>
       )}
 
       {/* Article Content */}
-      <div 
-        className="prose prose-lg max-w-none"
-        dangerouslySetInnerHTML={{ __html: article.articleContent }}
+      <div
+        className="prose prose-lg max-w-none !text-black prose-headings:!text-black prose-p:!text-black prose-strong:!text-black prose-li:!text-black prose-a:text-blue-600"
+        dangerouslySetInnerHTML={{
+          __html: article.articleContent,
+        }}
       />
 
       {/* Tags */}
       {article.tags?.length > 0 && (
-        <div className="mt-8 pt-6 border-t">
-          <div className="flex items-center gap-2 mb-3">
-            <Tag size={18} className="text-gray-500" />
-            <h3 className="font-medium">Tags</h3>
+        <div className="border-t border-gray-200 mt-14 pt-8">
+
+          <div className="flex items-center gap-2 mb-4">
+            <Tag size={18} className="text-black" />
+            <h3 className="font-semibold text-lg text-black">
+              Tags
+            </h3>
           </div>
-          <div className="flex flex-wrap gap-2">
+
+          <div className="flex flex-wrap gap-3">
             {article.tags.map((tag, index) => (
               <span
                 key={index}
-                className="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm"
+                className="bg-gray-200 text-black px-4 py-2 rounded-full text-sm"
               >
                 #{tag}
               </span>
             ))}
           </div>
+
         </div>
       )}
+
     </div>
-    </>
-  );
+  </div>
+);
 }

@@ -1,213 +1,192 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
-import { apiGetAllArticles, apiAddArticleView } from '../helper/api';
+import { ArrowRight } from 'lucide-react';
+
+import {
+  apiGetPublicArticles,
+  apiAddArticleView,
+} from '../helper/api';
+
 import { useCity } from '../context/CityContext';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { optimizedImageUrl } from '../utils/optimizedImage';
 
-const getShortText = (text, limit = 150) => {
-  if (!text) return '';
-  const plainText = text.replace(/<[^>]*>/g, '');
-  return plainText.length > limit
-    ? plainText.substring(0, limit) + '...'
-    : plainText;
+const getShortText = (text = '', limit = 120) => {
+  const plain = text.replace(/<[^>]+>/g, '');
+
+  return plain.length > limit
+    ? plain.substring(0, limit) + '...'
+    : plain;
 };
 
-const TopArticles = ({ serviceName, topSearches }) => {
-  const { selectedCity } = useCity();
-  const pathname = usePathname();
+export default function TopArticles({ serviceName }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const { selectedCity } = useCity();
 
   const [articles, setArticles] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [itemsPerView, setItemsPerView] = useState(3);
-  const [pageType, setPageType] = useState(null);
+  const [pageType, setPageType] = useState('');
 
-  // Determine page type based on URL path
   useEffect(() => {
-    const path = pathname;
-
-    // Check if it's the home page
-    if (path === '/' || path === '/home') {
+    if (pathname === '/' || pathname === '/home') {
       setPageType('home');
-    } 
-    // Check if it's a service page (any path that's not home and has more than just '/')
-    else if (path !== '/' && path.length > 1) {
-      // This assumes any non-home page is a service page
-      // You can make this more specific if needed
-      setPageType('service');
     } else {
-      setPageType(null);
+      setPageType('service');
     }
   }, [pathname]);
 
-  // RESPONSIVE ITEMS COUNT
   useEffect(() => {
-    const updateItemsPerView = () => {
-      if (window.innerWidth < 640) setItemsPerView(1);
-      else if (window.innerWidth < 1024) setItemsPerView(2);
-      else setItemsPerView(3);
-    };
+    if (!pageType) return;
 
-    updateItemsPerView();
-    window.addEventListener('resize', updateItemsPerView);
-    return () => window.removeEventListener('resize', updateItemsPerView);
-  }, []);
+    fetchArticles();
+  }, [pageType, selectedCity]);
 
-   const fetchArticles = async () => {
+  const fetchArticles = async () => {
     try {
-      const res = await apiGetAllArticles({
-        city: selectedCity._id,
+      const params = {
         pageCategory: pageType,
         limit: 30,
-      });
+      };
 
-      const sortedArticles = [...(res.data.articles || [])].sort((a, b) => {
-        const dateDifference = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        return dateDifference || String(b._id).localeCompare(String(a._id));
-      });
+      if (selectedCity?._id) {
+        params.city = selectedCity._id;
+      }
 
-      setArticles(sortedArticles);
-    } catch (error) {
-      console.error('Fetch articles error:', error);
+      const res = await apiGetPublicArticles(params);
+
+      if (!res.data.success) {
+        setArticles([]);
+        return;
+      }
+
+      const sorted = [...(res.data.articles || [])].sort(
+        (a, b) =>
+          new Date(b.createdAt) -
+          new Date(a.createdAt)
+      );
+
+      setArticles(sorted);
+    } catch (err) {
+      console.error(err);
+      setArticles([]);
     }
   };
 
-  // FETCH ARTICLES
-  useEffect(() => {
-    if (selectedCity?._id && pageType) {
-      fetchArticles();
-      setCurrentIndex(0);
-    }
-  }, [selectedCity, pageType]);
-
- 
-
   const handleOpenArticle = (article) => {
-    apiAddArticleView(article._id).catch(err => console.error('View error:', err));
+    apiAddArticleView(article._id).catch(console.error);
     router.push(`/article/${article._id}`);
   };
 
-  const handleNext = () => {
-    if (currentIndex + itemsPerView < articles.length) {
-      setCurrentIndex((prev) => prev + itemsPerView);
-    }
-  };
-
-  const handlePrev = () => {
-    if (currentIndex - itemsPerView >= 0) {
-      setCurrentIndex((prev) => prev - itemsPerView);
-    }
-  };
-
-  const visibleArticles = articles.slice(
-    currentIndex,
-    currentIndex + itemsPerView,
-  );
-
-  // Don't render if no articles
   if (!articles.length) return null;
 
-  // Dynamic title based on page type
-  const getSectionTitle = () => {
-    if (pageType === 'home') {
-      return serviceName 
-        ? `Top ${serviceName} Articles` 
-        : 'Top Articles';
-    } else if (pageType === 'service') {
-      return serviceName 
-        ? `Articles About ${serviceName}` 
-        : 'Related Articles';
-    }
-    return serviceName ? `Articles About ${serviceName}` : 'Top Articles';
-  };
+  const title =
+    pageType === 'home'
+      ? 'Planning Tips, Inspiration & Expert Guides'
+      : `Articles About ${serviceName}`;
+
+  // Double the list to ensure a seamless infinite loop frame transition
+  const displayArticles = [...articles, ...articles];
+
+  // Dynamically scale animation duration based on item count (adjust multiplier to control speed)
+  const animationDuration = `${Math.max(articles.length * 5, 20)}s`;
 
   return (
-        <section className="w-full bg-gradient-to-b from-white to-gray-50 py-16 px-4 md:px-8 lg:px-16">
-      <div className="max-w-6xl mx-auto">
-      <div className="flex justify-between items-center mb-8">
-        <h2 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
-          {getSectionTitle()}
+    <section className="bg-white overflow-hidden py-10">
+      <style>{`
+        @keyframes marquee {
+          0% { transform: translateX(0%); }
+          100% { transform: translateX(-50%); }
+        }
+        .animate-infinite-scroll {
+          display: flex;
+          width: max-content;
+          animation: marquee ${animationDuration} linear infinite;
+        }
+      `}</style>
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-8">
+        <h2 className="text-center text-3xl font-bold text-gray-900 sm:text-left sm:text-4xl lg:text-5xl">
+          {title}
         </h2>
-
-        {articles.length > itemsPerView && (
-          <div className="flex gap-3">
-            <button
-              onClick={handlePrev}
-              disabled={currentIndex === 0}
-              className="p-2 border rounded disabled:opacity-40 hover:bg-gray-100 transition"
-              aria-label="Previous articles"
-            >
-              <ChevronLeft />
-            </button>
-
-            <button
-              onClick={handleNext}
-              disabled={currentIndex + itemsPerView >= articles.length}
-              className="p-2 border rounded disabled:opacity-40 hover:bg-gray-100 transition"
-              aria-label="Next articles"
-            >
-              <ChevronRight />
-            </button>
-          </div>
-        )}
       </div>
 
-      {/* ARTICLES GRID */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-        {visibleArticles.map((article) => (
-          <div
-            key={article._id}
-            className="border rounded-md overflow-hidden bg-white hover:shadow-xl transition-all duration-300 cursor-pointer group"
-            onClick={() => handleOpenArticle(article)}
-          >
-            {/* IMAGE */}
-            <div className="relative h-52 bg-gray-100 overflow-hidden">
-              <img
-                src={optimizedImageUrl(
-                  article.featuredImages?.[0] ||
-                  'https://via.placeholder.com/400x300?text=No+Image',
-                  560,
-                )}
-                alt={article.title}
-                loading="lazy"
-                decoding="async"
-                width="400"
-                height="300"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              
-              {/* Optional overlay on hover */}
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-all duration-300"></div>
-            </div>
+      {/* Infinite Animated Slider Container */}
+      <div className="relative w-full overflow-hidden">
+        {/* Subtle Edge Gradients for smooth fade-in/out visual */}
+        <div className="pointer-events-none absolute left-0 top-0 z-10 h-full w-12 bg-gradient-to-r from-white to-transparent" />
+        <div className="pointer-events-none absolute right-0 top-0 z-10 h-full w-12 bg-gradient-to-l from-white to-transparent" />
 
-            {/* CONTENT */}
-            <div className="p-5">
-              <h3 className="font-bold text-lg text-gray-700 mb-3 line-clamp-2 group-hover:text-blue-600 transition-colors">
-                {article.title}
-              </h3>
+        <div className="animate-infinite-scroll hover:[animation-play-state:paused]">
+          {displayArticles.map((article, index) => (
+            <div
+              key={`${article._id}-${index}`}
+              className="w-[300px] sm:w-[380px] flex-shrink-0 px-3"
+            >
+              <div
+                onClick={() => handleOpenArticle(article)}
+                className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+              >
+                <div className="aspect-[16/10] overflow-hidden bg-gray-100">
+                  <img
+                    src={optimizedImageUrl(
+                      article.featuredImages?.[0] ||
+                        'https://via.placeholder.com/800x500?text=No+Image',
+                      800
+                    )}
+                    alt={article.title}
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                </div>
 
-              <p className="text-sm text-gray-600 mb-4 line-clamp-3">
-                {getShortText(article.articleContent || article.excerpt, 150)}
-              </p>
+                <div className="flex flex-1 flex-col p-6">
+                  <span className="mb-4 inline-flex w-fit rounded-md border border-gray-300 bg-gray-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-700">
+                    {article.pageCategory || 'ARTICLE'}
+                  </span>
 
-              {/* Read More Button with Arrow */}
-              <div className="flex items-center text-blue-600 font-medium text-sm group-hover:text-blue-700 transition-colors">
-                <span>Read More</span>
-                <ArrowRight 
-                  size={16} 
-                  className="ml-1 group-hover:translate-x-1 transition-transform duration-300" 
-                />
+                  <h3 className="line-clamp-2 text-2xl font-bold text-gray-900">
+                    {article.title}
+                  </h3>
+
+                  <p className="mt-3 flex-1 line-clamp-3 text-gray-600">
+                    {getShortText(
+                      article.excerpt || article.articleContent,
+                      120
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-gray-200 px-6 py-5">
+                  <div>
+                    <p className="font-semibold text-gray-900">
+                      {article.author || 'Phozt'}
+                    </p>
+
+                    <p className="text-sm text-gray-500">
+                      {new Date(article.createdAt).toLocaleDateString(
+                        'en-US',
+                        {
+                          month: 'short',
+                          day: '2-digit',
+                          year: 'numeric',
+                        }
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 font-semibold text-gray-900 group-hover:text-blue-600">
+                    Read Article
+                    <ArrowRight
+                      size={18}
+                      className="transition-transform group-hover:translate-x-1"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
       </div>
     </section>
   );
-};
-
-export default TopArticles;
+}
