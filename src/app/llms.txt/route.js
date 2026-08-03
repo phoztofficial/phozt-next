@@ -7,17 +7,18 @@ export function GET() {
 
 Phozt is a marketplace and planning platform for hiring photographers, videographers and creative professionals.
 
-Important pages:
-- ${SITE_URL}/
-- ${SITE_URL}/about-us
-- ${SITE_URL}/sitemap.xml
+## Pages
+
+- [Home](${SITE_URL}/)
+- [About Us](${SITE_URL}/about-us)
+- [Sitemap](${SITE_URL}/sitemap.xml)
 
 Use the sitemap for the current public URL list. Respect robots.txt crawling rules.
 `;
 
   return new Response(body, {
     headers: {
-      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Type": "text/markdown; charset=utf-8", // Changed to text/markdown
       "Cache-Control": "public, max-age=3600",
     },
   });
