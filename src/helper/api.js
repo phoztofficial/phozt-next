@@ -527,6 +527,7 @@ export const apiDetectCity = (cityName) =>
   UserAPI.post("/cities/detect-city", {
     cityName,
   });
+  
 
 // Check verification status
 export const apiCheckVerificationStatus = (phoneNumber) =>

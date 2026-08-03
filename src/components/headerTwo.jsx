@@ -6,11 +6,12 @@ import React, { useState, useEffect, useRef } from "react";
 import { apiGetPublicHeader } from "../helper/api";
 import LeadFormModal from "./LeadFormModal";
 
-const NAV_LINKS = [
-  { label: "Event Management", href: "/premium-wedding" },
-  { label: "Photography", href: "/service/photography" },
-  { label: "Makeup Artist", href: "/service/makeup-artist" },
-  { label: "Decoration", href: "/service/decoration" },
+// Corrected navigation routes pointing to /service/[slug]
+const DEFAULT_NAV_LINKS = [
+  { label: "Event Management", href: "/event-management" },
+  { label: "Photography", href: "/photography" },
+  { label: "Makeup Artist", href: "/makeup-artist" },
+  { label: "Decoration", href: "/decoration" },
   { label: "Plan Hub", href: "/plan-hub" },
   { label: "Learn", href: "/learn" },
 ];
@@ -54,9 +55,7 @@ const HeaderTwo = () => {
   const fetchHeader = async () => {
     try {
       setLoading(true);
-
       const res = await apiGetPublicHeader();
-
       setHeaderData(res.data?.data || res.data || null);
     } catch (err) {
       console.error("Header fetch error:", err);
@@ -77,6 +76,12 @@ const HeaderTwo = () => {
 
   const logoAlt =
     headerData?.logoSettings?.siteTitle || "Phozt";
+
+  // Dynamically use nav links from admin if provided, otherwise fallback to defaults
+  const navLinks =
+    headerData?.navLinks && headerData.navLinks.length > 0
+      ? headerData.navLinks
+      : DEFAULT_NAV_LINKS;
 
   return (
     <>
@@ -100,10 +105,9 @@ const HeaderTwo = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-1 bg-white/5 border border-white/15 rounded-full px-2 py-[6px]">
-
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link, idx) => (
               <Link
-                key={link.href}
+                key={link.href || idx}
                 href={link.href}
                 className="
                   text-white/80
@@ -122,12 +126,10 @@ const HeaderTwo = () => {
                 {link.label}
               </Link>
             ))}
-
           </nav>
 
           {/* Right Side */}
           <div className="flex items-center gap-3">
-
             <button
               onClick={openLeadModal}
               className="
@@ -150,6 +152,7 @@ const HeaderTwo = () => {
 
             {/* Mobile Menu Button */}
             <button
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
               className="
                 lg:hidden
                 p-[7px]
@@ -192,7 +195,6 @@ const HeaderTwo = () => {
                 </svg>
               )}
             </button>
-
           </div>
 
         </div>
@@ -210,9 +212,9 @@ const HeaderTwo = () => {
               pt-3
             "
           >
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link, idx) => (
               <Link
-                key={link.href}
+                key={link.href || idx}
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
                 className="

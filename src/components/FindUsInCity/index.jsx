@@ -28,9 +28,22 @@ const FindUsInCity = () => {
   }, []);
 
 
-  if (loading || !cities.length) {
-    return null;
-  }
+ if (loading) {
+  return (
+    <section className="find-us-section">
+      <p className="text-center">Loading cities...</p>
+    </section>
+  );
+}
+
+if (!cities.length) {
+  return (
+    <section className="find-us-section">
+      <h2 className="find-us-heading">Find Us In Your City</h2>
+      <p className="text-center">No cities available.</p>
+    </section>
+  );
+}
 
 
   return (

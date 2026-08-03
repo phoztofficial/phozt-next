@@ -665,8 +665,8 @@ return (
       <div
         className="
           bg-gradient-to-r
-          from-[#DF0E77]
-          to-[#ff4da6]
+          from-[#0b0609]
+          to-[#070707]
           px-6
           py-6
           text-white
@@ -744,7 +744,7 @@ return (
           px-4
           text-black
           outline-none
-          focus:border-[#DF0E77]
+          focus:border-[#060305]
           "
         />
 
@@ -771,7 +771,7 @@ return (
           px-4
           text-black
           outline-none
-          focus:border-[#DF0E77]
+          focus:border-[#180d12]
           "
         />
 
@@ -791,7 +791,7 @@ return (
           px-4
           text-black
           outline-none
-          focus:border-[#DF0E77]
+          focus:border-[#170f13]
           "
         />
 
@@ -813,7 +813,7 @@ return (
           text-black
           resize-none
           outline-none
-          focus:border-[#DF0E77]
+          focus:border-[#140e11]
           "
         />
 
@@ -833,7 +833,7 @@ return (
           px-4
           text-black
           outline-none
-          focus:border-[#DF0E77]
+          focus:border-[#100c0e]
           "
         />
 
@@ -852,7 +852,7 @@ return (
           px-4
           text-black
           outline-none
-          focus:border-[#DF0E77]
+          focus:border-[#0e0a0c]
           "
         >
 
@@ -886,8 +886,8 @@ return (
           w-full
           h-12
           rounded-xl
-          bg-[#DF0E77]
-          hover:bg-[#c90c69]
+          bg-[#1e1519]
+          hover:bg-[#0e0a0c]
           text-white
           font-semibold
           flex

@@ -1,3 +1,5 @@
+// [CLIENT] src/components/Hero.jsx
+
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -121,9 +123,12 @@ const Hero = ({ homeData }) => {
             {title}
           </h1>
 
-          <p className="mt-5 max-w-3xl mx-auto text-gray-800 text-sm sm:text-base lg:text-lg leading-relaxed">
-            {description}
-          </p>
+          {/* description is HTML from the admin's RichTextEditor — must be
+              rendered via dangerouslySetInnerHTML, not as plain text */}
+          <div
+            className="prose max-w-3xl mx-auto mt-5 text-gray-800 text-sm sm:text-base lg:text-lg leading-relaxed"
+            dangerouslySetInnerHTML={{ __html: description }}
+          />
 
           {/* SEARCH BAR */}
           <div className="mt-10 mx-auto max-w-4xl flex flex-col md:flex-row bg-white border border-gray-300 rounded-2xl md:rounded-full overflow-hidden shadow-lg">

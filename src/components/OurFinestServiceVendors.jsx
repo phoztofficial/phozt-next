@@ -67,13 +67,23 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
   const imageTouchStarts = useRef({});
   const swipedImageVendors = useRef({});
  
-  useEffect(() => {
-    if (!Array.isArray(vendorsData)) return;
-    setVendorSections(
-      vendorsData.map((g, gi) => ({
+useEffect(() => {
+  if (!Array.isArray(vendorsData)) {
+    setVendorSections([]);
+    return;
+  }
+
+  setVendorSections(
+    vendorsData
+      .map((g, gi) => ({
         id: g._id || `g${gi}`,
-        title: g.title || `Our Finest ${g.selectedService || serviceTitle?.split(" ")[0] || "Vendors"}`,
-        selectedService: g.selectedService || serviceTitle?.split(" ")[0] || "General",
+        title:
+          g.title ||
+          `Our Finest ${
+            g.selectedService || serviceTitle?.split(" ")[0] || "Vendors"
+          }`,
+        selectedService:
+          g.selectedService || serviceTitle?.split(" ")[0] || "General",
         vendors: (g.vendors || []).map((v) => ({
           id: v._id,
           name: v.studioName || "Studio",
@@ -81,15 +91,21 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
           eventLocation: v.eventLocation || "",
           pricing: v.pricing || "Contact for pricing",
           rating: v.rating || "0(0)",
-          services: (v.services || []).slice(0, 3).map((s) => ({ icon: serviceListIcons[s] || Users, text: s })),
+          services: (v.services || [])
+            .slice(0, 3)
+            .map((s) => ({
+              icon: serviceListIcons[s] || Users,
+              text: s,
+            })),
           portfolioImages: v.portfolioImages || [],
           vendorSlug: v.vendorSlug || v._id,
           isPremium: v.isPremium || false,
           phone: v.phone || "918088790096",
         })),
       }))
-    );
-  }, [vendorsData, serviceTitle]);
+      .filter((section) => section.vendors.length > 0)
+  );
+}, [vendorsData, serviceTitle]);
  
   const goVendor = (v) => {
     if (swipedImageVendors.current[v.id]) {
@@ -166,8 +182,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
   return (
     <div className="min-h-screen bg-[#f8f8f8]">
       <div className="mx-auto w-full px-4 pt-0 lg:pt-6 pb-14 sm:px-5">
- 
-        {vendorSections.map((section, sectionIndex) => (
+{vendorSections.map((section, sectionIndex) => (
           <div
             key={section.id}
             className="mb-12"
@@ -176,25 +191,22 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
  
             {/* ── Section Header ── */}
             <div className="mb-6">
-              <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-3 py-1.5 text-[12px] font-bold uppercase tracking-widest text-[#F83482]">
-                <Sparkles size={10} /> {section.selectedService}
+<span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-3 py-1.5 text-[12px] font-bold uppercase tracking-widest text-[#F83482]">                <Sparkles size={10} /> {section.selectedService}
               </span>
-              <div className="lg:hidden px-4 pt-3 pb-2">
-  <h1 className="text-2xl font-bold leading-tight text-gray-900">
+<div className="lg:hidden px-4 pt-3 pb-2">
+    <h1 className="text-2xl font-bold leading-tight text-gray-900">
     {basicInfo?.pageTitle}
   </h1>
 </div>
-              <h2 className="text-[28px] font-bold leading-snug hidden lg:block text-gray-900 sm:text-[32px]">
-                {section.title.split(" ").map((w, i, arr) =>
+<h2 className="hidden lg:block text-[28px] font-bold leading-snug text-gray-900 sm:text-[32px]">                {section.title.split(" ").map((w, i, arr) =>
                   i === arr.length - 1
                     ? <span key={i} className="text-[#F83482]"> {w}</span>
                     : `${w} `
                 )}
               </h2>
-              <div className="mt-3 flex items-center gap-2">
-                <div className="h-[3px] w-9 rounded-full bg-[#F83482]" />
-                <div className="h-[3px] w-4 rounded-full bg-pink-200" />
-              </div>
+<div className="mt-3 flex items-center gap-2">
+<div className="h-[3px] w-9 rounded-full bg-[#F83482]" />              
+<div className="h-[3px] w-4 rounded-full bg-pink-200" />              </div>
             </div>
  
             {/* ── Cards: 1 col mobile, 2 col sm, 3 col lg ── */}
@@ -383,141 +395,7 @@ const OurFinestServiceVendors = ({ vendorsData, serviceTitle, basicInfo }) => {
           </div>
         ))}
       </div>
- 
-      {/* ══════════════════════ PRICING MODAL ══════════════════════ */}
-      {false && showPricing && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={closePricing}>
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] w-full max-w-[460px] overflow-y-auto bg-white px-5 pb-8 pt-4 md:rounded-3xl"
-            style={{ borderRadius: "24px 24px 0 0" }}
-          >
-            <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-gray-200" />
- 
-            {/* Modal header */}
-            <div className="mb-5 flex items-start justify-between">
-              <div>
-                <p className="mb-1 text-[12px] font-bold uppercase tracking-widest text-[#F83482]">Get a Quote</p>
-                <h3 className="text-[24px] font-bold text-gray-900">Request Pricing</h3>
-              </div>
-              <button onClick={closePricing} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 transition hover:bg-gray-200">
-                <X size={16} className="text-gray-600" />
-              </button>
-            </div>
- 
-            {/* Vendor info inside modal — fully dynamic */}
-            {selectedVendor && (
-              <div className="mb-5 flex items-center gap-3 rounded-2xl p-4" style={{ background: "#fff5f8", border: "1px solid #fce" }}>
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-2xl font-bold text-gray-500" style={{ background: placeholderGradient(selectedVendor.name) }}>
-                  {selectedVendor.name?.charAt(0)}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[16px] font-semibold text-gray-900">{selectedVendor.name}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-2">
-                    {selectedVendor.eventLocation && (
-                      <span className="flex items-center gap-1 text-[13px] text-gray-500">
-                        <MapPin size={11} className="text-[#F83482]" /> {selectedVendor.eventLocation}
-                      </span>
-                    )}
-                    {selectedVendor.serviceName && (
-                      <span className="rounded-full bg-pink-100 px-2.5 py-0.5 text-[12px] font-semibold text-[#F83482]">
-                        {selectedVendor.serviceName}
-                      </span>
-                    )}
-                  </div>
-                  {selectedVendor.pricing && (
-                    <p className="mt-1 text-[13px] text-gray-400">
-                      Starting at <span className="text-[16px] font-bold text-gray-900">{selectedVendor.pricing}</span>
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
- 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-              <input type="text" placeholder="Full Name" value={form.name}
-                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                className={fieldClass} />
-              <input type="tel" placeholder="WhatsApp Number" value={form.contact}
-                onChange={(e) => { const v = e.target.value.replace(/\D/g, ""); if (v.length <= 10) setForm((p) => ({ ...p, contact: v })); }}
-                className={fieldClass} />
-              <input type="email" placeholder="Email Address" value={form.email}
-                onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                className={fieldClass} />
-              <input type="text" placeholder="Address" value={form.address}
-                onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
-                className={fieldClass} />
-              <textarea rows={3} placeholder="Describe your requirements..." value={form.requirementDetails}
-                onChange={(e) => setForm((p) => ({ ...p, requirementDetails: e.target.value }))}
-                className={fieldClass + " resize-none"} />
-              <select value={form.eventBudget}
-                onChange={(e) => setForm((p) => ({ ...p, eventBudget: e.target.value }))}
-                className={fieldClass + " appearance-none cursor-pointer"}>
-                <option value="" disabled>Select Event Budget</option>
-                <option value="below_5k">Below ₹5,000</option>
-                <option value="5k_10k">₹5,000 – ₹10,000</option>
-                <option value="10k_300k">₹10,000 – ₹25,000</option>
-                <option value="25k_50k">₹25,000 – ₹50,000</option>
-                <option value="50k_100k">₹50,000 – ₹1,00,000</option>
-                <option value="above_100k">Above ₹1,00,000</option>
-              </select>
-              <button type="submit" disabled={loading}
-                className="mt-1 rounded-2xl bg-[#F83482] py-4 text-[16px] font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60">
-                {loading ? "Submitting..." : "Send Request →"}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
- 
-      {/* ══════════════════════ OTP MODAL ══════════════════════ */}
-      {false && showOtp && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center"
-          onClick={() => { setShowOtp(false); resetOtp(); }}>
-          <div onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[460px] bg-white px-5 pb-8 pt-4 md:rounded-3xl"
-            style={{ borderRadius: "24px 24px 0 0" }}>
-            <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-gray-200" />
- 
-            <div className="mb-6 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-pink-50">
-                <Phone size={26} className="text-[#F83482]" />
-              </div>
-              <h3 className="text-[24px] font-bold text-gray-900">Verify OTP</h3>
-              <p className="mt-1.5 text-[15px] text-gray-500">
-                Code sent to <strong className="text-gray-900">+91 {otpPhone}</strong>
-              </p>
-            </div>
- 
-            <div onPaste={handleOtpPaste} className="mb-6 flex justify-center gap-2">
-              {otpVals.map((v, i) => (
-                <input key={i} ref={(el) => (otpRefs.current[i] = el)}
-                  type="text" maxLength={1} value={v} disabled={otpLoading}
-                  onChange={(e) => handleOtpChange(i, e.target.value)}
-                  onKeyDown={(e) => handleOtpKey(i, e)}
-                  className="h-[54px] w-[46px] rounded-2xl border-2 border-gray-200 bg-gray-50 text-center text-[20px] font-bold text-gray-900 outline-none transition focus:border-[#F83482] focus:bg-white focus:ring-4 focus:ring-pink-100 disabled:opacity-50" />
-              ))}
-            </div>
- 
-            <button onClick={verifyOtp} disabled={otpLoading || otpVals.join("").length !== 6}
-              className="mb-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#F83482] py-4 text-[16px] font-bold text-white transition hover:opacity-90 disabled:opacity-50">
-              {otpLoading ? "Verifying..." : <><Check size={16} /> Verify & Continue</>}
-            </button>
- 
-            <div className="text-center">
-              {otpTimer > 0 ? (
-                <p className="text-[14px] text-gray-400">Resend in <span className="font-bold text-[#F83482]">{otpTimer}s</span></p>
-              ) : (
-                <button onClick={resendOtp} disabled={!canResend || otpLoading}
-                  className="text-[14px] font-bold text-[#F83482] disabled:opacity-40 hover:underline">
-                  Resend OTP
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+
       <ServiceVendorPricingModal
         show={showPricing}
         vendor={selectedVendor}

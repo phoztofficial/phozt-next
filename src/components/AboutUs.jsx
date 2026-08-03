@@ -1,3 +1,5 @@
+// [CLIENT] src/components/AboutUs.jsx
+
 import React from "react";
 
 const AboutUs = ({ content }) => {
@@ -32,14 +34,12 @@ const AboutUs = ({ content }) => {
 
         {/* Main Description */}
         {mainDescription && (
-          <div className="space-y-4 text-gray-700 leading-8 text-justify">
-            {mainDescription
-              .split("\n")
-              .filter(Boolean)
-              .map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))}
-          </div>
+          <div
+            className="prose max-w-none text-gray-700 leading-8"
+            dangerouslySetInnerHTML={{
+              __html: mainDescription,
+            }}
+          />
         )}
 
         {/* Dynamic Sections */}
@@ -53,14 +53,12 @@ const AboutUs = ({ content }) => {
             )}
 
             {section.paragraph && (
-              <div className="space-y-4 text-gray-700 leading-8 text-justify">
-                {section.paragraph
-                  .split("\n")
-                  .filter(Boolean)
-                  .map((paragraph, i) => (
-                    <p key={i}>{paragraph}</p>
-                  ))}
-              </div>
+              <div
+                className="prose max-w-none text-gray-700 leading-8 text-justify"
+                dangerouslySetInnerHTML={{
+                  __html: section.paragraph,
+                }}
+              />
             )}
 
             {section.points?.length > 0 && (
