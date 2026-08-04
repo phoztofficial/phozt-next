@@ -925,6 +925,9 @@ UserAPI.get(
 
 
 
+
+export const apiGetVendorDetails = (vendorSlug) =>
+  UserAPI.get(`/vendor/details/${vendorSlug}`);
 // =====================================================
 // CITY DETECTION
 // =====================================================

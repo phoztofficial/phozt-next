@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useRouter } from 'next/navigation';
-import { apiGetVendorBySlug, apiTrackVendorView } from '../helper/api'; // Add apiTrackVendorView
+import { apiGetVendorDetails } from "../helper/api";
 import {
   ChevronLeft,
   ChevronRight,
@@ -70,8 +70,7 @@ export default function VendorDetailPage({ vendorSlug: propVendorSlug, initialDa
       setLoading(true);
       setError(null);
 
-      const response = await apiGetVendorBySlug(slug);
-
+const response = await apiGetVendorDetails(slug);
       if (response.data.success) {
         setVendorData(response.data.data);
       } else {
