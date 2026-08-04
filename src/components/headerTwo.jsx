@@ -6,14 +6,13 @@ import React, { useState, useEffect, useRef } from "react";
 import { apiGetPublicHeader } from "../helper/api";
 import LeadFormModal from "./LeadFormModal";
 
-// Corrected navigation routes pointing to /service/[slug]
 const DEFAULT_NAV_LINKS = [
-  { label: "Event Management", href: "/event-management" },
-  { label: "Photography", href: "/photography" },
-  { label: "Makeup Artist", href: "/makeup-artist" },
-  { label: "Decoration", href: "/decoration" },
-  { label: "Plan Hub", href: "/plan-hub" },
-  { label: "Learn", href: "/learn" },
+  { label: "Event Management", href: "/event-management", active: true },
+  { label: "Photography", href: "", active: false },
+  { label: "Makeup Artist", href: "", active: false },
+  { label: "Decoration", href: "", active: false },
+  { label: "Plan Hub", href: "/plan-hub", active: true },
+  { label: "Learn", href: "", active: false },
 ];
 
 const HeaderTwo = () => {
@@ -77,11 +76,8 @@ const HeaderTwo = () => {
   const logoAlt =
     headerData?.logoSettings?.siteTitle || "Phozt";
 
-  // Dynamically use nav links from admin if provided, otherwise fallback to defaults
-  const navLinks =
-    headerData?.navLinks && headerData.navLinks.length > 0
-      ? headerData.navLinks
-      : DEFAULT_NAV_LINKS;
+  // Use only required navigation items
+  const navLinks = DEFAULT_NAV_LINKS;
 
   return (
     <>
@@ -96,7 +92,7 @@ const HeaderTwo = () => {
             <Image
               src={logoSrc}
               alt={logoAlt}
-              width={150} 
+              width={150}
               height={40}
               priority
               className="h-10 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90 bg-black rounded-xl"
@@ -105,31 +101,51 @@ const HeaderTwo = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-1 bg-white/5 border border-white/15 rounded-full px-2 py-[6px]">
-            {navLinks.map((link, idx) => (
-              <Link
-                key={link.href || idx}
-                href={link.href}
-                className="
-                  text-white/80
-                  hover:text-white
-                  hover:bg-white/10
-                  text-sm
-                  font-normal
-                  px-4
-                  py-2
-                  rounded-full
-                  transition-all
-                  duration-200
-                  whitespace-nowrap
-                "
-              >
-                {link.label}
-              </Link>
-            ))}
+            {navLinks.map((link, idx) =>
+              link.active ? (
+                <Link
+                  key={idx}
+                  href={link.href}
+                  className="
+                    text-white/80
+                    hover:text-white
+                    hover:bg-white/10
+                    text-sm
+                    font-normal
+                    px-4
+                    py-2
+                    rounded-full
+                    transition-all
+                    duration-200
+                    whitespace-nowrap
+                  "
+                >
+                  {link.label}
+                </Link>
+              ) : (
+             <span
+  key={idx}
+  className="
+    text-white/80
+    cursor-default
+    text-sm
+    font-normal
+    px-4
+    py-2
+    rounded-full
+    whitespace-nowrap
+    opacity-100
+  "
+>
+  {link.label}
+</span>
+              )
+            )}
           </nav>
 
           {/* Right Side */}
           <div className="flex items-center gap-3">
+
             <button
               onClick={openLeadModal}
               className="
@@ -150,7 +166,7 @@ const HeaderTwo = () => {
               Contact Us
             </button>
 
-            {/* Mobile Menu Button */}
+            {/* Mobile Button */}
             <button
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               className="
@@ -159,7 +175,7 @@ const HeaderTwo = () => {
                 border
                 border-white/20
                 rounded-lg
-                text-white
+                text-white/70
                 hover:bg-white/10
                 transition
               "
@@ -195,6 +211,7 @@ const HeaderTwo = () => {
                 </svg>
               )}
             </button>
+
           </div>
 
         </div>
@@ -212,26 +229,45 @@ const HeaderTwo = () => {
               pt-3
             "
           >
-            {navLinks.map((link, idx) => (
-              <Link
-                key={link.href || idx}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className="
-                  flex
-                  items-center
-                  justify-between
-                  py-3
-                  text-white/85
-                  text-[15px]
-                  border-b
-                  border-white/10
-                  hover:text-white
-                "
-              >
-                {link.label}
-              </Link>
-            ))}
+            {navLinks.map((link, idx) =>
+              link.active ? (
+                <Link
+                  key={idx}
+                  href={link.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="
+                    flex
+                    items-center
+                    justify-between
+                    py-3
+                    text-white/80
+                    text-[15px]
+                    border-b
+                    border-white/10
+                    hover:text-white
+                  "
+                >
+                  {link.label}
+                </Link>
+              ) : (
+           <div
+  key={idx}
+  className="
+    flex
+    items-center
+    justify-between
+    py-3
+    text-white/80
+    text-[15px]
+    border-b
+    border-white/10
+    cursor-default
+  "
+>
+  {link.label}
+</div>
+              )
+            )}
 
             <button
               onClick={openLeadModal}

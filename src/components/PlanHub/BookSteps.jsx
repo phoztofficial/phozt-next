@@ -35,14 +35,14 @@ const BookSteps = () => {
               )}
 
               {/* Card */}
-              <div className="bg-white border border-gray-200 rounded-2xl p-6 sm:p-7 flex flex-col items-center text-center min-h-[220px] sm:min-h-[240px] transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+              <div className="bg-white border border-gray-200 rounded-2xl p-6 sm:p-7 flex flex-col items-center text-center min-h-[220px] sm:min-h-[240px] transition-all duration-300 hover:shadow-xl hover:shadow-blue-200 hover:-translate-y-1">
                 {/* Icon */}
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-gray-200 flex items-center justify-center">
-                  <Icon
-                    className="w-7 h-7 sm:w-8 sm:h-8 text-black"
-                    strokeWidth={1.8}
-                  />
-                </div>
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-black flex  items-center justify-center">
+  <Icon
+    className="w-7 h-7 sm:w-8 sm:h-8 text-white"
+    strokeWidth={2.5}
+  />
+  </div>
 
                 {/* Title */}
                 <h3 className="mt-5 text-lg sm:text-xl font-bold text-gray-900">

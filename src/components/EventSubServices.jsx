@@ -1,121 +1,182 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import Image from 'next/image';
 import { Star, MessageSquare } from 'lucide-react';
-import { apiGetPublicSubServices } from '../helper/api';
 
-export default function EventSubServices({ serviceId }) {
-  const [subServices, setSubServices] = useState([]);
-  const [loading, setLoading] = useState(true);
+const DEFAULT_ICON = '/images/default-service-icon.svg';
 
-  useEffect(() => {
-    const fetchSubServices = async () => {
-      try {
-        const res = await apiGetPublicSubServices(serviceId);
-        if (res.data?.success) {
-          setSubServices(res.data.subServices || []);
-        }
-      } catch (err) {
-        console.error('Failed to load sub services:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
+export default function EventSubServices({
+  title = 'Find the Perfect Event Planning Solution',
+  description = '',
+  services = [],
+  packages = [],
+}) {
+  const cards = Array.isArray(services) && services.length > 0
+    ? services
+    : Array.isArray(packages)
+    ? packages
+    : [];
 
-    if (serviceId) fetchSubServices();
-  }, [serviceId]);
-
-  if (loading) return <div className="py-12 text-center text-gray-500">Loading services...</div>;
-  if (!subServices.length) return null;
+  if (cards.length === 0) return null;
 
   return (
-    <section className="py-12 bg-white w-full overflow-hidden">
+    <section className="w-full bg-white py-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-          {subServices.map((card) => (
+
+        {/* Heading */}
+        <div className="max-w-3xl mx-auto text-center mb-14">
+          <h2 className="text-3xl md:text-4xl font-bold text-gray-900">
+            {title}
+          </h2>
+
+          {description && (
+            <p className="mt-4 text-base leading-7 text-gray-500">
+              {description}
+            </p>
+          )}
+        </div>
+
+        {/* Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {cards.map((card, index) => (
             <div
-              key={card._id}
-              className="border border-gray-200 rounded-2xl p-5 sm:p-7 bg-white shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
+              key={card._id || `${card.title}-${index}`}
+              className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:shadow-md"
             >
               <div>
-                {/* Header Badge & Icon */}
-                <div className="flex justify-between items-start gap-2">
-                  <span className="inline-block px-3 py-1 bg-gray-100 text-[10px] sm:text-[11px] font-bold text-gray-700 tracking-wider uppercase rounded-md">
-                    {card.category || 'CORPORATE'}
+
+                {/* Top */}
+                <div className="flex items-start justify-between">
+
+                  <span className="inline-flex rounded-full bg-gray-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-gray-700">
+                    {card.category || 'Corporate'}
                   </span>
-                  
-                  <div className="w-8 h-8 text-gray-700 flex-shrink-0">
-                    {card.iconUrl ? (
-                      <img src={card.iconUrl} alt={card.title} className="w-full h-full object-contain" />
+
+                  <div className="flex h-12 w-12 items-center justify-center">
+
+                    {card.icon ? (
+                      <Image
+                        src={card.icon}
+                        alt={card.title || 'Service'}
+                        width={48}
+                        height={48}
+                        className="object-contain"
+                        unoptimized
+                      />
                     ) : (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-full h-full">
-                        <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.71 1.26-1.5 1.5-2.5" />
-                        <path d="M12 12l9-9" />
-                        <path d="M15 3h6v6" />
-                      </svg>
+                      <Image
+                        src={DEFAULT_ICON}
+                        alt="Service"
+                        width={40}
+                        height={40}
+                      />
                     )}
+
                   </div>
                 </div>
 
-                {/* Title and Description */}
-                <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mt-4">{card.title}</h3>
-                <p className="text-gray-500 text-xs sm:text-sm mt-2 leading-relaxed">
+                {/* Title */}
+                <h3 className="mt-5 text-3xl font-bold text-gray-900">
+                  {card.title}
+                </h3>
+
+                {/* Description */}
+                <p className="mt-3 text-sm leading-7 text-gray-500">
                   {card.description}
                 </p>
 
-                {/* Metadata Badges */}
-                <div className="flex flex-wrap gap-2 mt-4">
-                  <span className="px-3 py-1 text-xs border border-gray-200 text-gray-600 rounded-lg bg-gray-50">
-                    {card.eventCount || '100+ Events'}
+                {/* Stats */}
+                <div className="mt-5 flex flex-wrap gap-3">
+
+                  <span className="rounded-md border border-gray-200 px-3 py-1 text-xs text-gray-600">
+                    {card.eventsCount || '195+ Events'}
                   </span>
-                  <span className="px-3 py-1 text-xs border border-gray-200 text-gray-600 rounded-lg bg-gray-50">
-                    {card.duration || '30-90 Days'}
+
+                  <span className="rounded-md border border-gray-200 px-3 py-1 text-xs text-gray-600">
+                    {card.durationRange || '30-90 Days'}
                   </span>
-                  <span className="px-3 py-1 text-xs border border-gray-200 text-gray-600 rounded-lg bg-gray-50">
-                    {card.startingPrice || 'From 2.5L'}
+
+                  <span className="rounded-md border border-gray-200 px-3 py-1 text-xs text-gray-600">
+                    {card.startingPrice || 'From ₹2.5L'}
                   </span>
+
                 </div>
 
-                {/* Included Services Tags */}
-                <div className="mt-6 border-t border-gray-100 pt-4">
-                  <p className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase mb-2">
-                    INCLUDED SERVICES
+                {/* Included Services */}
+
+                <div className="mt-6 border-t pt-5">
+
+                  <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+                    Included Services
                   </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {card.includedServices?.map((item, idx) => (
-                      <span key={idx} className="px-2.5 py-1 text-xs bg-gray-100 text-gray-700 rounded-md">
-                        {item}
+
+                  <div className="flex flex-wrap gap-2">
+
+                    {(card.includedServices || [])
+                      .slice(0, 4)
+                      .map((service, idx) => (
+                        <span
+                          key={idx}
+                          className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-700"
+                        >
+                          {service}
+                        </span>
+                      ))}
+
+                    {(card.includedServices || []).length > 4 && (
+                      <span className="text-xs font-semibold text-gray-800">
+                        +{card.includedServices.length - 4} More
                       </span>
-                    ))}
-                    <span className="text-xs font-bold text-gray-800 cursor-pointer">+4 More</span>
+                    )}
+
                   </div>
+
                 </div>
 
                 {/* Rating */}
-                <div className="flex items-center gap-1.5 mt-4 text-xs font-semibold text-gray-800">
-                  <Star size={14} className="fill-black text-black" />
-                  <span>{card.rating || '4.9'}</span>
-                  <span className="text-gray-400 font-normal">
-                    ({card.reviewsCount || '230'} Reviews)
+
+                <div className="mt-5 flex items-center gap-2">
+
+                  <Star
+                    size={14}
+                    className="fill-black text-black"
+                  />
+
+                  <span className="text-sm font-semibold">
+                    {card.rating || 4.9}
                   </span>
+
+                  <span className="text-sm text-gray-400">
+                    ({card.reviewCount || 230} Reviews)
+                  </span>
+
                 </div>
+
               </div>
 
-              {/* Action Buttons: Stacks on mobile, side-by-side on tablet+ */}
-              <div className="flex flex-col sm:flex-row gap-3 mt-6 pt-4 border-t border-gray-100">
-                <button className="flex-1 bg-black text-white text-xs sm:text-sm font-semibold py-3 rounded-xl hover:bg-gray-800 transition">
+              {/* Buttons */}
+
+              <div className="mt-6 flex flex-col gap-3 border-t pt-5 sm:flex-row">
+
+                <button className="flex-1 rounded-xl bg-black py-3 text-sm font-semibold text-white hover:bg-gray-800">
                   Explore Packages
                 </button>
-                <button className="flex-1 border border-gray-300 text-gray-900 text-xs sm:text-sm font-semibold py-3 rounded-xl hover:bg-gray-50 transition">
+
+                <button className="flex-1 rounded-xl border border-gray-300 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-50">
                   Get Free Quote
                 </button>
-                <button className="w-full sm:w-12 h-11 sm:h-auto border border-gray-300 rounded-xl flex items-center justify-center hover:bg-gray-50 transition">
+
+                <button className="flex h-12 w-full items-center justify-center rounded-xl border border-gray-300 hover:bg-gray-50 sm:w-12">
                   <MessageSquare size={18} />
                 </button>
+
               </div>
+
             </div>
           ))}
         </div>
+
       </div>
     </section>
   );

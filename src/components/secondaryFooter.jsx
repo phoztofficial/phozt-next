@@ -37,33 +37,24 @@ const SecondaryFooter = forwardRef((props, ref) => {
           </h3>
 
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4">
-            <a
-              href="#"
-              className="text-sm text-gray-600 hover:text-[#F83482] transition-colors"
-            >
-              Photography Services
-            </a>
+       <span className="text-sm text-gray-600">
+  Photography Services
+</span>
 
-            <a
-              href="#"
-              className="text-sm text-gray-600 hover:text-[#F83482] transition-colors"
-            >
-              Decoration Services
-            </a>
+           <span className="text-sm text-gray-600">
+  Decoration Services
+</span>
 
-            <a
-              href="#"
-              className="text-sm text-gray-600 hover:text-[#F83482] transition-colors"
-            >
-              Makeup Artist Services
-            </a>
+            <span className="text-sm text-gray-600">
+  Makeup Artist Services
+</span>
 
-            <a
-              href="#"
-              className="text-sm text-gray-600 hover:text-[#F83482] transition-colors"
-            >
-              Event Management Services
-            </a>
+<a
+  href="/event-management"
+  className="text-sm text-gray-600 hover:text-[#F83482] transition-colors"
+>
+  Event Management Services
+</a>
           </div>
         </div>
 
@@ -80,14 +71,11 @@ const SecondaryFooter = forwardRef((props, ref) => {
                 <div className="flex flex-wrap gap-x-1 gap-y-1">
                   {item.areas.map((area, index) => (
                     <React.Fragment key={area._id}>
-                      <a
-                        href={area.areaLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-gray-500 hover:text-[#F83482] transition-colors"
-                      >
-                        {area.areaName}
-                      </a>
+                     <span
+  className="text-xs text-gray-500"
+>
+  {area.areaName}
+</span>
 
                       {index !== item.areas.length - 1 && (
                         <span className="text-gray-300 text-xs select-none">

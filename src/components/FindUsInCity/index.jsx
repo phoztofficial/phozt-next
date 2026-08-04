@@ -111,7 +111,7 @@ const FindUsInCity = () => {
 // Reusable City Card Component
 const CityCard = ({ city }) => {
   return (
-    <div className="flex flex-col items-center flex-shrink-0 w-28 sm:w-36 md:w-40 mx-3 sm:mx-4 cursor-pointer group">
+    <div className=" mt-10 flex flex-col items-center flex-shrink-0 w-28 sm:w-36 md:w-40 mx-3 sm:mx-4 cursor-pointer group">
       <div className="w-20 h-20 sm:w-28 sm:h-28 md:w-36 md:h-36 rounded-full overflow-hidden border border-gray-200 shadow-md transition-transform duration-300 group-hover:-translate-y-2">
         {city.cityImage ? (
           <img
