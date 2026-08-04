@@ -3,6 +3,8 @@
 import React from 'react';
 import Image from 'next/image';
 
+console.log("✅ OtherServices component loaded");
+
 const OTHER_SERVICES = [
   {
     id: 'videography',
