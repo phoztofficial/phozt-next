@@ -1,41 +1,27 @@
 // src/helper/api.js
 
 import axios from "axios";
-
-
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ||
   "https://phozt.com/api";
-
-
 const UserAPI = axios.create({
-
   baseURL: BASE_URL,
-
   headers:{
     "Content-Type":"application/json",
   },
-
   withCredentials:false,
 
 });
 
 
 // Debug
-console.log("BASE_URL =", BASE_URL);
-console.log(
-  "Axios BaseURL =",
-  UserAPI.defaults.baseURL
-);
+if (process.env.NODE_ENV === "development") {
+  console.log("BASE_URL =", BASE_URL);
+  console.log("Axios BaseURL =", UserAPI.defaults.baseURL);
+  console.log("NEXT_PUBLIC_API_URL =", process.env.NEXT_PUBLIC_API_URL);
+}
 
-console.log(
-  "NEXT_PUBLIC_API_URL =",
-  process.env.NEXT_PUBLIC_API_URL
-);
-
-
-
-// -------------------------
+//-------------------------
 // REQUEST LOGGER
 // -------------------------
 
@@ -54,9 +40,6 @@ return config;
 (error)=>Promise.reject(error)
 
 );
-
-
-
 // -------------------------
 // RESPONSE LOGGER
 // -------------------------
@@ -86,27 +69,20 @@ error?.config?.baseURL +
 error?.config?.url
 );
 
-
 console.error(
 "STATUS:",
 error?.response?.status
 );
 
-
 console.error(
 error?.response?.data
 );
-
 
 return Promise.reject(error);
 
 }
 
 );
-
-
-
-
 
 // =====================================================
 // PUBLIC NAVIGATION
@@ -116,26 +92,16 @@ return Promise.reject(error);
 let navigationCache = null;
 let navigationCachePromise = null;
 
-
-
 export const apiGetPublicNavigation = () =>
 UserAPI.get(
 "/navigation/navigation-full"
 );
 
-
-
 export const apiGetPublicNavigationCached = async()=>{
-
 
 if(navigationCache)
 return navigationCache;
-
-
-
 if(!navigationCachePromise){
-
-
 navigationCachePromise =
 apiGetPublicNavigation()
 
@@ -152,17 +118,9 @@ return response;
 navigationCachePromise=null;
 
 });
-
-
 }
-
-
 return navigationCachePromise;
-
-
 };
-
-
 
 
 // =====================================================

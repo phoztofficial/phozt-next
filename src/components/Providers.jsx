@@ -1,12 +1,25 @@
 "use client";
 
-import React from "react";
+import React, { memo } from "react";
+import dynamic from "next/dynamic";
+
 import { CityProvider } from "@/context/CityContext";
 import { SlugProvider } from "@/context/SlugContext";
-import { ToastContainer } from "react-toastify";
+
 import "react-toastify/dist/ReactToastify.css";
 
-export default function Providers({
+// Lazy-load ToastContainer so it doesn't affect the initial bundle
+const ToastContainer = dynamic(
+  () =>
+    import("react-toastify").then((mod) => ({
+      default: mod.ToastContainer,
+    })),
+  {
+    ssr: false,
+  }
+);
+
+function Providers({
   children,
   initialCity = null,
 }) {
@@ -21,10 +34,15 @@ export default function Providers({
           newestOnTop
           closeOnClick
           pauseOnHover
+          pauseOnFocusLoss={false}
           draggable
+          draggablePercent={50}
+          limit={3}
           theme="light"
         />
       </SlugProvider>
     </CityProvider>
   );
 }
+
+export default memo(Providers);

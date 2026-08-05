@@ -1,21 +1,54 @@
 "use client";
 
+import React, { memo, Suspense } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import HeaderTwo from "@/components/headerTwo";
-import PrimaryFooter from "@/components/primaryFooter";
 
-export default function LayoutWrapper({ children }) {
+// ================================
+// Dynamic Imports
+// ================================
+
+const HeaderTwo = dynamic(
+  () => import("@/components/headerTwo"),
+  {
+    loading: () => null,
+  }
+);
+
+const PrimaryFooter = dynamic(
+  () => import("@/components/primaryFooter"),
+  {
+    loading: () => null,
+  }
+);
+
+// ================================
+// Layout Wrapper
+// ================================
+
+function LayoutWrapper({ children }) {
   const pathname = usePathname();
 
+  // Hide header/footer only on Thank You page
   const hideLayout = pathname === "/thank-you";
 
   return (
     <>
-      {!hideLayout && <HeaderTwo />}
+      {!hideLayout && (
+        <Suspense fallback={null}>
+          <HeaderTwo />
+        </Suspense>
+      )}
 
-      {children}
+      <main>{children}</main>
 
-      {!hideLayout && <PrimaryFooter />}
+      {!hideLayout && (
+        <Suspense fallback={null}>
+          <PrimaryFooter />
+        </Suspense>
+      )}
     </>
   );
 }
+
+export default memo(LayoutWrapper);

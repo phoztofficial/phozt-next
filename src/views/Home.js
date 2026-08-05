@@ -7,10 +7,12 @@ import { apiGetHomePageByLocation, apiGetCourses, apiGetMentors } from '../helpe
 import { ChevronUp } from 'lucide-react';
 
 import { buildFaqSchema, buildRatingSchema } from '../utils/seoSchema';
-
+import Image from "next/image";
 import Hero from '../components/Hero';
 import OurFinestVendors from '../components/OurFinestVendors';
-import ReviewsSlider from '../components/ReviewsSlider';
+import dynamic from "next/dynamic";
+
+
 import TopArticles from '../components/TopArticles';
 import AboutUs from '../components/AboutUs';
 import FaqSection from '../components/FaqSection';
@@ -21,6 +23,12 @@ import FeaturedCoursesSection from "@/components/FeaturedCoursesSection";
 import CoursesSection from "@/components/CoursesSection";
 import MentorsSection from "@/components/MentorsSection";
 
+const ReviewsSlider = dynamic(
+  () => import("../components/ReviewsSlider"),
+  {
+    loading: () => null,
+  }
+);
 
 function Home({
   initialData = null,
@@ -326,10 +334,14 @@ className="rounded-xl overflow-hidden"
 >
 
 
-<img
+<Image
 src={block.imageUrl}
 alt={block.serviceName}
+width={500}
+height={350}
 className="w-full h-48 object-cover"
+loading="lazy"
+sizes="(max-width:768px)100vw,25vw"
 />
 
 
