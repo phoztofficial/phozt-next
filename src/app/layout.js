@@ -4,7 +4,7 @@ import "./globals.css";
 import Script from "next/script";
 import Providers from "@/components/Providers";
 import LayoutWrapper from "@/components/LayoutWrapper";
-
+import { Inter } from "next/font/google";
 import {
   createMetadata,
   DEFAULT_DESCRIPTION,
@@ -14,8 +14,14 @@ import {
   SITE_URL,
 } from "@/lib/seo";
 
-// Base URL for the backend API (server-side fetch, not axios/import.meta.env
-// since that's Vite-only and won't work inside Next.js).
+// Load Google Font with display swap to prevent main-thread font blocking
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  preload: true,
+});
+
+// Base URL for the backend API
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://phozt.com/api";
 
 // Fallback icon if the API call fails or siteIcon hasn't been set yet.
@@ -24,7 +30,7 @@ const FALLBACK_ICON = "/logo.png";
 async function getSiteIcon() {
   try {
     const res = await fetch(`${API_BASE_URL}/header/header`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 3600 }, // Increased cache time to reduce API fetch overhead on rendering
     });
 
     if (!res.ok) {
@@ -51,7 +57,7 @@ async function getSiteIcon() {
 }
 
 export async function generateMetadata() {
-const { siteIcon, version } = await getSiteIcon();
+  const { siteIcon, version } = await getSiteIcon();
   return {
     ...createMetadata({
       title: {
@@ -82,26 +88,28 @@ const { siteIcon, version } = await getSiteIcon();
       },
     },
 
-    // ✅ Website icons — now dynamically pulled from admin-managed siteIcon,
-    // falling back to the static /logo.png if unset or the API call fails.
- icons: {
-  icon: [
-    {
-      url: `${siteIcon}?v=${encodeURIComponent(version)}`,
-      type: "image/png",
+    icons: {
+      icon: [
+        {
+          url: `${siteIcon}?v=${encodeURIComponent(version)}`,
+          type: "image/png",
+        },
+      ],
+      shortcut: `${siteIcon}?v=${encodeURIComponent(version)}`,
+      apple: `${siteIcon}?v=${encodeURIComponent(version)}`,
     },
-  ],
-  shortcut: `${siteIcon}?v=${encodeURIComponent(version)}`,
-  apple: `${siteIcon}?v=${encodeURIComponent(version)}`,
-},
   };
 }
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={inter.className}>
       <head>
-        <Script id="google-tag-manager" strategy="afterInteractive">
+        {/* Preconnect to external script domains to speed up connection setup */}
+        <link rel="preconnect" href="https://www.googletagmanager.com" />
+        
+        {/* Changed strategy to lazyOnload to clear main thread during initial load */}
+        <Script id="google-tag-manager" strategy="lazyOnload">
           {`
             (function(w,d,s,l,i){
               w[l]=w[l]||[];
@@ -117,7 +125,7 @@ export default function RootLayout({ children }) {
         </Script>
       </head>
 
-      <body>
+      <body className="antialiased">
         <noscript>
           <iframe
             src="https://www.googletagmanager.com/ns.html?id=GTM-P2ZVXGXL"
