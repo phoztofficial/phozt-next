@@ -2,72 +2,26 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import React, {
-  useState,
-  useEffect,
-  useRef,
-  useCallback,
-  useMemo,
-} from "react";
-
+import React, { useState, useEffect, useRef } from "react";
 import { apiGetPublicHeader } from "../helper/api";
-
-const LeadFormModal = dynamic(
-  () => import("./LeadFormModal"),
-  {
-    ssr: false,
-  }
-);
+import LeadFormModal from "./LeadFormModal";
 
 const DEFAULT_NAV_LINKS = [
-  {
-    label: "Event Management",
-    href: "/event-management",
-    active: true,
-  },
-  {
-    label: "Photography",
-    href: "",
-    active: false,
-  },
-  {
-    label: "Makeup Artist",
-    href: "",
-    active: false,
-  },
-  {
-    label: "Decoration",
-    href: "",
-    active: false,
-  },
-  {
-    label: "Plan Hub",
-    href: "/plan-hub",
-    active: true,
-  },
-  {
-    label: "Learn",
-    href: "",
-    active: false,
-  },
+  { label: "Event Management", href: "/event-management", active: true },
+  { label: "Photography", href: "", active: false },
+  { label: "Makeup Artist", href: "", active: false },
+  { label: "Decoration", href: "", active: false },
+  { label: "Plan Hub", href: "/plan-hub", active: true },
+  { label: "Learn", href: "", active: false },
 ];
 
-function HeaderTwo() {
+const HeaderTwo = () => {
   const [headerData, setHeaderData] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isLeadModalOpen, setIsLeadModalOpen] = useState(false);
 
   const startupRef = useRef(null);
-
-  const fetchHeader = useCallback(async () => {
-    try {
-      const res = await apiGetPublicHeader();
-      setHeaderData(res.data?.data || res.data || null);
-    } catch (err) {
-      console.error("Header fetch error:", err);
-    }
-  }, []);
 
   useEffect(() => {
     const run = () => fetchHeader();
@@ -77,71 +31,63 @@ function HeaderTwo() {
       "requestIdleCallback" in window
     ) {
       startupRef.current = window.requestIdleCallback(run, {
-        timeout: 500,
+        timeout: 1200,
       });
     } else {
-      startupRef.current = setTimeout(run, 100);
+      startupRef.current = setTimeout(run, 150);
     }
 
     return () => {
-      if (!startupRef.current) return;
-
-      if (
-        typeof window !== "undefined" &&
-        "cancelIdleCallback" in window
-      ) {
-        window.cancelIdleCallback(startupRef.current);
-      } else {
-        clearTimeout(startupRef.current);
+      if (startupRef.current) {
+        if (
+          typeof window !== "undefined" &&
+          "cancelIdleCallback" in window
+        ) {
+          window.cancelIdleCallback(startupRef.current);
+        } else {
+          clearTimeout(startupRef.current);
+        }
       }
     };
-  }, [fetchHeader]);
+  }, []);
 
-  const openLeadModal = useCallback(() => {
+  const fetchHeader = async () => {
+    try {
+      setLoading(true);
+      const res = await apiGetPublicHeader();
+      setHeaderData(res.data?.data || res.data || null);
+    } catch (err) {
+      console.error("Header fetch error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openLeadModal = () => {
     setMobileOpen(false);
     setIsLeadModalOpen(true);
-  }, []);
+  };
 
-  const closeLeadModal = useCallback(() => {
-    setIsLeadModalOpen(false);
-  }, []);
+  const fallbackLogo = "/phozticon.webp";
 
-  const closeMobileMenu = useCallback(() => {
-    setMobileOpen(false);
-  }, []);
+  const logoSrc =
+    headerData?.logoSettings?.siteLogo || fallbackLogo;
 
-  const toggleMobileMenu = useCallback(() => {
-    setMobileOpen((prev) => !prev);
-  }, []);
+  const logoAlt =
+    headerData?.logoSettings?.siteTitle || "Phozt";
 
-  const logoSrc = useMemo(
-    () =>
-      headerData?.logoSettings?.siteLogo ||
-      "/phozticon.webp",
-    [headerData]
-  );
-
-  const logoAlt = useMemo(
-    () =>
-      headerData?.logoSettings?.siteTitle ||
-      "Phozt",
-    [headerData]
-  );
-
-  const navLinks = useMemo(
-    () => DEFAULT_NAV_LINKS,
-    []
-  );
+  // Use only required navigation items
+  const navLinks = DEFAULT_NAV_LINKS;
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-black border-b border-white/10">
+      <header className="bg-black border-b border-white/10 sticky top-0 z-50">
+        <div className="container mx-auto px-4 md:px-6 h-[72px] flex items-center justify-between gap-4">
 
-        <div className="container mx-auto flex h-[72px] items-center justify-between px-4 md:px-6">
-
+          {/* Logo */}
           <Link
             href="/"
-            className="flex items-center flex-shrink-0"
+            className="flex items-center group flex-shrink-0"
           >
             <Image
               src={logoSrc}
@@ -149,55 +95,95 @@ function HeaderTwo() {
               width={150}
               height={40}
               priority
-              sizes="150px"
-              className="h-10 w-auto object-contain bg-black rounded-xl"
+              className="h-10 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90 bg-black rounded-xl"
             />
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 py-1.5">
-
-            {navLinks.map((link) =>
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex items-center gap-1 bg-white/5 border border-white/15 rounded-full px-2 py-[6px]">
+            {navLinks.map((link, idx) =>
               link.active ? (
                 <Link
-                  key={link.label}
+                  key={idx}
                   href={link.href}
-                  className="rounded-full px-4 py-2 text-sm text-white/80 hover:text-white"
+                  className="
+                    text-white/80
+                    hover:text-white
+                    hover:bg-white/10
+                    text-sm
+                    font-normal
+                    px-4
+                    py-2
+                    rounded-full
+                    transition-all
+                    duration-200
+                    whitespace-nowrap
+                  "
                 >
                   {link.label}
                 </Link>
               ) : (
-                <span
-                  key={link.label}
-                  className="rounded-full px-4 py-2 text-sm text-white/70 cursor-default"
-                >
-                  {link.label}
-                </span>
+             <span
+  key={idx}
+  className="
+    text-white/80
+    cursor-default
+    text-sm
+    font-normal
+    px-4
+    py-2
+    rounded-full
+    whitespace-nowrap
+    opacity-100
+  "
+>
+  {link.label}
+</span>
               )
             )}
-
           </nav>
 
+          {/* Right Side */}
           <div className="flex items-center gap-3">
 
             <button
               onClick={openLeadModal}
-              className="hidden lg:inline-flex rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-black"
+              className="
+                hidden
+                lg:inline-flex
+                items-center
+                bg-white
+                text-black
+                text-sm
+                font-semibold
+                px-5
+                py-2.5
+                rounded-lg
+                hover:bg-gray-100
+                transition
+              "
             >
               Contact Us
             </button>
 
+            {/* Mobile Button */}
             <button
-              aria-label={
-                mobileOpen
-                  ? "Close menu"
-                  : "Open menu"
-              }
-              onClick={toggleMobileMenu}
-              className="lg:hidden rounded-lg border border-white/20 p-2 text-white"
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              className="
+                lg:hidden
+                p-[7px]
+                border
+                border-white/20
+                rounded-lg
+                text-white/70
+                hover:bg-white/10
+                transition
+              "
+              onClick={() => setMobileOpen(!mobileOpen)}
             >
               {mobileOpen ? (
                 <svg
-                  className="h-5 w-5"
+                  className="w-5 h-5"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth={2}
@@ -211,7 +197,7 @@ function HeaderTwo() {
                 </svg>
               ) : (
                 <svg
-                  className="h-5 w-5"
+                  className="w-5 h-5"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth={2}
@@ -229,47 +215,87 @@ function HeaderTwo() {
           </div>
 
         </div>
-                {mobileOpen && (
-          <div className="lg:hidden border-t border-white/10 bg-black px-5 pt-3 pb-6">
 
-            {navLinks.map((link) =>
+        {/* Mobile Menu */}
+        {mobileOpen && (
+          <div
+            className="
+              lg:hidden
+              bg-black
+              border-t
+              border-white/10
+              px-5
+              pb-6
+              pt-3
+            "
+          >
+            {navLinks.map((link, idx) =>
               link.active ? (
                 <Link
-                  key={link.label}
+                  key={idx}
                   href={link.href}
-                  onClick={closeMobileMenu}
-                  className="flex items-center justify-between border-b border-white/10 py-3 text-[15px] text-white/80"
+                  onClick={() => setMobileOpen(false)}
+                  className="
+                    flex
+                    items-center
+                    justify-between
+                    py-3
+                    text-white/80
+                    text-[15px]
+                    border-b
+                    border-white/10
+                    hover:text-white
+                  "
                 >
                   {link.label}
                 </Link>
               ) : (
-                <div
-                  key={link.label}
-                  className="flex items-center justify-between border-b border-white/10 py-3 text-[15px] text-white/60 cursor-default"
-                >
-                  {link.label}
-                </div>
+           <div
+  key={idx}
+  className="
+    flex
+    items-center
+    justify-between
+    py-3
+    text-white/80
+    text-[15px]
+    border-b
+    border-white/10
+    cursor-default
+  "
+>
+  {link.label}
+</div>
               )
             )}
 
             <button
               onClick={openLeadModal}
-              className="mt-5 inline-flex rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-black"
+              className="
+                inline-flex
+                items-center
+                mt-5
+                bg-white
+                text-black
+                text-sm
+                font-semibold
+                px-5
+                py-2.5
+                rounded-lg
+              "
             >
               Contact Us
             </button>
-
           </div>
         )}
-
       </header>
 
       <LeadFormModal
         isOpen={isLeadModalOpen}
-        onClose={closeLeadModal}
+        onClose={() => setIsLeadModalOpen(false)}
       />
     </>
   );
-}
+};
 
-export default React.memo(HeaderTwo);
+export default HeaderTwo;
