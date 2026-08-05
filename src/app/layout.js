@@ -24,28 +24,34 @@ const FALLBACK_ICON = "/logo.png";
 async function getSiteIcon() {
   try {
     const res = await fetch(`${API_BASE_URL}/header/header`, {
-      // Revalidate periodically instead of caching forever, so admin
-      // changes show up without needing a full redeploy.
       next: { revalidate: 60 },
     });
 
     if (!res.ok) {
-      return FALLBACK_ICON;
+      return {
+        siteIcon: FALLBACK_ICON,
+        version: "",
+      };
     }
 
     const json = await res.json();
-    const siteIcon = json?.data?.logoSettings?.siteIcon;
 
-    return siteIcon || FALLBACK_ICON;
+    return {
+      siteIcon: json?.data?.logoSettings?.siteIcon || FALLBACK_ICON,
+      version: json?.data?.updatedAt || "",
+    };
   } catch (error) {
-    console.error("Failed to fetch site icon for metadata:", error);
-    return FALLBACK_ICON;
+    console.error("Failed to fetch site icon:", error);
+
+    return {
+      siteIcon: FALLBACK_ICON,
+      version: "",
+    };
   }
 }
 
 export async function generateMetadata() {
-  const siteIcon = await getSiteIcon();
-
+const { siteIcon, version } = await getSiteIcon();
   return {
     ...createMetadata({
       title: {
@@ -78,11 +84,16 @@ export async function generateMetadata() {
 
     // ✅ Website icons — now dynamically pulled from admin-managed siteIcon,
     // falling back to the static /logo.png if unset or the API call fails.
-    icons: {
-      icon: [{ url: siteIcon, type: "image/png" }],
-      shortcut: siteIcon,
-      apple: siteIcon,
+ icons: {
+  icon: [
+    {
+      url: `${siteIcon}?v=${encodeURIComponent(version)}`,
+      type: "image/png",
     },
+  ],
+  shortcut: `${siteIcon}?v=${encodeURIComponent(version)}`,
+  apple: `${siteIcon}?v=${encodeURIComponent(version)}`,
+},
   };
 }
 

@@ -15,8 +15,18 @@ import {
 import { ChevronUp } from 'lucide-react';
 
 import Hero from '../components/Hero';
-import OtherServices from '@/components/OtherServices';
-import ServicePackages from '../components/ServicePackages';
+const OtherServices = dynamic(
+  () => import('@/components/OtherServices'),
+  {
+    loading: () => null,
+  }
+);
+const ServicePackages = dynamic(
+  () => import('../components/ServicePackages'),
+  {
+    loading: () => null,
+  }
+);
 
 import {
   apiGetServicePageBySlugUrl,
@@ -279,7 +289,11 @@ function ServiceDynamic({
 
       <Hero homeData={serviceData} />
 
-      {packages.length > 0 && <ServicePackages packages={packages} />}
+{packages.length > 0 && (
+  <LazySection height="450px">
+    <ServicePackages packages={packages} />
+  </LazySection>
+)}
 
       {eventServices.length > 0 && (
         <EventSubServices
@@ -289,7 +303,9 @@ function ServiceDynamic({
         />
       )}
 
-      <OtherServices />
+     <LazySection height="450px">
+  <OtherServices />
+</LazySection>
 
       <LazySection height="550px">
         <ReviewsSlider reviews={reviews} />

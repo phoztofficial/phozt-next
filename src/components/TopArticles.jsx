@@ -123,7 +123,7 @@ export default function TopArticles({ serviceName }) {
         .animate-infinite-scroll {
           display: flex;
           width: max-content;
-          animation: marquee ${animationDuration} linear infinite;
+
         }
         /* Hide scrollbars for dynamic manual scrolling */
         .no-scrollbar::-webkit-scrollbar {
@@ -143,107 +143,71 @@ export default function TopArticles({ serviceName }) {
 
       {/* Main Wrapper Container for Positioning Edge Shadow Masks */}
       <div className="relative w-full overflow-hidden">
-        {/* Soft Animated Fade Edge Overlay - Left (Reduced width by 10%) */}
-        <div className="pointer-events-none absolute left-0 top-0 z-20 h-full w-[4.5rem] sm:w-[7.2rem] bg-gradient-to-r from-white via-white/80 to-transparent" />
-        
-        {/* Soft Animated Fade Edge Overlay - Right (Reduced width by 10%) */}
-        <div className="pointer-events-none absolute right-0 top-0 z-20 h-full w-[4.5rem] sm:w-[7.2rem] bg-gradient-to-l from-white via-white/80 to-transparent" />
-
+      
         {/* Outer Scroll Container */}
+ <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+    {articles.map((article) => (
+      <div key={article._id}>
         <div
-          ref={scrollContainerRef}
-          className="w-full overflow-x-auto no-scrollbar"
+          onClick={() => handleOpenArticle(article)}
+          className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
         >
-          {/* Continuous Rotating Marquee */}
-          <div className="animate-infinite-scroll hover:[animation-play-state:paused]">
-            {displayArticles.map((article, index) => (
-              <div
-                key={`${article._id}-${index}`}
-                className="w-[300px] sm:w-[380px] flex-shrink-0 px-3"
-              >
-                <div
-                  onClick={() => handleOpenArticle(article)}
-                  className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
-                >
-                  <div className="aspect-[16/10] overflow-hidden bg-gray-100">
-                    <img
-                      src={optimizedImageUrl(
-                        article.featuredImages?.[0] ||
-                          'https://via.placeholder.com/800x500?text=No+Image',
-                        800
-                      )}
-                      alt={article.title}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                  </div>
+          <div className="aspect-[16/10] overflow-hidden bg-gray-100">
+            <img
+              src={optimizedImageUrl(
+                article.featuredImages?.[0] ||
+                  "https://via.placeholder.com/800x500?text=No+Image",
+                800
+              )}
+              alt={article.title}
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            />
+          </div>
 
-                  <div className="flex flex-1 flex-col p-6">
-                    <span className="mb-4 inline-flex w-fit rounded-md border border-gray-300 bg-gray-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-700">
-                      {article.pageCategory || 'ARTICLE'}
-                    </span>
+          <div className="flex flex-1 flex-col p-6">
+            <span className="mb-4 inline-flex w-fit rounded-md border border-gray-300 bg-gray-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-700">
+              {article.pageCategory || "ARTICLE"}
+            </span>
 
-                    <h3 className="line-clamp-2 text-2xl font-bold text-gray-900">
-                      {article.title}
-                    </h3>
+            <h3 className="line-clamp-2 text-2xl font-bold text-gray-900">
+              {article.title}
+            </h3>
 
-                    <p className="mt-3 flex-1 line-clamp-3 text-gray-600">
-                      {getShortText(
-                        article.excerpt || article.articleContent,
-                        120
-                      )}
-                    </p>
-                  </div>
+            <p className="mt-3 flex-1 line-clamp-3 text-gray-600">
+              {getShortText(
+                article.excerpt || article.articleContent,
+                120
+              )}
+            </p>
+          </div>
 
-                  <div className="flex items-center justify-between border-t border-gray-200 px-6 py-5">
-                    <div>
-                      <p className="font-semibold text-gray-900">
-                        {article.author || 'Phozt'}
-                      </p>
+          <div className="flex items-center justify-between border-t border-gray-200 px-6 py-5">
+            <div>
+              <p className="font-semibold text-gray-900">
+                {article.author || "Phozt"}
+              </p>
 
-                      <p className="text-sm text-gray-500">
-                        {new Date(article.createdAt).toLocaleDateString(
-                          'en-US',
-                          {
-                            month: 'short',
-                            day: '2-digit',
-                            year: 'numeric',
-                          }
-                        )}
-                      </p>
-                    </div>
+              <p className="text-sm text-gray-500">
+                {new Date(article.createdAt).toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "2-digit",
+                  year: "numeric",
+                })}
+              </p>
+            </div>
 
-                    <div className="flex items-center gap-2 font-semibold text-gray-900 group-hover:text-blue-600">
-                      Read Article
-                      <ArrowRight
-                        size={18}
-                        className="transition-transform group-hover:translate-x-1"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
+            <div className="flex items-center gap-2 font-semibold text-gray-900 group-hover:text-blue-600">
+              Read Article
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Navigation Controls */}
-      <div className="mt-6 flex items-center justify-center gap-4">
-        <button
-          onClick={handleScrollLeft}
-          aria-label="Previous articles"
-          className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700 shadow-sm transition-all hover:border-gray-400 hover:bg-gray-100 hover:text-gray-900 active:scale-95"
-        >
-          <ChevronLeft size={24} />
-        </button>
-        <button
-          onClick={handleScrollRight}
-          aria-label="Next articles"
-          className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700 shadow-sm transition-all hover:border-gray-400 hover:bg-gray-100 hover:text-gray-900 active:scale-95"
-        >
-          <ChevronRight size={24} />
-        </button>
+    ))}
+  </div>
+</div>
       </div>
+
     </section>
   );
 }

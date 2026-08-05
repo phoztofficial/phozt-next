@@ -138,17 +138,9 @@ function MentorsPanel({ mentors }) {
       <div className="flex flex-col gap-5">
         {mentors.map((mentor) => (
           <div key={mentor._id} className="flex items-start gap-3">
-            {mentor.avatarUrl ? (
-              <img
-                src={mentor.avatarUrl}
-                alt={mentor.name}
-                className="w-12 h-12 rounded-full object-cover flex-shrink-0"
-              />
-            ) : (
-              <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center font-bold flex-shrink-0">
-                {getInitials(mentor)}
-              </div>
-            )}
+        <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center font-bold flex-shrink-0">
+  {getInitials(mentor)}
+</div>
 
             <div className="min-w-0">
               <h5 className="font-bold">{mentor.name}</h5>
