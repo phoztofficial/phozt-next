@@ -4,85 +4,35 @@ import React, {
   useState,
   useEffect,
   useRef,
+  useMemo,
+  useCallback,
 } from 'react';
-
 import dynamic from 'next/dynamic';
-import {
-  useParams,
-  useRouter,
-} from 'next/navigation';
-
+import { useParams, useRouter } from 'next/navigation';
 import { ChevronUp } from 'lucide-react';
 
 import Hero from '../components/Hero';
-const OtherServices = dynamic(
-  () => import('@/components/OtherServices'),
-  {
-    loading: () => null,
-  }
-);
-const ServicePackages = dynamic(
-  () => import('../components/ServicePackages'),
-  {
-    loading: () => null,
-  }
-);
+import { apiGetServicePageBySlugUrl } from '../helper/api';
+import { buildFaqSchema, buildRatingSchema } from '../utils/seoSchema';
 
-import {
-  apiGetServicePageBySlugUrl,
-} from '../helper/api';
+// Dynamic component imports grouped together
+const DynamicOtherServices = dynamic(() => import('@/components/OtherServices'), { loading: () => null });
+const DynamicServicePackages = dynamic(() => import('../components/ServicePackages'), { loading: () => null });
+const DynamicEventSubServices = dynamic(() => import('../components/EventSubServices'), { loading: () => null });
+const DynamicReviewsSlider = dynamic(() => import('../components/ReviewsSlider'), { loading: () => null });
+const DynamicTopArticles = dynamic(() => import('../components/TopArticles'), { loading: () => null });
+const DynamicFaqSection = dynamic(() => import('../components/FaqSection'), { loading: () => null });
+const DynamicAboutUs = dynamic(() => import('../components/AboutUs'), { loading: () => null });
 
-import {
-  buildFaqSchema,
-  buildRatingSchema,
-} from '../utils/seoSchema';
-
-const EventSubServices = dynamic(
-  () => import('../components/EventSubServices'),
-  {
-    loading: () => null,
-  }
-);
-
-const ReviewsSlider = dynamic(
-  () => import('../components/ReviewsSlider'),
-  {
-    loading: () => null,
-  }
-);
-
-const TopArticles = dynamic(
-  () => import('../components/TopArticles'),
-  {
-    loading: () => null,
-  }
-);
-
-const FaqSection = dynamic(
-  () => import('../components/FaqSection'),
-  {
-    loading: () => null,
-  }
-);
-
-const AboutUs = dynamic(
-  () => import('../components/AboutUs'),
-  {
-    loading: () => null,
-  }
-);
-
-const LazySection = ({
-  children,
-  height = '450px',
-}) => {
+// Reusable standalone Lazy Container to avoid recreation on render
+const LazySection = ({ children, height = '450px' }) => {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (visible) return;
 
-    if (!('IntersectionObserver' in window)) {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
       setVisible(true);
       return;
     }
@@ -94,14 +44,17 @@ const LazySection = ({
           observer.disconnect();
         }
       },
-      { rootMargin: '500px' }
+      { rootMargin: '400px' }
     );
 
-    if (ref.current) {
-      observer.observe(ref.current);
+    const currentRef = ref.current;
+    if (currentRef) {
+      observer.observe(currentRef);
     }
 
-    return () => observer.disconnect();
+    return () => {
+      if (currentRef) observer.disconnect();
+    };
   }, [visible]);
 
   return (
@@ -109,14 +62,16 @@ const LazySection = ({
       ref={ref}
       style={{
         minHeight: visible ? 'auto' : height,
+        contentVisibility: 'auto',
+        containIntrinsicSize: height,
       }}
     >
-      {visible && children}
+      {visible ? children : null}
     </div>
   );
 };
 
-function ServiceDynamic({
+export default function ServiceDynamic({
   slugUrl: propSlugUrl,
   initialData = null,
   subServices = [],
@@ -132,22 +87,28 @@ function ServiceDynamic({
   const [error, setError] = useState(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
 
+  // Passive scroll listener for smooth performance
   useEffect(() => {
     const handleScroll = () => {
       setShowScrollButton(window.scrollY > 600);
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth',
-    });
-  };
+  const scrollToTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
+  // Sync subServices prop updates
+  useEffect(() => {
+    if (Array.isArray(subServices) && subServices.length > 0) {
+      setEventServices(subServices);
+    }
+  }, [subServices]);
+
+  // Fetch Service Data if initialData is not available
   useEffect(() => {
     if (initialData) {
       setLoading(false);
@@ -157,40 +118,97 @@ function ServiceDynamic({
       return;
     }
 
+    let isMounted = true;
+
     const fetchService = async () => {
       try {
         setLoading(true);
         const response = await apiGetServicePageBySlugUrl(slugUrl);
 
-        if (response?.data?.success) {
-          const fetchedData = response.data.data;
-          setServiceData(fetchedData);
+        if (isMounted) {
+          if (response?.data?.success) {
+            const fetchedData = response.data.data;
+            setServiceData(fetchedData);
 
-          // Populate subServices from fetched data if prop subServices is empty
-          if (Array.isArray(fetchedData?.subServices) && fetchedData.subServices.length > 0) {
-            setEventServices(fetchedData.subServices);
+            if (Array.isArray(fetchedData?.subServices) && fetchedData.subServices.length > 0) {
+              setEventServices(fetchedData.subServices);
+            }
+          } else {
+            setError(response?.data?.message || 'Service not found');
           }
-        } else {
-          setError(response?.data?.message || 'Service not found');
         }
       } catch (err) {
-        console.error('Failed to load service page:', err);
-        setError('Failed to load service page');
+        if (isMounted) {
+          console.error('Failed to load service page:', err);
+          setError('Failed to load service page');
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     if (slugUrl) {
       fetchService();
     }
+
+    return () => {
+      isMounted = false;
+    };
   }, [slugUrl, initialData]);
 
-  useEffect(() => {
-    if (Array.isArray(subServices) && subServices.length > 0) {
-      setEventServices(subServices);
+  // Extract variables with defaults
+  const {
+    basicInfo = {},
+    content = {},
+    seo = {},
+    reviews = [],
+    topSearches = [],
+    faqs = [],
+    ratingSchema = {},
+  } = serviceData || {};
+
+  const packages = useMemo(
+    () => serviceData?.packages || serviceData?.pricing?.packages || [],
+    [serviceData]
+  );
+
+  const canonicalUrl = `https://phozt.com/${basicInfo?.slugUrl || slugUrl || ''}`;
+  const metaDescription = seo?.metaDescription || `Find the best ${basicInfo?.pageTitle || 'Service'}`;
+
+  // Memoized Schema Generators
+  const faqSchema = useMemo(() => {
+    if (!faqs || faqs.length === 0) return null;
+    try {
+      return buildFaqSchema(faqs);
+    } catch (err) {
+      console.error('Error generating FAQ Schema:', err);
+      return null;
     }
-  }, [subServices]);
+  }, [faqs]);
+
+  const aggregateRatingSchema = useMemo(() => {
+    if (!serviceData) return null;
+    try {
+      const safeRatingValue = typeof ratingSchema === 'object' ? ratingSchema?.value || 4.9 : ratingSchema;
+      const safeReviewCount = typeof ratingSchema === 'object' ? ratingSchema?.reviews || reviews.length : reviews.length;
+
+      return buildRatingSchema({
+        ratingSchema: {
+          value: safeRatingValue,
+          reviews: safeReviewCount,
+        },
+        reviews,
+        pageTitle: basicInfo?.pageTitle || 'Phozt Services',
+        description: metaDescription,
+        url: canonicalUrl,
+        businessName: 'Phozt',
+        areaServed: 'Bangalore',
+      });
+    } catch (err) {
+      console.error('Error generating Rating Schema:', err);
+      return null;
+    }
+  }, [serviceData, ratingSchema, reviews, basicInfo?.pageTitle, metaDescription, canonicalUrl]);
 
   if (loading) {
     return (
@@ -207,7 +225,7 @@ function ServiceDynamic({
           <h2 className="text-3xl font-bold mb-4">Service Not Found</h2>
           <button
             onClick={() => router.push('/')}
-            className="px-6 py-3 rounded-lg bg-pink-500 text-white"
+            className="px-6 py-3 rounded-lg bg-pink-500 text-white hover:bg-pink-600 transition-colors"
           >
             Go Home
           </button>
@@ -216,104 +234,49 @@ function ServiceDynamic({
     );
   }
 
-  const {
-    basicInfo = {},
-    content = {},
-    seo = {},
-    reviews = [],
-    topSearches = [],
-    faqs = [],
-    ratingSchema = {},
-  } = serviceData;
-
-  const packages =
-    serviceData?.packages ||
-    serviceData?.pricing?.packages ||
-    [];
-
-  const canonicalUrl = `https://phozt.com/${basicInfo?.slugUrl || slugUrl}`;
-
-  const metaDescription =
-    seo?.metaDescription ||
-    `Find the best ${basicInfo?.pageTitle || 'Service'}`;
-
-  // Safe schema execution to avoid passing non-primitive objects to JSON-LD script
-  let faqSchema = null;
-  try {
-    faqSchema = buildFaqSchema(faqs);
-  } catch (err) {
-    console.error("Error generating FAQ Schema:", err);
-  }
-
-  let aggregateRatingSchema = null;
-  try {
-    // Standardize rating values for schema payload
-    const safeRatingValue = typeof ratingSchema === 'object' ? ratingSchema?.value || 4.9 : ratingSchema;
-    const safeReviewCount = typeof ratingSchema === 'object' ? ratingSchema?.reviews || reviews.length : reviews.length;
-
-    aggregateRatingSchema = buildRatingSchema({
-      ratingSchema: {
-        value: safeRatingValue,
-        reviews: safeReviewCount,
-      },
-      reviews,
-      pageTitle: basicInfo?.pageTitle || 'Phozt Services',
-      description: metaDescription,
-      url: canonicalUrl,
-      businessName: 'Phozt',
-      areaServed: 'Bangalore',
-    });
-  } catch (err) {
-    console.error("Error generating Rating Schema:", err);
-  }
-
   return (
     <div className="min-h-screen bg-gray-50">
       {faqSchema && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(faqSchema),
-          }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
         />
       )}
 
       {aggregateRatingSchema && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(aggregateRatingSchema),
-          }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(aggregateRatingSchema) }}
         />
       )}
 
       <Hero homeData={serviceData} />
 
-{packages.length > 0 && (
-  <LazySection height="450px">
-    <ServicePackages packages={packages} />
-  </LazySection>
-)}
+      {packages.length > 0 && (
+        <LazySection height="450px">
+          <DynamicServicePackages packages={packages} />
+        </LazySection>
+      )}
 
       {eventServices.length > 0 && (
-        <EventSubServices
+        <DynamicEventSubServices
           title={`${basicInfo?.pageTitle || 'Event'} Services`}
           description="Explore our professional services designed for your event needs."
           services={eventServices}
         />
       )}
 
-     <LazySection height="450px">
-  <OtherServices />
-</LazySection>
+      <LazySection height="450px">
+        <DynamicOtherServices />
+      </LazySection>
 
       <LazySection height="550px">
-        <ReviewsSlider reviews={reviews} />
+        <DynamicReviewsSlider reviews={reviews} />
       </LazySection>
 
       <div className="max-w-7xl mx-auto py-8 px-4">
         <LazySection height="500px">
-          <TopArticles
+          <DynamicTopArticles
             serviceName={basicInfo?.pageTitle || 'Service'}
             topSearches={topSearches}
           />
@@ -322,7 +285,7 @@ function ServiceDynamic({
 
       <div className="max-w-7xl mx-auto py-8 px-4">
         <LazySection height="500px">
-          <FaqSection
+          <DynamicFaqSection
             faqs={faqs}
             title={`${basicInfo?.pageTitle || 'Service'} FAQs`}
           />
@@ -331,14 +294,15 @@ function ServiceDynamic({
 
       <div className="max-w-7xl mx-auto pb-20 px-4">
         <LazySection height="700px">
-          <AboutUs content={content} />
+          <DynamicAboutUs content={content} />
         </LazySection>
       </div>
 
       {showScrollButton && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-6 right-6 h-12 w-12 rounded-full bg-gray-300 shadow-lg flex items-center justify-center text-white hover:bg-gray-400 transition-all duration-300 z-50"
+          aria-label="Scroll to top"
+          className="fixed bottom-6 right-6 h-12 w-12 rounded-full bg-gray-800 shadow-lg flex items-center justify-center text-white hover:bg-gray-700 transition-all duration-300 z-50"
         >
           <ChevronUp className="h-6 w-6" />
         </button>
@@ -346,5 +310,3 @@ function ServiceDynamic({
     </div>
   );
 }
-
-export default ServiceDynamic;

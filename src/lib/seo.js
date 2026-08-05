@@ -1,5 +1,9 @@
 import UserAPI from "@/helper/api";
 
+// =====================================================
+// CONSTANTS & DEFAULTS
+// =====================================================
+
 export const SITE_URL = "https://phozt.com";
 export const SITE_NAME = "Phozt";
 
@@ -14,33 +18,31 @@ export const DEFAULT_KEYWORDS =
 
 export const DEFAULT_OG_IMAGE = "/phozt.png";
 
-
+// =====================================================
+// UTILITY HELPERS
+// =====================================================
 
 export const absoluteUrl = (path = "/") => {
-
   if (!path) return SITE_URL;
-
   if (/^https?:\/\//i.test(path)) return path;
-
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
-
 };
 
-
-
 export const normalizeKeywords = (keywords) => {
-
   if (!keywords) return DEFAULT_KEYWORDS;
-
   if (Array.isArray(keywords)) {
     return keywords.filter(Boolean).join(", ");
   }
-
   return String(keywords);
-
 };
 
+export const unwrapData = (response) => {
+  return response?.data?.data || response?.data || null;
+};
 
+// =====================================================
+// NEXT.JS METADATA CREATOR
+// =====================================================
 
 export const createMetadata = ({
   title = DEFAULT_TITLE,
@@ -51,453 +53,177 @@ export const createMetadata = ({
   type = "website",
   noIndex = false,
 } = {}) => {
-
-
   const url = absoluteUrl(path);
-
   const imageUrl = absoluteUrl(image);
-
 
   const socialTitle =
     typeof title === "string"
       ? title
-      : title?.default ||
-        title?.absolute ||
-        DEFAULT_TITLE;
-
-
+      : title?.default || title?.absolute || DEFAULT_TITLE;
 
   return {
-
     metadataBase: new URL(SITE_URL),
-
-
     title,
-
-
     description,
-
-
-    keywords:
-      normalizeKeywords(keywords),
-
-
-
-    alternates:{
-      canonical:url,
+    keywords: normalizeKeywords(keywords),
+    alternates: {
+      canonical: url,
     },
-
-
-
-    robots:{
-      index:!noIndex,
-      follow:!noIndex,
+    robots: {
+      index: !noIndex,
+      follow: !noIndex,
     },
-
-
-
-    openGraph:{
-
-      title:socialTitle,
-
+    openGraph: {
+      title: socialTitle,
       description,
-
       url,
-
-      siteName:SITE_NAME,
-
+      siteName: SITE_NAME,
       type,
-
-      images:[
+      images: [
         {
-          url:imageUrl,
-          width:1200,
-          height:630,
-          alt:title,
-        }
-      ]
-
+          url: imageUrl,
+          width: 1200,
+          height: 630,
+          alt: socialTitle,
+        },
+      ],
     },
-
-
-
-    twitter:{
-
-      card:"summary_large_image",
-
-      title:socialTitle,
-
+    twitter: {
+      card: "summary_large_image",
+      title: socialTitle,
       description,
-
-      images:[imageUrl],
-
+      images: [imageUrl],
     },
-
-
   };
-
 };
 
-
-
-export const unwrapData = (response)=>{
-
-  return (
-    response?.data?.data ||
-    response?.data ||
-    null
-  );
-
-};
-
-
-
 // =====================================================
-// HOMEPAGE FETCH
+// DATA FETCHERS
 // =====================================================
 
-export const fetchHomePageForDefaultCity = async()=>{
+/**
+ * Fetches default city homepage data with fallback slug fetching
+ */
+export const fetchHomePageForDefaultCity = async () => {
+  try {
+    const citiesResponse = await UserAPI.get("/cities/active-cities");
+    const citiesData = unwrapData(citiesResponse);
 
+    const cities = Array.isArray(citiesData)
+      ? citiesData
+      : citiesData?.cities || [];
 
-try{
+    const city = cities.find((item) => item?.active !== false) || cities[0] || null;
 
+    // 1. Try location-based homepage first
+    if (city?._id || city?.id) {
+      try {
+        const locationId = city._id || city.id;
+        const homeResponse = await UserAPI.get(`/pages/location/${locationId}`);
+        const homeData = unwrapData(homeResponse);
 
-console.log("Fetching cities...");
-
-
-
-const citiesResponse =
-await UserAPI.get(
-"/cities/active-cities"
-);
-
-
-
-const citiesData =
-unwrapData(citiesResponse);
-
-
-
-const cities =
-Array.isArray(citiesData)
-? citiesData
-: citiesData?.cities || [];
-
-
-
-const city =
-cities.find(
-(item)=>item?.active !== false
-)
-||
-cities[0]
-||
-null;
-
-
-
-console.log(
-"Selected city:",
-city
-);
-
-
-
-
-
-// 1. Try city based homepage
-
-if(city){
-  try{
-    const homeResponse = await UserAPI.get(`/pages/location/${city._id || city.id}`);
-    const homeData = unwrapData(homeResponse);
-
-    if(homeData && homeData.hasHomepage !== false && homeData.basicInfo){
-      return { city, data:homeData };
+        if (homeData && homeData.hasHomepage !== false && homeData.basicInfo) {
+          return { city, data: homeData };
+        }
+      } catch (cityError) {
+        // Fallback silently to default homepage endpoint
+      }
     }
-  }catch(cityError){
-    console.log("City homepage not found, using default homepage");
+
+    // 2. Fetch default homepage summary
+    const defaultHomeResponse = await UserAPI.get("/pages/all");
+    const defaultData = unwrapData(defaultHomeResponse);
+
+    const homepageSummary =
+      defaultData?.homepages?.[0] ||
+      defaultData?.homePages?.[0] ||
+      defaultData?.[0] ||
+      null;
+
+    const slug = homepageSummary?.basicInfo?.slugUrl;
+
+    // Fetch full page details using slug if summary returned
+    if (slug) {
+      try {
+        const fullHomeResponse = await UserAPI.get(`/pages/slug/${slug}`);
+        const fullData = unwrapData(fullHomeResponse);
+
+        if (fullData) {
+          return { city, data: fullData };
+        }
+      } catch (fullFetchError) {
+        console.error(
+          "Failed to fetch full homepage by slug:",
+          fullFetchError?.message
+        );
+      }
+    }
+
+    return { city, data: homepageSummary };
+  } catch (error) {
+    console.error("Homepage fetch failed:", {
+      message: error?.message,
+      status: error?.response?.status,
+      url: `${error?.config?.baseURL || ""}${error?.config?.url || ""}`,
+    });
+    throw error;
   }
-}
+};
 
-
-
-
-// 2. Fallback homepage API — /pages/all only returns a stripped-down
-// summary (no reviews, no faqs, several content fields excluded).
-// Use its slugUrl to fetch the FULL document via the slug endpoint,
-// which returns the complete unstripped homepage.
-
-const defaultHomeResponse =
-await UserAPI.get(
-"/pages/all"
-);
-
-
-
-const defaultData =
-unwrapData(defaultHomeResponse);
-
-
-
-const homepageSummary =
-defaultData?.homepages?.[0]
-||
-defaultData?.homePages?.[0]
-||
-defaultData?.[0]
-||
-null;
-
-
-
-const slug =
-homepageSummary?.basicInfo?.slugUrl;
-
-
-
-if(slug){
-
-  try{
-
-    const fullHomeResponse =
-      await UserAPI.get(
-        `/pages/slug/${slug}`
-      );
-
-
-    const fullData =
-      unwrapData(fullHomeResponse);
-
-
-    if(fullData){
-
-      return {
-
-        city,
-
-        data:fullData,
-
-      };
-
-    }
-
-  }catch(fullFetchError){
-
-    console.error(
-      "Failed to fetch full homepage by slug:",
-      fullFetchError?.message
+/**
+ * Fetches Service Page content by Slug
+ */
+export const fetchServicePage = async (slugUrl) => {
+  if (!slugUrl) return null;
+  try {
+    const response = await UserAPI.get(
+      `/pages/service/slug-url/${slugUrl}?includeDrafts=false`
     );
-
+    return unwrapData(response);
+  } catch (error) {
+    console.error("Failed service SEO fetch:", error?.message);
+    return null;
   }
-
-}
-
-
-
-return {
-
-
-city,
-
-
-data:homepageSummary,
-
-
 };
 
-
-
-}catch(error){
-
-
-console.error(
-"Homepage fetch failed"
-);
-
-
-console.log(
-"STATUS:",
-error.response?.status
-);
-
-
-console.log(
-"URL:",
-error.config?.baseURL +
-error.config?.url
-);
-
-
-throw error;
-
-
-}
-
-
+/**
+ * Fetches Vendor Page details by Vendor Slug
+ */
+export const fetchVendorPage = async (vendorSlug) => {
+  if (!vendorSlug) return null;
+  try {
+    const response = await UserAPI.get(`/pages/vendor/${vendorSlug}`);
+    return unwrapData(response);
+  } catch (error) {
+    console.error("Failed vendor SEO fetch:", error?.message);
+    return null;
+  }
 };
 
-
-
-
-// =====================================================
-// SERVICE PAGE
-// =====================================================
-
-export const fetchServicePage = async(slugUrl)=>{
-
-
-try{
-
-
-const response =
-await UserAPI.get(
-`/pages/service/slug-url/${slugUrl}?includeDrafts=false`
-);
-
-
-return unwrapData(response);
-
-
-
-}catch(error){
-
-
-console.error(
-"Failed service SEO fetch:",
-error?.message
-);
-
-
-return null;
-
-
-}
-
-
+/**
+ * Fetches Service Vendor Page details
+ */
+export const fetchServiceVendorPage = async (vendorSlug) => {
+  if (!vendorSlug) return null;
+  try {
+    const response = await UserAPI.get(`/pages/service/vendor/${vendorSlug}`);
+    return unwrapData(response);
+  } catch (error) {
+    console.error("Failed service vendor SEO fetch:", error?.message);
+    return null;
+  }
 };
 
-
-
-
-// =====================================================
-// VENDOR PAGE
-// =====================================================
-
-export const fetchVendorPage = async(vendorSlug)=>{
-
-
-try{
-
-
-const response =
-await UserAPI.get(
-`/pages/vendor/${vendorSlug}`
-);
-
-
-return unwrapData(response);
-
-
-
-}catch(error){
-
-
-console.error(
-"Failed vendor SEO fetch:",
-error?.message
-);
-
-
-return null;
-
-
-}
-
-
-};
-
-
-
-
-// =====================================================
-// SERVICE VENDOR
-// =====================================================
-
-export const fetchServiceVendorPage = async(vendorSlug)=>{
-
-
-try{
-
-
-const response =
-await UserAPI.get(
-`/pages/service/vendor/${vendorSlug}`
-);
-
-
-
-return unwrapData(response);
-
-
-
-}catch(error){
-
-
-console.error(
-"Failed service vendor SEO fetch:",
-error?.message
-);
-
-
-return null;
-
-
-}
-
-
-};
-
-
-
-
-// =====================================================
-// ARTICLE
-// =====================================================
-
-export const fetchArticle = async(articleId)=>{
-
-
-try{
-
-
-const response =
-await UserAPI.get(
-`/articles/${articleId}`
-);
-
-
-
-return (
-response?.data?.article ||
-unwrapData(response)
-);
-
-
-
-}catch(error){
-
-
-console.error(
-"Failed article SEO fetch:",
-error?.message
-);
-
-
-return null;
-
-
-}
-
-
+/**
+ * Fetches Article details by ID
+ */
+export const fetchArticle = async (articleId) => {
+  if (!articleId) return null;
+  try {
+    const response = await UserAPI.get(`/articles/${articleId}`);
+    return response?.data?.article || unwrapData(response);
+  } catch (error) {
+    console.error("Failed article SEO fetch:", error?.message);
+    return null;
+  }
 };
