@@ -1,3 +1,5 @@
+// [NEXT] /Users/personal/Desktop/phozt-next/phozt-next/src/app/layout.js
+
 import "./globals.css";
 import Script from "next/script";
 import Providers from "@/components/Providers";
@@ -12,45 +14,77 @@ import {
   SITE_URL,
 } from "@/lib/seo";
 
-export const metadata = {
-  ...createMetadata({
-    title: {
-      default: DEFAULT_TITLE,
-      template: `%s | ${SITE_NAME}`,
-    },
-    description: DEFAULT_DESCRIPTION,
-    keywords: DEFAULT_KEYWORDS,
-    path: "/",
-  }),
+// Base URL for the backend API (server-side fetch, not axios/import.meta.env
+// since that's Vite-only and won't work inside Next.js).
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://phozt.com/api";
 
-  applicationName: SITE_NAME,
-  category: "Photography services",
+// Fallback icon if the API call fails or siteIcon hasn't been set yet.
+const FALLBACK_ICON = "/logo.png";
 
-  authors: [
-    {
-      name: SITE_NAME,
-      url: SITE_URL,
-    },
-  ],
+async function getSiteIcon() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/header/header`, {
+      // Revalidate periodically instead of caching forever, so admin
+      // changes show up without needing a full redeploy.
+      next: { revalidate: 60 },
+    });
 
-  creator: SITE_NAME,
-  publisher: SITE_NAME,
+    if (!res.ok) {
+      return FALLBACK_ICON;
+    }
 
-  verification: {
-    other: {
-      "msvalidate.01": "8F204515093CA110A416E68A551D1CE7",
-    },
-  },
+    const json = await res.json();
+    const siteIcon = json?.data?.logoSettings?.siteIcon;
 
-  // ✅ Updated website icons
-  icons: {
-    icon: [
-      { url: "/logo.png", type: "image/png" },
+    return siteIcon || FALLBACK_ICON;
+  } catch (error) {
+    console.error("Failed to fetch site icon for metadata:", error);
+    return FALLBACK_ICON;
+  }
+}
+
+export async function generateMetadata() {
+  const siteIcon = await getSiteIcon();
+
+  return {
+    ...createMetadata({
+      title: {
+        default: DEFAULT_TITLE,
+        template: `%s | ${SITE_NAME}`,
+      },
+      description: DEFAULT_DESCRIPTION,
+      keywords: DEFAULT_KEYWORDS,
+      path: "/",
+    }),
+
+    applicationName: SITE_NAME,
+    category: "Photography services",
+
+    authors: [
+      {
+        name: SITE_NAME,
+        url: SITE_URL,
+      },
     ],
-    shortcut: "/logo.png",
-    apple: "/logo.png",
-  },
-};
+
+    creator: SITE_NAME,
+    publisher: SITE_NAME,
+
+    verification: {
+      other: {
+        "msvalidate.01": "8F204515093CA110A416E68A551D1CE7",
+      },
+    },
+
+    // ✅ Website icons — now dynamically pulled from admin-managed siteIcon,
+    // falling back to the static /logo.png if unset or the API call fails.
+    icons: {
+      icon: [{ url: siteIcon, type: "image/png" }],
+      shortcut: siteIcon,
+      apple: siteIcon,
+    },
+  };
+}
 
 export default function RootLayout({ children }) {
   return (

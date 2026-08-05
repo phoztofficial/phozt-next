@@ -102,18 +102,12 @@ export default async function ServicePage({ params }) {
 
 
 
-  return (
-
-    <Service
-
-      slugUrl={slugUrl}
-
-      initialData={initialData}
-
-      subServices={subServices}
-
-    />
-
-  );
+return (
+  <Service
+    slugUrl={slugUrl}
+    initialData={initialData}
+    subServices={subServices}
+  />
+);
 
 }

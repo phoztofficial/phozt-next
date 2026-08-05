@@ -4,34 +4,29 @@ import React from 'react';
 import Image from 'next/image';
 import { Star, MessageSquare } from 'lucide-react';
 
-const DEFAULT_ICON = '/images/default-service-icon.svg';
+const DEFAULT_ICON = '/photo.png';
 
 export default function EventSubServices({
-  title = 'Find the Perfect Event Planning Solution',
+  title = 'Our Services',
   description = '',
   services = [],
-  packages = [],
 }) {
-  const cards = Array.isArray(services) && services.length > 0
-    ? services
-    : Array.isArray(packages)
-    ? packages
-    : [];
-
-  if (cards.length === 0) return null;
+  if (!Array.isArray(services) || services.length === 0) {
+    return null;
+  }
 
   return (
-    <section className="w-full bg-white py-16">
+    <section className="w-full bg-white py-16 text-black">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* Heading */}
-        <div className="max-w-3xl mx-auto text-center mb-14">
-          <h2 className="text-3xl md:text-4xl font-bold text-gray-900">
+        <div className="text-center max-w-3xl mx-auto mb-12">
+          <h2 className="text-4xl font-bold text-gray-900">
             {title}
           </h2>
 
           {description && (
-            <p className="mt-4 text-base leading-7 text-gray-500">
+            <p className="mt-4 text-gray-500">
               {description}
             </p>
           )}
@@ -39,95 +34,132 @@ export default function EventSubServices({
 
         {/* Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {cards.map((card, index) => (
+
+          {services.map((service, index) => (
+
             <div
-              key={card._id || `${card.title}-${index}`}
-              className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:shadow-md"
+              key={service._id || index}
+              className="rounded-3xl border border-gray-200 bg-white shadow-sm hover:shadow-xl hover:shadow-blue-300 transition-all duration-300 p-8 flex flex-col justify-between"
             >
+
               <div>
 
                 {/* Top */}
-                <div className="flex items-start justify-between">
+                <div className="flex justify-between items-start">
 
-                  <span className="inline-flex rounded-full bg-gray-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-gray-700">
-                    {card.category || 'Corporate'}
+                  <span className="px-3 py-1 rounded-full bg-gray-100 text-xs font-bold uppercase">
+                    {service.category || 'Event'}
                   </span>
 
-                  <div className="flex h-12 w-12 items-center justify-center">
+                  <div className="relative w-14 h-14">
 
-                    {card.icon ? (
-                      <Image
-                        src={card.icon}
-                        alt={card.title || 'Service'}
-                        width={48}
-                        height={48}
-                        className="object-contain"
-                        unoptimized
-                      />
-                    ) : (
-                      <Image
-                        src={DEFAULT_ICON}
-                        alt="Service"
-                        width={40}
-                        height={40}
-                      />
-                    )}
+                    <Image
+                      src={
+                        service.icon ||
+                        service.image ||
+                        service.subServiceImage ||
+                        DEFAULT_ICON
+                      }
+                      alt={
+                        service.title ||
+                        service.subServiceName ||
+                        'Service'
+                      }
+                      fill
+                      className="object-contain"
+                      unoptimized
+                    />
 
                   </div>
+
                 </div>
 
                 {/* Title */}
-                <h3 className="mt-5 text-3xl font-bold text-gray-900">
-                  {card.title}
+                <h3 className="mt-6 text-3xl font-bold text-black">
+
+                  {service.title ||
+                    service.subServiceName ||
+                    service.name}
+
                 </h3>
 
                 {/* Description */}
-                <p className="mt-3 text-sm leading-7 text-gray-500">
-                  {card.description}
+                <p className="mt-4 text-gray-500 leading-7">
+
+                  {service.description ||
+                    service.subServiceDescription ||
+                    'Professional event service provided by Phozt.'}
+
                 </p>
 
                 {/* Stats */}
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-6 flex flex-wrap gap-3">
 
-                  <span className="rounded-md border border-gray-200 px-3 py-1 text-xs text-gray-600">
-                    {card.eventsCount || '195+ Events'}
+                  <span className="border rounded-lg px-3 py-2 text-sm font-medium">
+
+                    {service.stats?.events ||
+                      service.eventsCount ||
+                      '150+ Events'}
+
                   </span>
 
-                  <span className="rounded-md border border-gray-200 px-3 py-1 text-xs text-gray-600">
-                    {card.durationRange || '30-90 Days'}
+                  <span className="border rounded-lg px-3 py-2 text-sm font-medium">
+
+                    {service.stats?.duration ||
+                      service.durationRange ||
+                      '30-90 Days'}
+
                   </span>
 
-                  <span className="rounded-md border border-gray-200 px-3 py-1 text-xs text-gray-600">
-                    {card.startingPrice || 'From ₹2.5L'}
+                  <span className="border rounded-lg px-3 py-2 text-sm font-medium">
+
+                    {service.stats?.price ||
+                      service.price ||
+                      service.startingPrice ||
+                      'Custom Pricing'}
+
                   </span>
 
                 </div>
 
                 {/* Included Services */}
+                <div className="mt-8 border-t border-gray-200 pt-6">
 
-                <div className="mt-6 border-t pt-5">
-
-                  <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+                  <p className="text-xs uppercase tracking-wider text-gray-400 mb-3">
                     Included Services
                   </p>
 
                   <div className="flex flex-wrap gap-2">
 
-                    {(card.includedServices || [])
-                      .slice(0, 4)
-                      .map((service, idx) => (
-                        <span
-                          key={idx}
-                          className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-700"
-                        >
-                          {service}
-                        </span>
-                      ))}
+                    {(service.includedServices || []).length > 0 ? (
 
-                    {(card.includedServices || []).length > 4 && (
-                      <span className="text-xs font-semibold text-gray-800">
-                        +{card.includedServices.length - 4} More
-                      </span>
+                      service.includedServices.map((item, i) => (
+
+                        <span
+                          key={i}
+                          className="bg-gray-100 rounded-full px-3 py-1 text-sm"
+                        >
+                          {item}
+                        </span>
+
+                      ))
+
+                    ) : (
+
+                      <>
+                        <span className="bg-gray-100 rounded-full px-3 py-1 text-sm">
+                          Consultation
+                        </span>
+
+                        <span className="bg-gray-100 rounded-full px-3 py-1 text-sm">
+                          Planning
+                        </span>
+
+                        <span className="bg-gray-100 rounded-full px-3 py-1 text-sm">
+                          Execution
+                        </span>
+                      </>
+
                     )}
 
                   </div>
@@ -135,46 +167,65 @@ export default function EventSubServices({
                 </div>
 
                 {/* Rating */}
-
-                <div className="mt-5 flex items-center gap-2">
+                <div className="mt-6 flex items-center gap-2">
 
                   <Star
-                    size={14}
-                    className="fill-black text-black"
+                    size={16}
+                    className="fill-yellow-500 text-yellow-500"
                   />
 
-                  <span className="text-sm font-semibold">
-                    {card.rating || 4.9}
+                  <span className="font-semibold">
+
+                    {service.rating?.value ||
+                      service.ratingValue ||
+                      4.9}
+
                   </span>
 
-                  <span className="text-sm text-gray-400">
-                    ({card.reviewCount || 230} Reviews)
+                  <span className="text-gray-500">
+
+                    (
+                    {service.rating?.reviews ||
+                      service.reviewCount ||
+                      120}
+                    {' '}Reviews)
+
                   </span>
 
                 </div>
 
               </div>
+                            {/* Buttons */}
+              <div className="mt-8 border-t border-gray-200 pt-6 flex flex-col sm:flex-row gap-3">
 
-              {/* Buttons */}
+                <button className="flex-1 bg-black text-white rounded-xl py-3 font-semibold hover:bg-gray-800 transition">
 
-              <div className="mt-6 flex flex-col gap-3 border-t pt-5 sm:flex-row">
+                  {service.buttons?.packageText ||
+                    service.buttonTitle ||
+                    'Explore Packages'}
 
-                <button className="flex-1 rounded-xl bg-black py-3 text-sm font-semibold text-white hover:bg-gray-800">
-                  Explore Packages
                 </button>
 
-                <button className="flex-1 rounded-xl border border-gray-300 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-50">
-                  Get Free Quote
+                <button className="flex-1 border border-gray-300 rounded-xl py-3 font-semibold text-black hover:bg-gray-100 transition">
+
+                  {service.buttons?.quoteText ||
+                    service.quoteButtonTitle ||
+                    'Get Free Quote'}
+
                 </button>
 
-                <button className="flex h-12 w-full items-center justify-center rounded-xl border border-gray-300 hover:bg-gray-50 sm:w-12">
+                <button className="w-full sm:w-12 h-12 border border-gray-300 rounded-xl flex items-center justify-center hover:bg-gray-100 transition">
+
                   <MessageSquare size={18} />
+
                 </button>
 
               </div>
 
             </div>
+
           ))}
+
         </div>
 
       </div>

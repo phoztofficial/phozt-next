@@ -985,42 +985,22 @@ UserAPI.get(
 // =====================================================
 
 
-export async function apiGetPublicSubServices(){
+export async function apiGetPublicSubServices() {
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_API_URL}/navigation/subservice-get-all`,
+    {
+      cache: "no-store",
+    }
+  );
 
+  if (!res.ok) {
+    throw new Error("Failed to fetch sub services");
+  }
 
-const res =
-await fetch(
+  const json = await res.json();
 
-`${process.env.NEXT_PUBLIC_API_URL}/navigation/public/subservices`,
-
-{
-cache:"no-store"
+  return json.data || [];
 }
-
-);
-
-
-
-if(!res.ok){
-
-throw new Error(
-"Failed to fetch sub services"
-);
-
-}
-
-
-
-const json =
-await res.json();
-
-
-
-return json.data || [];
-
-
-}
-
 
 
 
