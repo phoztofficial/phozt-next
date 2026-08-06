@@ -13,12 +13,12 @@ export const BOOK_STEPS = [
     id: 1,
     title: "Tell Us About Your Event",
     description:
-      "Share Your event type, location, and requirements.",
+      "Share your event type, location, and requirements.",
     icon: CalendarDays,
   },
   {
     id: 2,
-    title: "Connect With Our team",
+    title: "Connect With Our Team",
     description:
       "Browse portfolios, ratings, pricing, and reviews.",
     icon: ClipboardCheck,
@@ -27,14 +27,14 @@ export const BOOK_STEPS = [
     id: 3,
     title: "Book Event",
     description:
-      "communication with profesionals, and confirm your booking.",
+      "Communicate with professionals, and confirm your booking.",
     icon: Headphones,
   },
   {
     id: 4,
     title: "Celebrate Your Event",
     description:
-      "Enjoy your event our professionals handle the Event.",
+      "Enjoy your event while our professionals handle the details.",
     icon: CheckCircle,
   },
 ];
@@ -67,13 +67,13 @@ export const STATS = [
   {
     id: 1,
     value: "1500+",
-    label: "Events managed",
+    label: "Events Managed",
     icon: CheckCircle,
   },
   {
     id: 2,
     value: "4.9",
-    label: "Avg.satisfaction",
+    label: "Avg. Satisfaction",
     icon: Clock,
   },
   {

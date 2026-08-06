@@ -16,7 +16,10 @@ const getShortText = (text = '', limit = 120) => {
   return plain.length > limit ? `${plain.substring(0, limit)}...` : plain;
 };
 
-export default function TopArticles({ serviceName = 'Service' }) {
+export default function TopArticles({
+  serviceName = 'Service',
+  title: customTitle,
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const { selectedCity } = useCity();
@@ -73,88 +76,88 @@ export default function TopArticles({ serviceName = 'Service' }) {
     [router]
   );
 
-  const title = useMemo(() => {
-    return pageType === 'home'
-      ? 'Planning Tips, Inspiration & Expert Guides'
-      : `Articles About ${serviceName}`;
-  }, [pageType, serviceName]);
+const title = "Planning Tips, Inspiration & Expert Guides";
+  // Precompute image URL, formatted date, and excerpt once per `articles`
+  // change instead of recalculating them inline on every render of the list.
+  const displayArticles = useMemo(() => {
+    return articles.map((article) => ({
+      ...article,
+      imageUrl: optimizedImageUrl(
+        article.featuredImages?.[0] || 'https://via.placeholder.com/800x500?text=No+Image',
+        800
+      ),
+      formattedDate: new Date(article.createdAt).toLocaleDateString('en-US', {
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric',
+      }),
+      shortExcerpt: getShortText(article.excerpt || article.articleContent, 120),
+    }));
+  }, [articles]);
 
-  if (!articles.length) return null;
+  if (!displayArticles.length) return null;
 
   return (
-    <section className="bg-white py-10">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-8">
-        <h2 className="text-center text-3xl font-bold text-gray-900 sm:text-left sm:text-4xl lg:text-5xl">
-          {title}
-        </h2>
-      </div>
+    <section className="bg-white py-6 sm:py-10">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-4 sm:mb-8">
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {articles.map((article) => {
-            const imageUrl = optimizedImageUrl(
-              article.featuredImages?.[0] || 'https://via.placeholder.com/800x500?text=No+Image',
-              800
-            );
+  <h2 className="text-center text-xl font-bold text-gray-900 sm:text-left sm:text-4xl lg:text-5xl">
+    {title}
+  </h2>
+</div>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8 mt-20">
+          {displayArticles.map((article) => (
+            <article key={article._id} className="flex h-full">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => handleOpenArticle(article._id)}
+                onKeyDown={(e) => e.key === 'Enter' && handleOpenArticle(article._id)}
+                aria-label={`Read article: ${article.title}`}
+                className="group flex flex-1 cursor-pointer flex-col overflow-hidden rounded-lg sm:rounded-xl border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
+                  <Image
+                    src={article.imageUrl}
+                    alt={article.title || 'Article image'}
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
 
-            const formattedDate = new Date(article.createdAt).toLocaleDateString('en-US', {
-              month: 'short',
-              day: '2-digit',
-              year: 'numeric',
-            });
+                <div className="flex flex-1 flex-col p-3.5 sm:p-6">
+                  <span className="mb-2 sm:mb-4 inline-flex w-fit rounded-md border border-gray-300 bg-gray-50 px-2 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide text-gray-700">
+                    {article.pageCategory || 'ARTICLE'}
+                  </span>
 
-            return (
-              <article key={article._id} className="flex h-full">
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handleOpenArticle(article._id)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleOpenArticle(article._id)}
-                  aria-label={`Read article: ${article.title}`}
-                  className="group flex flex-1 cursor-pointer flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
-                    <Image
-                      src={imageUrl}
-                      alt={article.title || 'Article image'}
-                      fill
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      loading="lazy"
-                    />
-                  </div>
+                  <h3 className="line-clamp-2 text-base sm:text-2xl font-bold text-gray-900 transition-colors group-hover:text-blue-600">
+                    {article.title}
+                  </h3>
 
-                  <div className="flex flex-1 flex-col p-6">
-                    <span className="mb-4 inline-flex w-fit rounded-md border border-gray-300 bg-gray-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-700">
-                      {article.pageCategory || 'ARTICLE'}
-                    </span>
+                  <p className="mt-1.5 sm:mt-3 flex-1 line-clamp-2 sm:line-clamp-3 text-xs sm:text-base text-gray-600">
+                    {article.shortExcerpt}
+                  </p>
+                </div>
 
-                    <h3 className="line-clamp-2 text-2xl font-bold text-gray-900 transition-colors group-hover:text-blue-600">
-                      {article.title}
-                    </h3>
-
-                    <p className="mt-3 flex-1 line-clamp-3 text-gray-600">
-                      {getShortText(article.excerpt || article.articleContent, 120)}
+                <div className="flex items-center justify-between border-t border-gray-100 px-3.5 sm:px-6 py-3 sm:py-5">
+                  <div>
+                    <p className="text-xs sm:text-base font-semibold text-gray-900">
+                      {article.author || 'Phozt'}
                     </p>
+                    <p className="text-[10px] sm:text-sm text-gray-500">{article.formattedDate}</p>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-gray-100 px-6 py-5">
-                    <div>
-                      <p className="font-semibold text-gray-900">
-                        {article.author || 'Phozt'}
-                      </p>
-                      <p className="text-sm text-gray-500">{formattedDate}</p>
-                    </div>
-
-                    <div className="flex items-center gap-2 font-semibold text-gray-900 transition-colors group-hover:text-blue-600">
-                      <span>Read Article</span>
-                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                    </div>
+                  <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-base font-semibold text-gray-900 transition-colors group-hover:text-blue-600">
+                    <span>Read Article</span>
+                    <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:translate-x-1" />
                   </div>
                 </div>
-              </article>
-            );
-          })}
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>

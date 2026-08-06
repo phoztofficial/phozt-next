@@ -276,10 +276,11 @@ export default function ServiceDynamic({
 
       <div className="max-w-7xl mx-auto py-8 px-4">
         <LazySection height="500px">
-          <DynamicTopArticles
-            serviceName={basicInfo?.pageTitle || 'Service'}
-            topSearches={topSearches}
-          />
+  <DynamicTopArticles
+ 
+  serviceName={basicInfo?.pageTitle}
+  topSearches={topSearches}
+/>
         </LazySection>
       </div>
 

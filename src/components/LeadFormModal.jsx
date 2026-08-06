@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, Send } from "lucide-react";
 import { ToastContainer, toast } from "react-toastify";
 import { useRouter } from "next/navigation";
@@ -131,6 +132,19 @@ const LeadFormModal = ({
   },[
     otpTimer
   ]);
+
+
+
+  // Lock background scroll while modal is open, restore on close/unmount
+  useEffect(() => {
+    if (isOpen) {
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = originalOverflow;
+      };
+    }
+  }, [isOpen]);
 
 
 
@@ -629,7 +643,7 @@ const LeadFormModal = ({
   };
 
 
-return (
+return createPortal(
 <>
   {/* Lead Form Modal */}
   <div
@@ -641,7 +655,8 @@ return (
       justify-center
       bg-black/60
       backdrop-blur-sm
-      p-4
+      p-3
+      sm:p-4
     "
     onClick={onClose}
   >
@@ -650,10 +665,13 @@ return (
       className="
         relative
         w-full
-        max-w-md
-        max-h-[90vh]
+        max-w-sm
+        sm:max-w-md
+        max-h-[85vh]
+        sm:max-h-[90vh]
         overflow-y-auto
-        rounded-3xl
+        rounded-2xl
+        sm:rounded-3xl
         bg-white
         shadow-2xl
       "
@@ -667,8 +685,10 @@ return (
           bg-gradient-to-r
           from-[#0b0609]
           to-[#070707]
-          px-6
-          py-6
+          px-4
+          py-4
+          sm:px-6
+          sm:py-6
           text-white
         "
       >
@@ -677,10 +697,14 @@ return (
           onClick={onClose}
           className="
             absolute
-            right-4
-            top-4
-            h-9
-            w-9
+            right-3
+            top-3
+            sm:right-4
+            sm:top-4
+            h-7
+            w-7
+            sm:h-9
+            sm:w-9
             rounded-full
             bg-white/20
             hover:bg-white/30
@@ -689,14 +713,17 @@ return (
             justify-center
           "
         >
-          <X size={18}/>
+          <X size={15} className="sm:hidden" />
+          <X size={18} className="hidden sm:block" />
         </button>
 
 
         <h2
           className="
-          text-2xl
+          text-lg
+          sm:text-2xl
           font-bold
+          pr-8
           "
         >
           Get Free Quotes
@@ -705,7 +732,8 @@ return (
 
         <p
           className="
-          text-sm
+          text-xs
+          sm:text-sm
           mt-1
           text-white/90
           "
@@ -719,12 +747,12 @@ return (
 
 
       {/* Form */}
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
 
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-4"
+        className="space-y-3 sm:space-y-4"
       >
 
 
@@ -737,11 +765,16 @@ return (
           required
           className="
           w-full
-          h-12
-          rounded-xl
+          h-10
+          sm:h-12
+          rounded-lg
+          sm:rounded-xl
           border
           border-gray-200
-          px-4
+          px-3
+          sm:px-4
+          text-sm
+          sm:text-base
           text-black
           outline-none
           focus:border-[#060305]
@@ -764,11 +797,16 @@ return (
           required
           className="
           w-full
-          h-12
-          rounded-xl
+          h-10
+          sm:h-12
+          rounded-lg
+          sm:rounded-xl
           border
           border-gray-200
-          px-4
+          px-3
+          sm:px-4
+          text-sm
+          sm:text-base
           text-black
           outline-none
           focus:border-[#180d12]
@@ -784,11 +822,16 @@ return (
           onChange={handleChange}
           className="
           w-full
-          h-12
-          rounded-xl
+          h-10
+          sm:h-12
+          rounded-lg
+          sm:rounded-xl
           border
           border-gray-200
-          px-4
+          px-3
+          sm:px-4
+          text-sm
+          sm:text-base
           text-black
           outline-none
           focus:border-[#170f13]
@@ -802,14 +845,19 @@ return (
           placeholder="Requirement Details"
           value={formData.requirementDetails}
           onChange={handleChange}
-          rows={3}
+          rows={2}
           className="
           w-full
-          rounded-xl
+          rounded-lg
+          sm:rounded-xl
           border
           border-gray-200
-          px-4
-          py-3
+          px-3
+          sm:px-4
+          py-2
+          sm:py-3
+          text-sm
+          sm:text-base
           text-black
           resize-none
           outline-none
@@ -826,11 +874,16 @@ return (
           onChange={handleChange}
           className="
           w-full
-          h-12
-          rounded-xl
+          h-10
+          sm:h-12
+          rounded-lg
+          sm:rounded-xl
           border
           border-gray-200
-          px-4
+          px-3
+          sm:px-4
+          text-sm
+          sm:text-base
           text-black
           outline-none
           focus:border-[#100c0e]
@@ -845,11 +898,16 @@ return (
           onChange={handleChange}
           className="
           w-full
-          h-12
-          rounded-xl
+          h-10
+          sm:h-12
+          rounded-lg
+          sm:rounded-xl
           border
           border-gray-200
-          px-4
+          px-3
+          sm:px-4
+          text-sm
+          sm:text-base
           text-black
           outline-none
           focus:border-[#0e0a0c]
@@ -884,11 +942,15 @@ return (
           disabled={loading}
           className="
           w-full
-          h-12
-          rounded-xl
+          h-10
+          sm:h-12
+          rounded-lg
+          sm:rounded-xl
           bg-[#1e1519]
           hover:bg-[#0e0a0c]
           text-white
+          text-sm
+          sm:text-base
           font-semibold
           flex
           items-center
@@ -904,7 +966,8 @@ return (
             "Submitting..."
             :
             <>
-              <Send size={17}/>
+              <Send size={15} className="sm:hidden" />
+              <Send size={17} className="hidden sm:block" />
               Get Free Quotes
             </>
           }
@@ -948,10 +1011,13 @@ return (
       <div
         className="
         bg-white
-        rounded-3xl
+        rounded-2xl
+        sm:rounded-3xl
         w-full
-        max-w-sm
-        p-7
+        max-w-xs
+        sm:max-w-sm
+        p-5
+        sm:p-7
         shadow-2xl
         "
       >
@@ -959,7 +1025,8 @@ return (
 
         <h3
           className="
-          text-2xl
+          text-lg
+          sm:text-2xl
           font-bold
           text-center
           text-black
@@ -973,6 +1040,8 @@ return (
         <p
           className="
           text-center
+          text-xs
+          sm:text-base
           text-gray-500
           mt-2
           "
@@ -986,8 +1055,10 @@ return (
           className="
           flex
           justify-center
-          gap-2
-          mt-6
+          gap-1.5
+          sm:gap-2
+          mt-4
+          sm:mt-6
           "
           onPaste={handleOtpPaste}
         >
@@ -1016,13 +1087,17 @@ return (
             }
 
             className="
-            w-11
-            h-12
-            rounded-xl
+            w-9
+            h-10
+            sm:w-11
+            sm:h-12
+            rounded-lg
+            sm:rounded-xl
             border
             text-center
             text-black
-            text-lg
+            text-base
+            sm:text-lg
             font-semibold
             focus:border-[#DF0E77]
             outline-none
@@ -1039,12 +1114,17 @@ return (
         <button
           onClick={handleOtpSubmit}
           className="
-          mt-6
+          mt-4
+          sm:mt-6
           w-full
-          h-12
-          rounded-xl
+          h-10
+          sm:h-12
+          rounded-lg
+          sm:rounded-xl
           bg-[#DF0E77]
           text-white
+          text-sm
+          sm:text-base
           font-semibold
           "
         >
@@ -1095,7 +1175,8 @@ return (
 
   <ToastContainer />
 
-</>
+</>,
+document.body
 );
 
 };

@@ -7,6 +7,10 @@ import UserAPI from "@/helper/api";
 export const SITE_URL = "https://phozt.com";
 export const SITE_NAME = "Phozt";
 
+export const siteConfig = {
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "https://www.phozt.com",
+};
+
 export const DEFAULT_TITLE =
   "Phozt | Hire Photographers, Videographers and Creative Professionals";
 

@@ -14,13 +14,14 @@ export default function robots() {
           "/",
         ],
 
-        disallow: [
-          "/api/",
-          "/_next/",
-          "/admin/",
-          "/private/",
-          "/tmp/",
-        ],
+     disallow: [
+  "/api/",
+  "/_next/",
+  "/admin/",
+  "/private/",
+  "/tmp/",
+  "/thank-you",
+],
       },
 
       {
