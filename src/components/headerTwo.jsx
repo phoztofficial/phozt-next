@@ -13,9 +13,9 @@ const LeadFormModal = dynamic(() => import("./LeadFormModal"), {
 
 const DEFAULT_NAV_LINKS = [
   { label: "Event Management", href: "/event-management", active: true },
-  { label: "Photography", href: "", active: false },
-  { label: "Makeup Artist", href: "", active: false },
-  { label: "Decoration", href: "", active: false },
+  { label: "Photography", href: "/photography", active: true },
+  { label: "Makeup Artist", href: "/make-up", active: true },
+  { label: "Decoration", href: "/decoration", active: true },
   { label: "Plan Hub", href: "/plan-hub", active: true },
   { label: "Learn", href: "", active: false },
 ];

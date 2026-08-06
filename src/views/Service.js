@@ -251,12 +251,29 @@ export default function ServiceDynamic({
       )}
 
       <Hero homeData={serviceData} />
+{packages.length > 0 && (
+  <LazySection height="450px">
+    <DynamicServicePackages
+      packages={packages}
 
-      {packages.length > 0 && (
-        <LazySection height="450px">
-          <DynamicServicePackages packages={packages} />
-        </LazySection>
-      )}
+      sectionTitle={
+        serviceData?.packageSection?.title ||
+        serviceData?.packagesSection?.title ||
+        serviceData?.packagesSectionTitle ||
+        serviceData?.pricing?.sectionTitle ||
+        "Find the Perfect Event Planning Solution"
+      }
+
+      sectionDescription={
+        serviceData?.packageSection?.description ||
+        serviceData?.packagesSection?.description ||
+        serviceData?.packagesSectionDescription ||
+        serviceData?.pricing?.sectionDescription ||
+        "Whether you're planning a wedding, birthday celebration, corporate conference, or intimate family gathering, discover tailored event planning solutions with verified professionals."
+      }
+    />
+  </LazySection>
+)}
 
       {eventServices.length > 0 && (
         <DynamicEventSubServices

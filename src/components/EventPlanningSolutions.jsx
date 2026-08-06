@@ -1,16 +1,19 @@
-export default function EventPlanningSolutions({ services = [] }) {
-  if (!Array.isArray(services) || !services.length) return null;
+export default function EventPlanningSolutions({
+  services = [],
+  sectionTitle = "Find the Perfect Event Planning Solution",
+  sectionDescription = "Whether you're planning a wedding, birthday celebration, corporate conference, or intimate family gathering, discover tailored event planning solutions with verified professionals.",
+}) {  if (!Array.isArray(services) || !services.length) return null;
 
   return (
     <section className="py-16 px-4 max-w-7xl mx-auto">
       <h2 className="text-4xl font-bold text-center mb-3 text-gray-900">
-        Find the Perfect Event Planning Solution
-      </h2>
-      <p className="text-center text-gray-500 max-w-2xl mx-auto mb-12">
-        Whether you're planning a wedding, birthday celebration, corporate
-        conference, or intimate family gathering, discover tailored event
-        planning solutions with verified professionals.
-      </p>
+  {sectionTitle}
+</h2>
+      {sectionDescription && (
+  <p className="text-center text-gray-500 max-w-2xl mx-auto mb-12">
+    {sectionDescription}
+  </p>
+)}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {services.map((s, index) => {
