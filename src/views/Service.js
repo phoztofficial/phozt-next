@@ -1,3 +1,4 @@
+// [FRONTEND] src/views/Service.js
 'use client';
 
 import React, {
@@ -10,7 +11,7 @@ import React, {
 import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import { ChevronUp } from 'lucide-react';
-
+import { useCity } from '@/context/CityContext';
 import Hero from '../components/Hero';
 import { apiGetServicePageBySlugUrl } from '../helper/api';
 import { buildFaqSchema, buildRatingSchema } from '../utils/seoSchema';
@@ -71,6 +72,45 @@ const LazySection = ({ children, height = '450px' }) => {
   );
 };
 
+// City-matching helpers
+function getItemCityName(item) {
+  return (
+    item?.city ||
+    item?.cityName ||
+    item?.location ||
+    item?.city?.cityName ||
+    item?.city?.name ||
+    null
+  );
+}
+
+function sortByCity(items, selectedCity) {
+  if (!Array.isArray(items) || items.length === 0) return items;
+
+  const isGenericSelection =
+    !selectedCity ||
+    selectedCity.isGeneric ||
+    selectedCity.cityName === 'All Cities' ||
+    selectedCity.cityName === 'Your City';
+
+  if (isGenericSelection) return items;
+
+  const target = selectedCity.cityName.toLowerCase();
+  const matched = [];
+  const rest = [];
+
+  items.forEach((item) => {
+    const itemCity = getItemCityName(item);
+    if (itemCity && itemCity.toString().toLowerCase() === target) {
+      matched.push(item);
+    } else {
+      rest.push(item);
+    }
+  });
+
+  return [...matched, ...rest];
+}
+
 export default function ServiceDynamic({
   slugUrl: propSlugUrl,
   initialData = null,
@@ -78,6 +118,7 @@ export default function ServiceDynamic({
 }) {
   const params = useParams();
   const router = useRouter();
+  const { selectedCity } = useCity();
 
   const slugUrl = propSlugUrl || params?.slugUrl;
 
@@ -172,6 +213,16 @@ export default function ServiceDynamic({
     [serviceData]
   );
 
+  const sortedReviews = useMemo(
+    () => sortByCity(reviews, selectedCity),
+    [reviews, selectedCity]
+  );
+
+  const sortedPackages = useMemo(
+    () => sortByCity(packages, selectedCity),
+    [packages, selectedCity]
+  );
+
   const canonicalUrl = `https://phozt.com/${basicInfo?.slugUrl || slugUrl || ''}`;
   const metaDescription = seo?.metaDescription || `Find the best ${basicInfo?.pageTitle || 'Service'}`;
 
@@ -251,29 +302,29 @@ export default function ServiceDynamic({
       )}
 
       <Hero homeData={serviceData} />
-{packages.length > 0 && (
-  <LazySection height="450px">
-    <DynamicServicePackages
-      packages={packages}
 
-      sectionTitle={
-        serviceData?.packageSection?.title ||
-        serviceData?.packagesSection?.title ||
-        serviceData?.packagesSectionTitle ||
-        serviceData?.pricing?.sectionTitle ||
-        "Find the Perfect Event Planning Solution"
-      }
+      {sortedPackages.length > 0 && (
+        <LazySection height="450px">
 
-      sectionDescription={
-        serviceData?.packageSection?.description ||
-        serviceData?.packagesSection?.description ||
-        serviceData?.packagesSectionDescription ||
-        serviceData?.pricing?.sectionDescription ||
-        "Whether you're planning a wedding, birthday celebration, corporate conference, or intimate family gathering, discover tailored event planning solutions with verified professionals."
-      }
-    />
-  </LazySection>
-)}
+<DynamicServicePackages
+  packages={sortedPackages}
+
+sectionTitle={
+  serviceData?.packagesSection?.title ||
+  serviceData?.packageSection?.title ||
+  serviceData?.pricingPackages?.sectionTitle ||
+  "Find the Perfect Event Planning Solution"
+}
+
+sectionDescription={
+  serviceData?.packagesSection?.description ||
+  serviceData?.packageSection?.description ||
+  serviceData?.pricingPackages?.description ||
+  "Whether you're planning a wedding, birthday celebration, corporate conference, or intimate family gathering, discover tailored event planning solutions with verified professionals."
+}
+/>
+        </LazySection>
+      )}
 
       {eventServices.length > 0 && (
         <DynamicEventSubServices
@@ -288,16 +339,31 @@ export default function ServiceDynamic({
       </LazySection>
 
       <LazySection height="550px">
-        <DynamicReviewsSlider reviews={reviews} />
+        <DynamicReviewsSlider
+          reviews={sortedReviews}
+
+          sectionTitle={
+            serviceData?.reviewsSection?.title ||
+            serviceData?.reviewSection?.title ||
+            serviceData?.reviewsSectionTitle ||
+            "Our Customers Love Us"
+          }
+
+          sectionDescription={
+            serviceData?.reviewsSection?.description ||
+            serviceData?.reviewSection?.description ||
+            serviceData?.reviewsSectionDescription ||
+            ""
+          }
+        />
       </LazySection>
 
       <div className="max-w-7xl mx-auto py-8 px-4">
         <LazySection height="500px">
-  <DynamicTopArticles
- 
-  serviceName={basicInfo?.pageTitle}
-  topSearches={topSearches}
-/>
+          <DynamicTopArticles
+            serviceName={basicInfo?.pageTitle}
+            topSearches={topSearches}
+          />
         </LazySection>
       </div>
 

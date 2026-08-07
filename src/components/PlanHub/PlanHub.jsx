@@ -52,7 +52,7 @@ const PlanHub = () => {
             <div className="mt-3.5 sm:mt-10 md:mt-12">
               <button 
                 type="button"
-                className="w-full sm:w-auto inline-flex items-center justify-center px-4 sm:px-8 py-2.5 sm:py-4 border border-gray-400 sm:border-gray-500 rounded-lg sm:rounded-xl text-sm sm:text-lg lg:text-xl font-semibold text-gray-900 bg-white hover:bg-gray-50 hover:border-black active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2"
+                className="w-full sm:w-auto inline-flex items-center justify-center px-4 sm:px-8 py-2.5 sm:py-4 border border-black sm:border-gray-500 rounded-lg sm:rounded-xl text-sm sm:text-lg lg:text-xl font-semibold text-white bg-blue-800 hover:bg-black hover:border-black active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2"
               >
                 Connect With Our Team
               </button>

@@ -35,9 +35,9 @@ const BookSteps = () => {
               )}
 
               {/* Card */}
-              <div className="bg-white border border-gray-200 rounded-2xl p-6 sm:p-7 flex flex-col items-center text-center min-h-[220px] sm:min-h-[240px] transition-all duration-300 hover:shadow-xl hover:shadow-blue-200 hover:-translate-y-1">
+              <div className="text-[#F8F5EC] bg-[#0B0B1A] border border-[#D4AF37] rounded-2xl p-6 sm:p-7 flex flex-col items-center text-center min-h-[220px] sm:min-h-[240px] transition-all duration-300 hover:shadow-xl hover:shadow-blue-200 hover:-translate-y-1 ">
                 {/* Icon */}
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-black flex  items-center justify-center">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-blue-800 flex  items-center justify-center">
   <Icon
     className="w-7 h-7 sm:w-8 sm:h-8 text-white"
     strokeWidth={2.5}
@@ -45,12 +45,12 @@ const BookSteps = () => {
   </div>
 
                 {/* Title */}
-                <h3 className="mt-5 text-lg sm:text-xl font-bold text-gray-900">
+                <h3 className="text-white mt-5 text-lg sm:text-xl font-bold text-gray-900">
                   {step.title}
                 </h3>
 
                 {/* Description */}
-                <p className="mt-3 text-sm sm:text-base leading-6 text-gray-500">
+                <p className="mt-3 text-sm sm:text-base leading-6 text-gray-300">
                   {step.description}
                 </p>
               </div>

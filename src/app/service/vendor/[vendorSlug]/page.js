@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 async function getServicePageData(vendorSlug) {
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000'}/api/pages/service-page?slug=${vendorSlug}`,
+      `${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080'}/api/pages/service-page?slug=${vendorSlug}`,
       { cache: 'no-store' } // Ensure fresh data on request
     );
 

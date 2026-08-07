@@ -68,3 +68,4 @@ export default async function ServicePage({ params }) {
     />
   );
 }
+export const revalidate = 60;

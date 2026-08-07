@@ -80,7 +80,7 @@ const PackageCard = memo(function PackageCard({
           </span>
 
           <div className="flex items-center justify-center w-7 h-7 sm:w-12 sm:h-12 shrink-0">
-            <Rocket className="w-5 h-5 sm:w-10 sm:h-10 text-black stroke-[1.5] -rotate-12" />
+<Rocket className="w-5 h-5 sm:w-10 sm:h-10 text-blue-800 fill-blue-800 stroke-blue-800 -rotate-12" />
           </div>
         </div>
 
@@ -162,13 +162,13 @@ const PackageCard = memo(function PackageCard({
         <hr className="my-2 sm:my-5 border-gray-100" />
 
         <div className="flex items-center gap-1.5 sm:gap-3">
-          <button className="flex-1 bg-black hover:bg-gray-800 text-white rounded-lg sm:rounded-xl py-2 sm:py-3.5 text-center text-[11px] sm:text-sm font-semibold transition">
+          <button className="flex-1 bg-blue-800 hover:bg-gray-800 text-white rounded-lg sm:rounded-xl py-2 sm:py-3.5 text-center text-[11px] sm:text-sm font-semibold transition">
             {item.buttonOneText || 'Explore Packages'}
           </button>
 
           <button
             onClick={() => onOpenLeadForm(item)}
-            className="flex-1 border border-black hover:bg-gray-50 bg-white text-black rounded-lg sm:rounded-xl py-2 sm:py-3.5 text-center text-[11px] sm:text-sm font-semibold transition"
+            className="flex-1 border border-black hover:bg-gray-200 bg-white text-black rounded-lg sm:rounded-xl py-2 sm:py-3.5 text-center text-[11px] sm:text-sm font-semibold transition"
           >
             {item.buttonTwoText || 'Get Free Quote'}
           </button>
@@ -177,10 +177,10 @@ const PackageCard = memo(function PackageCard({
             href={waHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-9 h-9 sm:w-12 sm:h-12 border border-black rounded-lg sm:rounded-xl flex items-center justify-center hover:bg-gray-50 transition shrink-0"
+            className="w-9 h-9 sm:w-12 sm:h-12 border border-black rounded-lg sm:rounded-xl flex items-center justify-center hover:bg-gray-50 transition shrink-0 bg-blue-800"
             aria-label="Contact on WhatsApp"
           >
-            <FaWhatsapp className="w-4 h-4 sm:w-5 sm:h-5 text-black shrink-0" />
+            <FaWhatsapp className="w-4 h-4 sm:w-5 sm:h-5 text-white bg-blue-800 shrink-0" />
           </a>
         </div>
       </div>

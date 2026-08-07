@@ -91,7 +91,7 @@ function CourseCard({ course, onEnquire }) {  return (
       <div className="flex flex-col sm:flex-row gap-3 mt-auto">
         <button
   onClick={onEnquire}
-  className="flex-1 text-center border border-black rounded-full py-2 text-sm font-semibold hover:bg-black hover:text-white transition"
+  className="flex-1 text-center border border-black rounded-full py-2 text-sm font-semibold hover:bg-black hover:text-white transition bg-blue-800 text-white"
 >
   Enquire Now
 </button>

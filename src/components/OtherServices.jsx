@@ -29,7 +29,7 @@ function OtherServices() {
           {OTHER_SERVICES.map((service) => (
             <div
               key={service.id}
-              className="group flex flex-col items-center justify-center p-3 sm:p-8 md:p-10 min-h-[104px] sm:min-h-[220px] md:min-h-[240px] bg-white border border-gray-200 hover:border-blue-200 rounded-xl sm:rounded-2xl transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/10"
+              className="group flex flex-col items-center justify-center p-3 sm:p-8 md:p-10 min-h-[104px] sm:min-h-[220px] md:min-h-[240px] bg-white border border-gray-200 hover:border-blue-300 rounded-xl sm:rounded-2xl transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/10"
             >
               <div className="relative w-7 h-7 sm:w-16 sm:h-16 mb-1.5 sm:mb-6">
                 <Image

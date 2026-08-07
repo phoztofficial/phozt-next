@@ -27,7 +27,7 @@ export const BOOK_STEPS = [
     id: 3,
     title: "Book Event",
     description:
-      "Communicate with professionals, and confirm your booking.",
+      "Connect with professionals & confirm your booking.",
     icon: Headphones,
   },
   {

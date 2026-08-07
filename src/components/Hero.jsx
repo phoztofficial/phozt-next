@@ -2,12 +2,13 @@
 
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import LeadFormModal from "./LeadFormModal";
 import {
   Search,
   MapPin,
+  ChevronDown,
 } from "lucide-react";
 
 import {
@@ -64,6 +65,59 @@ const TRUST_STATS = [
 ];
 
 // =====================================================
+// CITIES (dropdown list — display/selection only, does
+// not affect routing, content, or SEO for any page)
+// =====================================================
+
+const CITIES = [
+  "Bengaluru",
+  "Mumbai",
+  "Delhi",
+  "Hyderabad",
+  "Chennai",
+  "Kolkata",
+  "Pune",
+  "Ahmedabad",
+  "Jaipur",
+  "Surat",
+  "Lucknow",
+  "Kanpur",
+  "Nagpur",
+  "Indore",
+  "Thane",
+  "Bhopal",
+  "Visakhapatnam",
+  "Patna",
+  "Vadodara",
+  "Chandigarh",
+];
+
+// Debounce delay (ms) before firing a search-as-you-type request
+const SEARCH_DEBOUNCE_MS = 350;
+const MIN_SEARCH_LENGTH = 2;
+
+// =====================================================
+// KEYWORD → PAGE REDIRECTS
+// If the typed search contains any of these keywords, jump straight
+// to the matching canonical category page instead of running the
+// fuzzy service search. Checked in array order — first match wins.
+// =====================================================
+
+const KEYWORD_REDIRECTS = [
+  { keywords: ["photography", "photo"], slug: "photography" },
+  { keywords: ["makeup", "make-up", "make up"], slug: "make-up" },
+  { keywords: ["decoration", "decor", "birthday"], slug: "decoration" },
+];
+
+const findKeywordRedirectSlug = (query) => {
+  const q = query.toLowerCase();
+  const match = KEYWORD_REDIRECTS.find(({ keywords }) =>
+    keywords.some((kw) => q.includes(kw))
+  );
+  return match?.slug || null;
+};
+
+// =====================================================
 // HERO COMPONENT
 // =====================================================
 
@@ -73,19 +127,50 @@ const Hero = ({ homeData }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [mounted, setMounted] = useState(false);
 
+  // City dropdown state
+  const [isCityOpen, setIsCityOpen] = useState(false);
+
+  // Search type-ahead state
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+
+  // Single ref covers the whole search-bar block (pill + both dropdowns)
+  // so outside-click detection works without the dropdowns clipping
+  // or closing before a click on them registers.
+  const searchBarRef = useRef(null);
+
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const { selectedCity, loading } = useCity();
+  const { selectedCity, loading, updateCity } = useCity();
 
-  console.log("Loading:", loading);
-  console.log("Selected City:", selectedCity);
+  // Close both dropdowns on a genuine outside click
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (
+        searchBarRef.current &&
+        !searchBarRef.current.contains(e.target)
+      ) {
+        setIsCityOpen(false);
+        setIsSearchOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () =>
+      document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // Safe check for Next.js SSR hydration & context loading state
   const cityName = !mounted || loading
     ? "Detecting..."
     : selectedCity?.cityName || "Your City";
+
+  const handleCitySelect = (name) => {
+    updateCity({ cityName: name });
+    setIsCityOpen(false);
+  };
 
   // ================================
   // ADMIN DYNAMIC DATA
@@ -109,32 +194,105 @@ const title =
       : TRUST_STATS;
 
   // ================================
-  // SEARCH HANDLER
+  // TYPE-AHEAD: fetch matching services as the user types
   // ================================
-const handleSearch = async () => {
-  if (!searchQuery.trim()) {
-    toast.error("Please enter the service you are looking for.");
-    return;
-  }
+  useEffect(() => {
+    const query = searchQuery.trim();
 
-  try {
-    const res = await apiSearchServicePages(searchQuery.trim());
-
-    const pages = res.data?.data || [];
-
-    if (!pages.length) {
-      toast.error("No matching service found.");
+    if (query.length < MIN_SEARCH_LENGTH) {
+      setSearchResults([]);
+      setIsSearchOpen(false);
+      setSearchLoading(false);
       return;
     }
 
-    const service = pages[0];
+    // Keyword redirect words don't need a fuzzy suggestions dropdown —
+    // Search/Enter will jump straight to the category page for these.
+    if (findKeywordRedirectSlug(query)) {
+      setSearchResults([]);
+      setIsSearchOpen(false);
+      setSearchLoading(false);
+      return;
+    }
 
+    setSearchLoading(true);
+    setIsCityOpen(false); // don't show both dropdowns at once
+
+    const timeoutId = setTimeout(async () => {
+      try {
+        const res = await apiSearchServicePages(query);
+        const pages = res.data?.data || [];
+        setSearchResults(pages);
+        setIsSearchOpen(true);
+      } catch (err) {
+        console.error(err);
+        setSearchResults([]);
+        setIsSearchOpen(false);
+      } finally {
+        setSearchLoading(false);
+      }
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => clearTimeout(timeoutId);
+  }, [searchQuery]);
+
+  const getResultLabel = (service) =>
+    service?.basicInfo?.pageTitle ||
+    service?.basicInfo?.title ||
+    service?.basicInfo?.slugUrl ||
+    "Untitled service";
+
+  const goToService = (service) => {
+    if (!service?.basicInfo?.slugUrl) return;
+    setSearchQuery(getResultLabel(service));
+    setIsSearchOpen(false);
     router.push(`/${service.basicInfo.slugUrl}`);
-  } catch (err) {
-    console.error(err);
-    toast.error("Something went wrong.");
-  }
-};
+  };
+
+  const goToSlug = (slug) => {
+    setIsSearchOpen(false);
+    router.push(`/${slug}`);
+  };
+
+  // ================================
+  // SEARCH HANDLER (Enter key / Search button)
+  // ================================
+  const handleSearch = async () => {
+    const query = searchQuery.trim();
+
+    if (!query) {
+      toast.error("Please enter the service you are looking for.");
+      return;
+    }
+
+    // Keyword redirect takes priority over fuzzy search results
+    const redirectSlug = findKeywordRedirectSlug(query);
+    if (redirectSlug) {
+      goToSlug(redirectSlug);
+      return;
+    }
+
+    // If suggestions are already showing, just go to the top match
+    if (isSearchOpen && searchResults.length) {
+      goToService(searchResults[0]);
+      return;
+    }
+
+    try {
+      const res = await apiSearchServicePages(query);
+      const pages = res.data?.data || [];
+
+      if (!pages.length) {
+        toast.error("No matching service found.");
+        return;
+      }
+
+      goToService(pages[0]);
+    } catch (err) {
+      console.error(err);
+      toast.error("Something went wrong.");
+    }
+  };
 
   return (
     <>
@@ -157,37 +315,131 @@ const handleSearch = async () => {
             dangerouslySetInnerHTML={{ __html: description }}
           />
 
-          {/* SEARCH BAR */}
-          <div className="mt-10 mx-auto max-w-4xl flex flex-col md:flex-row bg-white border border-gray-300 rounded-2xl md:rounded-full overflow-hidden shadow-lg">
-            {/* SERVICE INPUT */}
-            <div className="flex-1 flex items-center gap-3 px-6 py-4 border-b md:border-b-0">
-              <Search size={18} className="text-black" />
-              <input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleSearch();
-                }}
-                placeholder="What service do you need?"
-                className="w-full bg-transparent outline-none text-sm text-black placeholder:text-gray-500 leading-none"
-              />
+          {/* SEARCH BAR — searchBarRef wraps the WHOLE block (pill +
+              both dropdowns) so clicks on either dropdown count as
+              "inside" and never get closed before they register. No
+              overflow-hidden on this outer wrapper, so neither dropdown
+              gets clipped by the pill's rounded-corner overflow-hidden. */}
+          <div ref={searchBarRef} className="mt-10 mx-auto max-w-4xl relative">
+            <div className="flex flex-col md:flex-row bg-white border border-gray-300 rounded-2xl md:rounded-full overflow-hidden shadow-lg">
+              {/* SERVICE INPUT */}
+              <div className="flex-1 flex items-center gap-3 px-6 py-4 border-b md:border-b-0">
+                <Search size={18} className="text-black" />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => {
+                    if (searchResults.length) setIsSearchOpen(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleSearch();
+                    if (e.key === "Escape") setIsSearchOpen(false);
+                  }}
+                  placeholder="What service do you need?"
+                  className="w-full bg-transparent outline-none text-sm text-black placeholder:text-gray-500 leading-none"
+                />
+              </div>
+
+              {/* LOCATION */}
+              <div className="flex items-center justify-center gap-2 px-4 py-4 min-w-[140px] border-l border-gray-300">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCityOpen((prev) => !prev);
+                    setIsSearchOpen(false);
+                  }}
+                  className="w-full flex items-center justify-center gap-2"
+                >
+                  <MapPin size={20} className="text-black shrink-0" />
+                  <span className="text-sm font-medium text-black whitespace-nowrap">
+                    {cityName}
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={`text-black shrink-0 transition-transform ${
+                      isCityOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* BUTTON */}
+              <button
+                onClick={handleSearch}
+                className="flex items-center justify-center px-8 py-4 min-w-[150px] bg-blue-500 hover:bg-blue-600 text-white font-semibold transition-colors text-sm"
+              >
+                Search
+              </button>
             </div>
 
-            {/* LOCATION */}
-            <div className="flex items-center justify-center gap-2 px-4 py-4 min-w-[140px] border-l border-gray-300">
-              <MapPin size={20} className="text-black shrink-0" />
-              <span className="text-sm font-medium text-black whitespace-nowrap">
-                {cityName}
-              </span>
-            </div>
+            {/* SEARCH SUGGESTIONS PANEL (type-ahead) */}
+            {isSearchOpen && (
+              <div
+                className="
+                  absolute z-50 bg-white border border-gray-200 shadow-xl
+                  rounded-2xl overflow-hidden text-left
+                  top-full mt-2
+                  left-4 right-4 md:right-[220px]
+                  max-h-72 overflow-y-auto
+                "
+              >
+                {searchLoading && (
+                  <div className="px-4 py-3 text-sm text-gray-500">
+                    Searching…
+                  </div>
+                )}
 
-            {/* BUTTON */}
-            <button
-              onClick={handleSearch}
-              className="flex items-center justify-center px-8 py-4 min-w-[150px] bg-blue-500 hover:bg-blue-600 text-white font-semibold transition-colors text-sm"
-            >
-              Search
-            </button>
+                {!searchLoading && searchResults.length === 0 && (
+                  <div className="px-4 py-3 text-sm text-gray-500">
+                    No matching services found.
+                  </div>
+                )}
+
+                {!searchLoading &&
+                  searchResults.map((service, idx) => (
+                    <button
+                      key={service?._id || service?.basicInfo?.slugUrl || idx}
+                      type="button"
+                      onClick={() => goToService(service)}
+                      className="w-full flex items-center gap-2 text-left px-4 py-2.5 text-sm text-black hover:bg-blue-50 hover:text-blue-600 transition"
+                    >
+                      <Search size={14} className="shrink-0 text-gray-400" />
+                      <span className="truncate">
+                        {getResultLabel(service)}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            )}
+
+            {/* CITY DROPDOWN PANEL */}
+            {isCityOpen && (
+              <div
+                className="
+                  absolute z-50 bg-white border border-gray-200 shadow-xl
+                  rounded-2xl overflow-hidden
+                  top-full mt-2
+                  left-4 right-4 md:left-auto md:right-2
+                  md:w-56
+                  max-h-72 overflow-y-auto
+                "
+              >
+                {CITIES.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => handleCitySelect(name)}
+                    className={`w-full text-left px-4 py-2.5 text-sm hover:bg-blue-50 hover:text-blue-600 transition ${
+                      cityName === name
+                        ? "text-blue-600 font-semibold bg-blue-50"
+                        : "text-black"
+                    }`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* POPULAR SEARCHES */}

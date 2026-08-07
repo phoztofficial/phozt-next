@@ -1,3 +1,4 @@
+// [FRONTEND] src/context/CityContext.js
 "use client";
 
 import React, {
@@ -17,8 +18,11 @@ const DEFAULT_CITY = {
   cityName: "Your City",
 };
 
+const ALL_CITIES = { cityName: "All Cities", isGeneric: true };
+
 function normalizeCityData(data) {
   if (!data) return null;
+  if (data.isGeneric) return data;
 
   if (typeof data === "string") {
     return {
@@ -167,7 +171,9 @@ export function CityProvider({
   const updateCity =
     useCallback((city) => {
       const normalized =
-        normalizeCityData(city);
+        city === "all" || city?.isGeneric
+          ? ALL_CITIES
+          : normalizeCityData(city);
 
       if (!normalized) return;
 
