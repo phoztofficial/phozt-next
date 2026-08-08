@@ -24,7 +24,10 @@ const DynamicReviewsSlider = dynamic(() => import('../components/ReviewsSlider')
 const DynamicTopArticles = dynamic(() => import('../components/TopArticles'), { loading: () => null });
 const DynamicFaqSection = dynamic(() => import('../components/FaqSection'), { loading: () => null });
 const DynamicAboutUs = dynamic(() => import('../components/AboutUs'), { loading: () => null });
-
+const DynamicPeopleAlsoSearch = dynamic(
+  () => import("@/components/PeopleAlsoSearch"),
+  { ssr: true } // match whatever DynamicOtherServices uses — ssr:false if that's the convention here
+);
 // Reusable standalone Lazy Container to avoid recreation on render
 const LazySection = ({ children, height = '450px' }) => {
   const ref = useRef(null);
@@ -334,8 +337,12 @@ sectionDescription={
         />
       )}
 
-      <LazySection height="450px">
+<LazySection height="450px">
         <DynamicOtherServices />
+      </LazySection>
+
+      <LazySection height="300px">
+        <DynamicPeopleAlsoSearch internalLinks={serviceData?.internalLinks} />
       </LazySection>
 
       <LazySection height="550px">
