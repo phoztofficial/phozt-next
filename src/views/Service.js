@@ -13,21 +13,24 @@ import { useParams, useRouter } from 'next/navigation';
 import { ChevronUp } from 'lucide-react';
 import { useCity } from '@/context/CityContext';
 import Hero from '../components/Hero';
+import SubServiceHero from '../components/SubServiceHero';
+import GallerySection from '../components/GallerySection';
+
 import { apiGetServicePageBySlugUrl } from '../helper/api';
 import { buildFaqSchema, buildRatingSchema } from '../utils/seoSchema';
 
 // Dynamic component imports grouped together
 const DynamicOtherServices = dynamic(() => import('@/components/OtherServices'), { loading: () => null });
 const DynamicServicePackages = dynamic(() => import('../components/ServicePackages'), { loading: () => null });
-const DynamicEventSubServices = dynamic(() => import('../components/EventSubServices'), { loading: () => null });
 const DynamicReviewsSlider = dynamic(() => import('../components/ReviewsSlider'), { loading: () => null });
 const DynamicTopArticles = dynamic(() => import('../components/TopArticles'), { loading: () => null });
 const DynamicFaqSection = dynamic(() => import('../components/FaqSection'), { loading: () => null });
 const DynamicAboutUs = dynamic(() => import('../components/AboutUs'), { loading: () => null });
 const DynamicPeopleAlsoSearch = dynamic(
   () => import("@/components/PeopleAlsoSearch"),
-  { ssr: true } // match whatever DynamicOtherServices uses — ssr:false if that's the convention here
+  { ssr: true }
 );
+
 // Reusable standalone Lazy Container to avoid recreation on render
 const LazySection = ({ children, height = '450px' }) => {
   const ref = useRef(null);
@@ -112,6 +115,61 @@ function sortByCity(items, selectedCity) {
   });
 
   return [...matched, ...rest];
+}
+
+/**
+ * Returns a stable identifier for a package/subservice item so
+ * the same underlying record can be recognized whether it shows
+ * up in `serviceData.packages` or `eventServices` (subServices).
+ * Falls back through id fields, then slug fields, then a
+ * slugified title, in that order.
+ */
+function getItemIdentifier(item) {
+  if (!item) return null;
+
+  const raw =
+    item?._id ||
+    item?.id ||
+    item?.basicInfo?.slugUrl ||
+    item?.slugUrl ||
+    item?.slug ||
+    item?.title ||
+    item?.name ||
+    null;
+
+  if (!raw) return null;
+
+  return raw
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+/**
+ * Top-level service slugs (the ones in the main nav bar).
+ * Any slug NOT in this list is treated as a subservice/package
+ * page and shows SubServiceHero instead of Hero.
+ *
+ * This is slug-based rather than data-based because the
+ * servicepages collection currently has no published records,
+ * so there's no backend field to read a "page type" from yet.
+ * Once real service-page documents exist with a reliable type
+ * field (e.g. pageType / parentService), switch this to read
+ * that field instead of matching against this hardcoded list.
+ */
+const TOP_LEVEL_SERVICE_SLUGS = [
+  'event-management',
+  'photography',
+  'make-up',
+  'decoration',
+  'plan-hub',
+];
+
+function isSubServicePage(slugUrl) {
+  if (!slugUrl) return false;
+  return !TOP_LEVEL_SERVICE_SLUGS.includes(slugUrl.toLowerCase());
 }
 
 export default function ServiceDynamic({
@@ -210,11 +268,39 @@ export default function ServiceDynamic({
     faqs = [],
     ratingSchema = {},
   } = serviceData || {};
+  console.log("FULL serviceData:", serviceData);
 
   const packages = useMemo(
     () => serviceData?.packages || serviceData?.pricing?.packages || [],
     [serviceData]
   );
+
+  /**
+   * Dedup fix: when a package is created via the admin's
+   * "Add Service" form, it can end up represented both as a
+   * package (serviceData.packages, rendered by ServicePackages)
+   * AND as a subservice (eventServices, rendered by
+   * DynamicEventSubServices). Without this filter, the same
+   * event package card shows up twice on the page.
+   *
+   * We remove any package whose identifier (id/slug/slugified
+   * title) matches an existing subservice, so it's only shown
+   * once — under Services, not duplicated under Packages.
+   */
+  const dedupedPackages = useMemo(() => {
+    if (!Array.isArray(eventServices) || eventServices.length === 0) {
+      return packages;
+    }
+
+    const subServiceIds = new Set(
+      eventServices.map(getItemIdentifier).filter(Boolean)
+    );
+
+    return packages.filter((pkg) => {
+      const id = getItemIdentifier(pkg);
+      return !id || !subServiceIds.has(id);
+    });
+  }, [packages, eventServices]);
 
   const sortedReviews = useMemo(
     () => sortByCity(reviews, selectedCity),
@@ -222,12 +308,17 @@ export default function ServiceDynamic({
   );
 
   const sortedPackages = useMemo(
-    () => sortByCity(packages, selectedCity),
-    [packages, selectedCity]
+    () => sortByCity(dedupedPackages, selectedCity),
+    [dedupedPackages, selectedCity]
   );
 
   const canonicalUrl = `https://phozt.com/${basicInfo?.slugUrl || slugUrl || ''}`;
   const metaDescription = seo?.metaDescription || `Find the best ${basicInfo?.pageTitle || 'Service'}`;
+
+  const showSubServiceHero = useMemo(
+    () => isSubServicePage(slugUrl),
+    [slugUrl]
+  );
 
   // Memoized Schema Generators
   const faqSchema = useMemo(() => {
@@ -304,40 +395,58 @@ export default function ServiceDynamic({
         />
       )}
 
-      <Hero homeData={serviceData} />
+      {showSubServiceHero ? (
+        <SubServiceHero
+          subServiceData={{
+            title: basicInfo?.pageTitle,
+            description: seo?.metaDescription || content?.description,
+            bannerImage: basicInfo?.bannerImage,
+          }}
+          serviceName={basicInfo?.pageTitle}
+        />
+      ) : (
+        <Hero homeData={serviceData} />
+      )}
 
-      {sortedPackages.length > 0 && (
-        <LazySection height="450px">
-
-<DynamicServicePackages
-  packages={sortedPackages}
-
-sectionTitle={
-  serviceData?.packagesSection?.title ||
-  serviceData?.packageSection?.title ||
-  serviceData?.pricingPackages?.sectionTitle ||
-  "Find the Perfect Event Planning Solution"
-}
-
-sectionDescription={
-  serviceData?.packagesSection?.description ||
-  serviceData?.packageSection?.description ||
-  serviceData?.pricingPackages?.description ||
-  "Whether you're planning a wedding, birthday celebration, corporate conference, or intimate family gathering, discover tailored event planning solutions with verified professionals."
-}
-/>
+      {serviceData?.gallery?.images?.length > 0 && (
+        <LazySection height="500px">
+          <GallerySection
+            sectionTitle={serviceData?.gallery?.sectionTitle}
+            images={serviceData?.gallery?.images}
+          />
         </LazySection>
       )}
 
-      {eventServices.length > 0 && (
-        <DynamicEventSubServices
-          title={`${basicInfo?.pageTitle || 'Event'} Services`}
-          description="Explore our professional services designed for your event needs."
-          services={eventServices}
-        />
+      {sortedPackages.length > 0 && (
+        <LazySection height="450px">
+          <DynamicServicePackages
+            packages={sortedPackages}
+            sectionTitle={
+              serviceData?.packagesSection?.title ||
+              serviceData?.packageSection?.title ||
+              serviceData?.pricingPackages?.sectionTitle ||
+              "Find the Perfect Event Planning Solution"
+            }
+            sectionDescription={
+              serviceData?.packagesSection?.description ||
+              serviceData?.packageSection?.description ||
+              serviceData?.pricingPackages?.description ||
+              "Whether you're planning a wedding, birthday celebration, corporate conference, or intimate family gathering, discover tailored event planning solutions with verified professionals."
+            }
+          />
+        </LazySection>
       )}
 
-<LazySection height="450px">
+      {/*
+        EventSubServices intentionally removed from this page.
+        It rendered cards for whatever was submitted via the admin's
+        "subservice" form (with generic fallback stats when fields
+        were left blank), which duplicated what the "Add Service"
+        packages already show above via DynamicServicePackages.
+        Only the blue package cards should appear on the service page.
+      */}
+
+      <LazySection height="450px">
         <DynamicOtherServices />
       </LazySection>
 
@@ -348,14 +457,12 @@ sectionDescription={
       <LazySection height="550px">
         <DynamicReviewsSlider
           reviews={sortedReviews}
-
           sectionTitle={
             serviceData?.reviewsSection?.title ||
             serviceData?.reviewSection?.title ||
             serviceData?.reviewsSectionTitle ||
             "Our Customers Love Us"
           }
-
           sectionDescription={
             serviceData?.reviewsSection?.description ||
             serviceData?.reviewSection?.description ||

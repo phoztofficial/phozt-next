@@ -1,3 +1,5 @@
+/* [CLIENT] src/app/globals.css */
+
 @import "tailwindcss";
 
 :root {
@@ -12,40 +14,22 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* Removed — this Next.js boilerplate dark-mode override was flipping
+   body background to near-black (#0a0a0a) for any visitor whose OS/
+   browser is in dark mode. The site is light-only by design (see
+   colorScheme: "light" in layout.js), so this block was unused
+   scaffold CSS causing the black bar under the header. */
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
 html {
   scroll-behavior: smooth;
 }
 
 body {
   overflow-x: hidden;
-}
-
-@keyframes marquee {
-  0% {
-    transform: translateX(0%);
-  }
-
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.animate-marquee {
-  animation: marquee 35s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
 }

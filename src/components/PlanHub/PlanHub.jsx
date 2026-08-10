@@ -5,7 +5,7 @@ import FeatureItem from "./FeatureItem";
 
 import { FEATURES } from "./data";
 
-const PlanHub = () => {
+const PlanHub = ({ handleOpenLeadForm }) => {
   return (
     <section className="bg-white py-6 sm:py-16 md:py-20 lg:py-24 px-4 sm:px-6 lg:px-8">
       <div className="max-w-[1360px] mx-auto">
@@ -50,12 +50,13 @@ const PlanHub = () => {
 
             {/* ACTION BUTTON */}
             <div className="mt-3.5 sm:mt-10 md:mt-12">
-              <button 
-                type="button"
-                className="w-full sm:w-auto inline-flex items-center justify-center px-4 sm:px-8 py-2.5 sm:py-4 border border-black sm:border-gray-500 rounded-lg sm:rounded-xl text-sm sm:text-lg lg:text-xl font-semibold text-white bg-blue-800 hover:bg-black hover:border-black active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2"
-              >
-                Connect With Our Team
-              </button>
+      <button
+  type="button"
+  onClick={handleOpenLeadForm}
+  className="w-full sm:w-auto inline-flex items-center justify-center px-4 sm:px-8 py-2.5 sm:py-4 border border-black sm:border-gray-500 rounded-lg sm:rounded-xl text-sm sm:text-lg lg:text-xl font-semibold text-white bg-blue-800 hover:bg-black hover:border-black active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2"
+>
+  Connect With Our Team
+</button>
             </div>
 
           </div>

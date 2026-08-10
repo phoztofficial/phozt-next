@@ -133,6 +133,8 @@ const AllServicesPage = () => {
                 </div>
 
                 <div className="p-6">
+               {console.log("buttonUrl check:", JSON.stringify(subService.buttonUrl), typeof subService.buttonUrl)}
+
                   <h3 className="text-lg font-semibold mb-2">
                     {subService.title}
                   </h3>
@@ -143,7 +145,7 @@ const AllServicesPage = () => {
 
                   {subService.buttonUrl && (
                     <a
-                      href={`/${subService.buttonUrl}`}
+                      href={subService?.buttonUrl ? `/${subService.buttonUrl}` : "#"}
                       className="inline-block mt-4 text-[#DF0E77] font-semibold hover:underline"
                     >
                       {subService.buttonTitle || 'View Details'}

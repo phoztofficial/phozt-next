@@ -1,5 +1,5 @@
 'use client';
-
+import Link from "next/link";
 import React, { useState, useCallback, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 import { Star, Rocket } from 'lucide-react';
@@ -24,16 +24,16 @@ const PackageCard = memo(function PackageCard({
     reviewCount,
     waHref,
   } = useMemo(() => {
-    const eventsText = item.eventsCount
-      ? item.eventsCount.toString().toLowerCase().includes('events')
-        ? item.eventsCount
-        : `${item.eventsCount} Events`
-      : '195+ Events';
+const eventsText = (item.eventCount || item.eventsCount)
+  ? (item.eventCount || item.eventsCount).toString().toLowerCase().includes('events')
+    ? (item.eventCount || item.eventsCount)
+    : `${item.eventCount || item.eventsCount} Events`
+  : '195+ Events';
 
-    const durationText =
-      item.durationRange ||
-      item.duration ||
-      '30-90 Days';
+const durationText =
+  item.duration ||
+  item.durationRange ||
+  '30-90 Days';
 
     const priceText = item.startingPrice
       ? item.startingPrice
@@ -162,13 +162,25 @@ const PackageCard = memo(function PackageCard({
         <hr className="my-2 sm:my-5 border-gray-100" />
 
         <div className="flex items-center gap-1.5 sm:gap-3">
-          <button className="flex-1 bg-blue-800 hover:bg-gray-800 text-white rounded-lg sm:rounded-xl py-2 sm:py-3.5 text-center text-[11px] sm:text-sm font-semibold transition">
-            {item.buttonOneText || 'Explore Packages'}
-          </button>
+<Link
+  href={`/${
+    item?.basicInfo?.slugUrl ||
+    item?.slugUrl ||
+    item?.slug ||
+    (item?.title || "package")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "")
+  }`}
+  className="flex-1 bg-blue-800 hover:bg-gray-800 text-white rounded-lg sm:rounded-xl py-2 sm:py-3.5 text-center text-[11px] sm:text-sm font-semibold transition"
+>
+  {item.buttonOneText || "Explore Packages"}
+</Link>
 
           <button
             onClick={() => onOpenLeadForm(item)}
-            className="flex-1 border border-black hover:bg-gray-200 bg-white text-black rounded-lg sm:rounded-xl py-2 sm:py-3.5 text-center text-[11px] sm:text-sm font-semibold transition"
+            className="flex-1 border border-blue-800 hover:bg-gray-200 bg-white text-black rounded-lg sm:rounded-xl py-2 sm:py-3.5 text-center text-[11px] sm:text-sm font-semibold transition"
           >
             {item.buttonTwoText || 'Get Free Quote'}
           </button>

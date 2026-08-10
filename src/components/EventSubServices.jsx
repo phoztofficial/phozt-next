@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { Star, X } from 'lucide-react';
+import Link from "next/link";
 
 const DEFAULT_ICON = '/photo.png';
 
@@ -199,9 +200,25 @@ export default function EventSubServices({
                     <hr className="my-4 sm:my-5 border-gray-100" />
 
                     <div className="flex items-center gap-2 sm:gap-3">
-                      <button className="flex-1 bg-black hover:bg-gray-800 text-white rounded-xl py-3 sm:py-3.5 text-center text-xs sm:text-sm font-semibold transition">
-                        {service.buttons?.packageText || service.buttonTitle || 'Explore Packages'}
-                      </button>
+                      {/* FIX: added /event-package/ prefix, and prioritized
+                          service.basicInfo?.slugUrl — the field your admin
+                          form actually saves the slug into. Without the
+                          prefix this was routing to the top-level [slugUrl]
+                          catch-all page instead of the subservice detail page. */}
+                      <Link
+                        href={`/event-package/${
+                          service.basicInfo?.slugUrl ||
+                          service.slugUrl ||
+                          service.slug ||
+                          service.subServiceSlug ||
+                          ""
+                        }`}
+                        className="flex-1 bg-black hover:bg-gray-800 text-white rounded-xl py-3 sm:py-3.5 text-center text-xs sm:text-sm font-semibold transition"
+                      >
+                        {service.buttons?.packageText ||
+                          service.buttonTitle ||
+                          "Explore Packages"}
+                      </Link>
 
                       <button
                         type="button"
@@ -215,7 +232,7 @@ export default function EventSubServices({
                         href={whatsappHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-10 h-10 sm:w-12 sm:h-12 border border-black rounded-xl flex items-center justify-center hover:bg-gray-50 transition shrink-0"
+                        className="w-10 h-10 sm:w-12 sm:h-12 border border-blue-800 rounded-xl flex items-center justify-center hover:bg-gray-50 transition shrink-0"
                         aria-label="Contact on WhatsApp"
                       >
                         <svg className="w-4 h-4 sm:w-5 sm:h-5 text-black fill-current" viewBox="0 0 24 24">

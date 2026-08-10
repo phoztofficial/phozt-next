@@ -17,8 +17,6 @@ const UserAPI = axios.create({
 
 });
 
-
-
 // =========================
 // DEBUG
 // =========================
@@ -33,8 +31,6 @@ if(process.env.NODE_ENV === "development"){
  );
 
 }
-
-
 
 // =========================
 // REQUEST LOGGER
@@ -57,8 +53,6 @@ UserAPI.interceptors.request.use(
 );
 
 
-
-
 // =========================
 // RESPONSE LOGGER
 // =========================
@@ -79,6 +73,27 @@ UserAPI.interceptors.response.use(
 
 
 (error)=>{
+
+
+// Some callers use a 404 as an expected "does this slug exist?"
+// probe (e.g. checking if a slug is a package before falling
+// back to a service page) and already handle it via try/catch.
+// Don't spam the console/error-overlay for those — only warn.
+const status = error?.response?.status;
+const isExpected404 =
+ status === 404 &&
+ error?.config?.suppress404Log === true;
+
+if(isExpected404){
+
+ console.warn(
+  `⚠️ 404 (expected):`,
+  error?.config?.baseURL + error?.config?.url
+ );
+
+ return Promise.reject(error);
+
+}
 
 
 console.error("❌ API ERROR");
@@ -108,10 +123,6 @@ return Promise.reject(error);
 
 );
 
-
-
-
-
 // =====================================================
 // NAVIGATION
 // =====================================================
@@ -120,8 +131,6 @@ return Promise.reject(error);
 let navigationCache=null;
 
 let navigationCachePromise=null;
-
-
 
 export const apiGetPublicNavigation = ()=>
 
@@ -170,15 +179,9 @@ return navigationCachePromise;
 };
 
 
-
-
-
-
 // =====================================================
 // CITY
 // =====================================================
-
-
 
 export const apiGetPublicActiveCities = ()=>
 
@@ -187,14 +190,11 @@ UserAPI.get(
  "/cities/active-cities"
 );
 
-
-
 export const apiGetCitiesByPinCode=(pinCode="")=>
 
 UserAPI.get(
  `/cities/cities-by-pincode/${encodeURIComponent(pinCode)}`
 );
-
 
 
 export const apiSearchCities=(query="")=>
@@ -204,7 +204,6 @@ UserAPI.get(
 );
 
 
-
 export const apiGetCityById=(id="")=>
 
 UserAPI.get(
@@ -212,17 +211,11 @@ UserAPI.get(
 );
 
 
-
 export const apiGetAreasByCity=(cityId="")=>
 
 UserAPI.get(
  `/cities/public-city/${encodeURIComponent(cityId)}/areas`
 );
-
-
-
-
-
 
 // =====================================================
 // HEADER FOOTER
@@ -235,15 +228,11 @@ UserAPI.get(
  "/header/header"
 );
 
-
-
 export const apiGetPublicPrimaryFooter = ()=>
 
 UserAPI.get(
  "/footer/get-primary-footer"
 );
-
-
 
 export const apiGetPublicSecondaryFooters = ()=>
 
@@ -251,15 +240,9 @@ UserAPI.get(
  "/footer/get-secondary-footer"
 );
 
-
-
-
-
-
 // =====================================================
 // HOME PAGE
 // =====================================================
-
 
 export const apiGetHomePageBySlug=(slug="")=>
 
@@ -267,23 +250,17 @@ UserAPI.get(
  `/pages/slug/${encodeURIComponent(slug)}`
 );
 
-
-
 export const apiGetHomePageByLocation=(cityId="")=>
 
 UserAPI.get(
  `/pages/location/${encodeURIComponent(cityId)}`
 );
 
-
-
 export const apiGetActiveHomePages=(page=1,limit=10)=>
 
 UserAPI.get(
  `/pages/active?page=${page}&limit=${limit}`
 );
-
-
 
 export const apiSearchHomePages=(query="",page=1,limit=10)=>
 
@@ -294,15 +271,9 @@ UserAPI.get(
 );
 
 
-
-
-
-
-
 // =====================================================
 // VENDOR
 // =====================================================
-
 
 export const apiTrackVendorView=(vendorId="")=>
 
@@ -310,23 +281,17 @@ UserAPI.post(
  `/vendor/${encodeURIComponent(vendorId)}/view`
 );
 
-
-
 export const apiGetPublicVendorProfile=(vendorId="")=>
 
 UserAPI.get(
  `/vendor/public-profile/${encodeURIComponent(vendorId)}`
 );
 
-
-
 export const apiGetPublicVendorPortfolio=(vendorId="")=>
 
 UserAPI.get(
  `/vendor/public-portfolio/${encodeURIComponent(vendorId)}`
 );
-
-
 
 export const apiGetVendorsByServiceAndCity=(
 
@@ -347,8 +312,6 @@ UserAPI.get(
 );
 
 
-
-
 export const apiSearchVendors=(query="",page=1,limit=10)=>
 
 UserAPI.get(
@@ -358,19 +321,15 @@ UserAPI.get(
 );
 
 
-
-
 export const apiGetVendorDetails=(slug="")=>
 
 UserAPI.get(
  `/vendor/details/${encodeURIComponent(slug)}`
 );
 
-
 // =====================================================
 // LEADS
 // =====================================================
-
 
 export const apiSubmitLeadRequest=(data={})=>
 
@@ -379,18 +338,12 @@ UserAPI.post(
  data
 );
 
-
-
 export const apiCreatePublicLead=(data={})=>
 
 UserAPI.post(
  "/public/public-lead",
  data
 );
-
-
-
-
 
 // =====================================================
 // SERVICES
@@ -403,15 +356,11 @@ UserAPI.get(
  "/services/all"
 );
 
-
-
 export const apiGetServiceById=(id="")=>
 
 UserAPI.get(
  `/services/${encodeURIComponent(id)}`
 );
-
-
 
 export const apiGetServiceBySlug=(slug="")=>
 
@@ -419,26 +368,22 @@ UserAPI.get(
  `/services/slug/${encodeURIComponent(slug)}`
 );
 
-
-
 export const apiGetSubservicesByService=(serviceId="")=>
 
 UserAPI.get(
  `/services/${encodeURIComponent(serviceId)}/subservices`
 );
 
-
-
-
-
+export const apiGetSubServiceBySlug = (slugUrl = "") =>
+  UserAPI.get(
+    `/navigation/subservice-by-slug/${encodeURIComponent(slugUrl)}`
+  );
 
 // =====================================================
 // SERVICE PAGE MANAGEMENT
 // Backend Route:
 // app.use("/api/servicepages", servicePageRoutes)
 // =====================================================
-
-
 
 export const apiGetServicePageBySlugUrl = async(slugUrl="")=>{
 
@@ -451,15 +396,15 @@ if(!slugUrl){
 
 }
 
-
 return UserAPI.get(
- `/servicepages/slug/${encodeURIComponent(slugUrl)}`
+ `/servicepages/slug/${encodeURIComponent(slugUrl)}`,
+ {
+  suppress404Log:true,
+ }
 );
 
 
 };
-
-
 
 
 
@@ -470,9 +415,6 @@ UserAPI.get(
 `/servicepages/${encodeURIComponent(id)}`
 
 );
-
-
-
 
 
 export const apiGetAllServicePages=(page=1,limit=10,filters={})=>{
@@ -500,8 +442,6 @@ return UserAPI.get(
 
 
 
-
-
 export const apiSearchServicePages=(query="",page=1,limit=10)=>
 
 UserAPI.get(
@@ -509,10 +449,6 @@ UserAPI.get(
 `/servicepages/search?query=${encodeURIComponent(query)}&page=${page}&limit=${limit}`
 
 );
-
-
-
-
 
 export const apiGetFeaturedServicePages=(limit=5)=>
 
@@ -524,8 +460,6 @@ UserAPI.get(
 
 
 
-
-
 export const apiGetRelatedServicePages=(id="",limit=3)=>
 
 UserAPI.get(
@@ -533,11 +467,6 @@ UserAPI.get(
 `/servicepages/related/${encodeURIComponent(id)}?limit=${limit}`
 
 );
-
-
-
-
-
 
 
 // =====================================================
@@ -554,10 +483,6 @@ UserAPI.get(
 
 );
 
-
-
-
-
 export async function apiGetPublicSubServices(){
 
 
@@ -573,16 +498,90 @@ return response.data?.data || [];
 
 }
 
+// =====================================================
+// PACKAGES (Event Packages)
+// Backend Route (assumed, mirrors servicepages):
+// app.use("/api/packages", packageRoutes)
+//
+// NOTE: adjust these paths if your backend uses different
+// route names — this section didn't exist before, it's
+// newly added to support PackageDetailPage / [slugUrl] routing.
+// =====================================================
+
+export const apiGetPackageBySlugUrl = async(slugUrl="")=>{
 
 
+if(!slugUrl){
+
+ throw new Error(
+  "Slug URL required"
+ );
+
+}
+
+return UserAPI.get(
+ `/packages/slug/${encodeURIComponent(slugUrl)}`,
+ {
+  suppress404Log:true,
+ }
+);
 
 
+};
 
+export const apiGetPackageById=(id="")=>
+
+UserAPI.get(
+
+`/packages/${encodeURIComponent(id)}`
+
+);
+
+
+export const apiGetAllPackages=(page=1,limit=10,filters={})=>{
+
+
+const params=new URLSearchParams({
+
+ page,
+
+ limit,
+
+ ...filters,
+
+});
+
+
+return UserAPI.get(
+
+`/packages/all?${params.toString()}`
+
+);
+
+
+};
+
+
+export const apiSearchPackages=(query="",page=1,limit=10)=>
+
+UserAPI.get(
+
+`/packages/search?query=${encodeURIComponent(query)}&page=${page}&limit=${limit}`
+
+);
+
+
+export const apiGetFeaturedPackages=(limit=5)=>
+
+UserAPI.get(
+
+`/packages/featured?limit=${limit}`
+
+);
 
 // =====================================================
 // REVIEWS
 // =====================================================
-
 
 export const apiGetAllReviews=(page=1,limit=10)=>
 
@@ -592,8 +591,6 @@ UserAPI.get(
 
 );
 
-
-
 export const apiGetReviewsByService=(serviceId="",page=1,limit=10)=>
 
 UserAPI.get(
@@ -601,8 +598,6 @@ UserAPI.get(
 `/reviews/service/${encodeURIComponent(serviceId)}?page=${page}&limit=${limit}`
 
 );
-
-
 
 export const apiSubmitReview=(data={})=>
 
@@ -615,16 +610,9 @@ data
 );
 
 
-
-
-
-
-
 // =====================================================
 // ARTICLES
 // =====================================================
-
-
 
 export const apiGetAllArticles=(params={})=>
 
@@ -638,8 +626,6 @@ UserAPI.get(
 
 );
 
-
-
 export const apiGetPublicArticles=(params={})=>
 
 UserAPI.get(
@@ -652,8 +638,6 @@ UserAPI.get(
 
 );
 
-
-
 export const apiGetSingleArticle=(id="")=>
 
 UserAPI.get(
@@ -661,7 +645,6 @@ UserAPI.get(
 `/articles/${encodeURIComponent(id)}`
 
 );
-
 
 
 export const apiAddArticleView=(id="")=>
@@ -673,15 +656,9 @@ UserAPI.post(
 );
 
 
-
-
-
-
-
 // =====================================================
 // COURSE
 // =====================================================
-
 
 export const apiGetCourses = ()=>
 
@@ -689,23 +666,15 @@ UserAPI.get(
  "/course"
 );
 
-
-
-
 // =====================================================
 // MENTOR
 // =====================================================
-
 
 export const apiGetMentors = ()=>
 
 UserAPI.get(
  "/mentor"
 );
-
-
-
-
 
 
 // =====================================================
@@ -720,16 +689,12 @@ UserAPI.post(
  data
 );
 
-
-
 export const apiUserLogin=(data={})=>
 
 UserAPI.post(
  "/auth/login",
  data
 );
-
-
 
 export const apiForgotPassword=(email="")=>
 
@@ -739,8 +704,6 @@ UserAPI.post(
   email
  }
 );
-
-
 
 export const apiResetPassword=(token="",password="")=>
 
@@ -755,16 +718,9 @@ UserAPI.post(
 
 );
 
-
-
-
-
-
-
 // =====================================================
 // OTP
 // =====================================================
-
 
 export const apiSendOTP=(phoneNumber="")=>
 
@@ -800,12 +756,6 @@ UserAPI.post(
 
 );
 
-
-
-
-
-
-
 // =====================================================
 // CITY DETECTION
 // =====================================================
@@ -818,8 +768,6 @@ UserAPI.get(
 "/cities/detect-user-city"
 
 );
-
-
 
 export const apiDetectCity=(cityName="")=>
 
@@ -834,11 +782,6 @@ UserAPI.post(
 );
 
 
-
-
-
-
-
 // =====================================================
 // EVENTS
 // =====================================================
@@ -850,8 +793,6 @@ UserAPI.get(
  "/pages/events"
 );
 
-
-
 export const apiGetEventById=(id="")=>
 
 UserAPI.get(
@@ -859,11 +800,6 @@ UserAPI.get(
 `/pages/events/${encodeURIComponent(id)}`
 
 );
-
-
-
-
-
 
 
 // =====================================================
