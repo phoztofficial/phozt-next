@@ -1,16 +1,94 @@
-'use client';
+"use client";
+
 import Link from "next/link";
-import React, { useState, useCallback, useMemo, memo } from 'react';
-import dynamic from 'next/dynamic';
-import { Star, Rocket } from 'lucide-react';
-import { FaWhatsapp } from 'react-icons/fa';
+import React, {
+  useState,
+  useCallback,
+  useMemo,
+  memo,
+} from "react";
+import dynamic from "next/dynamic";
+import { Star, Rocket } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 
 // Dynamic import prevents loading modal JS during initial main-thread execution
-const LeadFormModal = dynamic(() => import('./LeadFormModal'), {
-  ssr: false,
-});
+const LeadFormModal = dynamic(
+  () => import("./LeadFormModal"),
+  {
+    ssr: false,
+  }
+);
 
-// Memoized individual card to reduce re-render TBT overhead
+/* =========================================================
+   HELPERS
+========================================================= */
+
+/**
+ * Get the exact slug that belongs to this package/sub-service.
+ *
+ * Priority:
+ *
+ * 1. linkedSlugUrl
+ * 2. subService.basicInfo.slugUrl
+ * 3. basicInfo.slugUrl
+ * 4. subService.slugUrl
+ * 5. slugUrl
+ * 6. slug
+ *
+ * IMPORTANT:
+ * The preferred value should be the slug created in the
+ * Admin Panel for the Sub-Service.
+ */
+function getPackageSlug(item = {}) {
+  const possibleSlugs = [
+    item?.linkedSlugUrl,
+
+    item?.subService?.basicInfo?.slugUrl,
+    item?.subService?.slugUrl,
+    item?.subService?.slug,
+
+    item?.basicInfo?.slugUrl,
+
+    item?.slugUrl,
+    item?.slug,
+
+    item?.subServiceSlugUrl,
+  ];
+
+  const validSlug = possibleSlugs.find(
+    (slug) =>
+      typeof slug === "string" &&
+      slug.trim() !== "" &&
+      slug !== "undefined" &&
+      slug !== "null"
+  );
+
+  if (validSlug) {
+    return validSlug.trim().replace(/^\/+|\/+$/g, "");
+  }
+
+  /*
+   * Last fallback only.
+   *
+   * This allows older cards that do not yet have
+   * linkedSlugUrl to continue working.
+   */
+  if (item?.title) {
+    return item.title
+      .toString()
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "");
+  }
+
+  return "";
+}
+
+/* =========================================================
+   PACKAGE CARD
+========================================================= */
+
 const PackageCard = memo(function PackageCard({
   item,
   index,
@@ -23,42 +101,85 @@ const PackageCard = memo(function PackageCard({
     ratingValue,
     reviewCount,
     waHref,
+    packageSlug,
   } = useMemo(() => {
-const eventsText = (item.eventCount || item.eventsCount)
-  ? (item.eventCount || item.eventsCount).toString().toLowerCase().includes('events')
-    ? (item.eventCount || item.eventsCount)
-    : `${item.eventCount || item.eventsCount} Events`
-  : '195+ Events';
+    /* -----------------------------------------------------
+       EVENTS
+    ----------------------------------------------------- */
 
-const durationText =
-  item.duration ||
-  item.durationRange ||
-  '30-90 Days';
+    const eventValue =
+      item?.eventCount ||
+      item?.eventsCount;
 
-    const priceText = item.startingPrice
-      ? item.startingPrice
+    const eventsText = eventValue
+      ? eventValue
           .toString()
           .toLowerCase()
-          .includes('from')
-        ? item.startingPrice
-        : `From ${item.startingPrice}`
-      : 'From 1.5L';
+          .includes("events")
+        ? eventValue
+        : `${eventValue} Events`
+      : "195+ Events";
+
+    /* -----------------------------------------------------
+       DURATION
+    ----------------------------------------------------- */
+
+    const durationText =
+      item?.duration ||
+      item?.durationRange ||
+      "30-90 Days";
+
+    /* -----------------------------------------------------
+       PRICE
+    ----------------------------------------------------- */
+
+    const priceValue =
+      item?.startingPrice;
+
+    const priceText = priceValue
+      ? priceValue
+          .toString()
+          .toLowerCase()
+          .includes("from")
+        ? priceValue
+        : `From ${priceValue}`
+      : "From 1.5L";
+
+    /* -----------------------------------------------------
+       RATING
+    ----------------------------------------------------- */
 
     const ratingValue =
-      item.rating?.value ||
-      item.rating ||
+      item?.rating?.value ||
+      item?.rating ||
       4.9;
 
+    /* -----------------------------------------------------
+       REVIEWS
+    ----------------------------------------------------- */
+
     const reviewCount =
-      item.reviewCount ||
-      item.rating?.reviews ||
+      item?.reviewCount ||
+      item?.rating?.reviews ||
       130;
 
-    const waHref = `https://wa.me/919148721299?text=${encodeURIComponent(
-      `Hi! I'm interested in the "${
-        item.title || 'Event Package'
-      }" package. Could you please share more details?`
-    )}`;
+    /* -----------------------------------------------------
+       WHATSAPP
+    ----------------------------------------------------- */
+
+    const waHref =
+      `https://wa.me/919148721299?text=${encodeURIComponent(
+        `Hi! I'm interested in the "${
+          item?.title || "Event Package"
+        }" package. Could you please share more details?`
+      )}`;
+
+    /* -----------------------------------------------------
+       PACKAGE DETAIL SLUG
+    ----------------------------------------------------- */
+
+    const packageSlug =
+      getPackageSlug(item);
 
     return {
       eventsText,
@@ -67,123 +188,235 @@ const durationText =
       ratingValue,
       reviewCount,
       waHref,
+      packageSlug,
     };
   }, [item]);
 
-  return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-3 sm:p-6 shadow-sm hover:shadow-lg hover:shadow-blue-300 transition-shadow flex flex-col justify-between">
-      <div>
-        {/* Header Badge */}
-        <div className="flex justify-between items-start gap-2">
-          <span className="px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-gray-100 text-[10px] sm:text-xs font-semibold text-gray-800 uppercase tracking-wide">
-            {item.category || 'CORPORATE'}
-          </span>
+  /* =======================================================
+     PACKAGE DETAIL URL
+  ======================================================= */
 
-          <div className="flex items-center justify-center w-7 h-7 sm:w-12 sm:h-12 shrink-0">
-<Rocket className="w-5 h-5 sm:w-10 sm:h-10 text-blue-800 fill-blue-800 stroke-blue-800 -rotate-12" />
-          </div>
+  const packageDetailHref = packageSlug
+    ? `/${packageSlug}`
+    : "#";
+
+  return (
+    <div className="group rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm hover:shadow-lg transition-shadow duration-300">
+
+      {/* =====================================================
+          HEADER
+      ===================================================== */}
+
+      <div className="flex items-start justify-between gap-3">
+
+        {/* Category */}
+
+        <span className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-gray-700">
+          {item?.category || "CORPORATE"}
+        </span>
+
+        {/* Rocket */}
+
+        <div className="flex items-center justify-center w-7 h-7 sm:w-12 sm:h-12 shrink-0">
+          <Rocket
+            className="text-blue-800 w-6 h-6 sm:w-10 sm:h-10"
+            strokeWidth={2.5}
+          />
         </div>
 
-        {/* Title */}
-        <h3 className="mt-1.5 sm:mt-3 text-base sm:text-2xl font-bold tracking-tight text-gray-900 break-words">
-          {item.title || 'Corporate Event Management'}
-        </h3>
+      </div>
 
-        {/* Description */}
-        <p className="mt-1 sm:mt-2 text-xs sm:text-base text-gray-600 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
-          {item.description ||
-            'End-to-end planning for corporate meetings, celebrations, conferences, and business events'}
+      {/* =====================================================
+          TITLE
+      ===================================================== */}
+
+      <h3 className="mt-1.5 sm:mt-3 text-base sm:text-2xl font-bold tracking-tight text-gray-900 break-words">
+        {item?.title ||
+          "Corporate Event Management"}
+      </h3>
+
+      {/* =====================================================
+          DESCRIPTION
+      ===================================================== */}
+
+      <p className="mt-1 sm:mt-2 text-xs sm:text-base text-gray-600 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
+        {item?.description ||
+          "End-to-end planning for corporate meetings, celebrations, conferences, and business events"}
+      </p>
+
+      {/* =====================================================
+          STATS
+      ===================================================== */}
+
+      <div className="mt-2 sm:mt-4 flex flex-wrap gap-1.5 sm:gap-2.5">
+
+        <span className="border border-gray-200 rounded-lg px-2 sm:px-3 py-0.5 sm:py-1.5 text-[10px] sm:text-sm font-medium text-gray-700 bg-white">
+          {eventsText}
+        </span>
+
+        <span className="border border-gray-200 rounded-lg px-2 sm:px-3 py-0.5 sm:py-1.5 text-[10px] sm:text-sm font-medium text-gray-700 bg-white">
+          {durationText}
+        </span>
+
+        <span className="border border-gray-200 rounded-lg px-2 sm:px-3 py-0.5 sm:py-1.5 text-[10px] sm:text-sm font-medium text-gray-700 bg-white">
+          {priceText}
+        </span>
+
+      </div>
+
+      <hr className="my-2 sm:my-5 border-gray-100" />
+
+      {/* =====================================================
+          INCLUDED SERVICES
+      ===================================================== */}
+
+      <div>
+
+        <p className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-gray-400 mb-1 sm:mb-2.5">
+          INCLUDED SERVICES
         </p>
 
-        {/* Stats */}
-        <div className="mt-2 sm:mt-4 flex flex-wrap gap-1.5 sm:gap-2.5">
-          <span className="border border-gray-200 rounded-lg px-2 sm:px-3 py-0.5 sm:py-1.5 text-[10px] sm:text-sm font-medium text-gray-700 bg-white">
-            {eventsText}
-          </span>
+        <div className="flex flex-wrap gap-1 sm:gap-2">
 
-          <span className="border border-gray-200 rounded-lg px-2 sm:px-3 py-0.5 sm:py-1.5 text-[10px] sm:text-sm font-medium text-gray-700 bg-white">
-            {durationText}
-          </span>
+          {Array.isArray(
+            item?.includedServices
+          ) &&
+          item.includedServices.length > 0 ? (
 
-          <span className="border border-gray-200 rounded-lg px-2 sm:px-3 py-0.5 sm:py-1.5 text-[10px] sm:text-sm font-medium text-gray-700 bg-white">
-            {priceText}
-          </span>
-        </div>
-
-        <hr className="my-2 sm:my-5 border-gray-100" />
-
-        {/* Included Services */}
-        <div>
-          <p className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-gray-400 mb-1 sm:mb-2.5">
-            INCLUDED SERVICES
-          </p>
-
-          <div className="flex flex-wrap gap-1 sm:gap-2">
-            {Array.isArray(item.includedServices) &&
-            item.includedServices.length > 0 ? (
-              item.includedServices.map((service, i) => (
+            item.includedServices.map(
+              (service, i) => (
                 <span
                   key={i}
                   className="bg-gray-100 rounded-full px-2 sm:px-3.5 py-0.5 sm:py-1.5 text-[10px] sm:text-sm font-medium text-gray-700"
                 >
-                  {typeof service === 'object'
-                    ? service.name || service.title
+                  {typeof service ===
+                  "object"
+                    ? service?.name ||
+                      service?.title ||
+                      ""
                     : service}
                 </span>
-              ))
-            ) : (
-              ['Photography','Decoration','Catering','AV Systems','Sound & LED']
-                .map((service, i) => (
-                  <span
-                    key={i}
-                    className="bg-gray-100 rounded-full px-2 sm:px-3.5 py-0.5 sm:py-1.5 text-[10px] sm:text-sm font-medium text-gray-700"
-                  >
-                    {service}
-                  </span>
-                ))
-            )}
-          </div>
+              )
+            )
+
+          ) : (
+
+            [
+              "Photography",
+              "Decoration",
+              "Catering",
+              "AV Systems",
+              "Sound & LED",
+            ].map(
+              (service, i) => (
+                <span
+                  key={i}
+                  className="bg-gray-100 rounded-full px-2 sm:px-3.5 py-0.5 sm:py-1.5 text-[10px] sm:text-sm font-medium text-gray-700"
+                >
+                  {service}
+                </span>
+              )
+            )
+
+          )}
+
         </div>
-                {/* Rating Display */}
-        <div className="mt-2 sm:mt-4 flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold text-gray-900">
-          <Star
-            size={13}
-            className="fill-black text-black shrink-0 sm:w-4 sm:h-4"
-          />
-          <span>{ratingValue}</span>
-          <span className="text-gray-500 font-normal">
-            ({reviewCount} Reviews)
-          </span>
-        </div>
+
       </div>
 
-      {/* Bottom Actions */}
+      {/* =====================================================
+          RATING
+      ===================================================== */}
+
+      <div className="mt-2 sm:mt-4 flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold text-gray-900">
+
+        <Star
+          size={13}
+          className="fill-black text-black shrink-0 sm:w-4 sm:h-4"
+        />
+
+        <span>
+          {ratingValue}
+        </span>
+
+        <span className="text-gray-500 font-normal">
+          ({reviewCount} Reviews)
+        </span>
+
+      </div>
+
+      {/* =====================================================
+          BOTTOM ACTIONS
+      ===================================================== */}
+
       <div>
+
         <hr className="my-2 sm:my-5 border-gray-100" />
 
         <div className="flex items-center gap-1.5 sm:gap-3">
-<Link
-  href={`/${
-    item?.basicInfo?.slugUrl ||
-    item?.slugUrl ||
-    item?.slug ||
-    (item?.title || "package")
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "")
-  }`}
-  className="flex-1 bg-blue-800 hover:bg-gray-800 text-white rounded-lg sm:rounded-xl py-2 sm:py-3.5 text-center text-[11px] sm:text-sm font-semibold transition"
->
-  {item.buttonOneText || "Explore Packages"}
-</Link>
+
+          {/* =================================================
+              EXPLORE PACKAGES
+
+              IMPORTANT:
+              This opens:
+
+              /[slugUrl]
+
+              Example:
+
+              Wedding Photography
+              -> /wedding-photography
+
+              Pre Wedding Photography
+              -> /pre-wedding-photography
+          ================================================= */}
+
+          <Link
+            href={packageDetailHref}
+            onClick={(event) => {
+              /*
+               * If there is no slug, prevent navigation
+               * instead of sending the user to a broken "#"
+               * URL.
+               */
+              if (!packageSlug) {
+                event.preventDefault();
+
+                console.warn(
+                  "No Package Detail slug found for card:",
+                  item
+                );
+              }
+            }}
+            className="flex-1 bg-blue-800 hover:bg-gray-800 text-white rounded-lg sm:rounded-xl py-2 sm:py-3.5 text-center text-[11px] sm:text-sm font-semibold transition"
+          >
+            {item?.buttonOneText ||
+              "Explore Packages"}
+          </Link>
+
+          {/* =================================================
+              GET FREE QUOTE
+
+              Existing action preserved.
+          ================================================= */}
 
           <button
-            onClick={() => onOpenLeadForm(item)}
+            type="button"
+            onClick={() =>
+              onOpenLeadForm(item)
+            }
             className="flex-1 border border-blue-800 hover:bg-gray-200 bg-white text-black rounded-lg sm:rounded-xl py-2 sm:py-3.5 text-center text-[11px] sm:text-sm font-semibold transition"
           >
-            {item.buttonTwoText || 'Get Free Quote'}
+            {item?.buttonTwoText ||
+              "Get Free Quote"}
           </button>
+
+          {/* =================================================
+              WHATSAPP
+
+              Existing action preserved.
+          ================================================= */}
 
           <a
             href={waHref}
@@ -194,36 +427,73 @@ const durationText =
           >
             <FaWhatsapp className="w-4 h-4 sm:w-5 sm:h-5 text-white bg-blue-800 shrink-0" />
           </a>
+
         </div>
+
       </div>
+
     </div>
   );
 });
+
+/* =========================================================
+   SERVICE PACKAGES
+========================================================= */
+
 export default function ServicePackages({
   packages = [],
-  sectionTitle = "Find the Perfect Event Planning Solution",
+  sectionTitle =
+    "Find the Perfect Event Planning Solution",
   sectionDescription =
     "Whether you're planning a wedding, birthday celebration, corporate conference, or intimate family gathering, discover tailored event planning solutions with verified professionals.",
 }) {
-  const [isLeadFormOpen, setIsLeadFormOpen] = useState(false);
-  const [selectedPackage, setSelectedPackage] = useState(null);
+  const [
+    isLeadFormOpen,
+    setIsLeadFormOpen,
+  ] = useState(false);
 
-  const handleOpenLeadForm = useCallback((item) => {
-    setSelectedPackage(item);
-    setIsLeadFormOpen(true);
-  }, []);
+  const [
+    selectedPackage,
+    setSelectedPackage,
+  ] = useState(null);
 
-  const handleCloseLeadForm = useCallback(() => {
-    setIsLeadFormOpen(false);
-    setSelectedPackage(null);
-  }, []);
+  /* =======================================================
+     OPEN LEAD FORM
+  ======================================================= */
 
-  if (!packages?.length) return null;
+  const handleOpenLeadForm =
+    useCallback((item) => {
+      setSelectedPackage(item);
+      setIsLeadFormOpen(true);
+    }, []);
+
+  /* =======================================================
+     CLOSE LEAD FORM
+  ======================================================= */
+
+  const handleCloseLeadForm =
+    useCallback(() => {
+      setIsLeadFormOpen(false);
+      setSelectedPackage(null);
+    }, []);
+
+  /* =======================================================
+     NO PACKAGES
+  ======================================================= */
+
+  if (!packages?.length) {
+    return null;
+  }
 
   return (
-    <section className="py-8 sm:py-16 px-4 max-w-7xl mx-auto">
-      {/* Section Header */}
-      <div className="text-center mb-8 sm:mb-12">
+    <section className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12">
+
+      {/* =====================================================
+          SECTION HEADER
+      ===================================================== */}
+
+      <div className="text-center mb-6 sm:mb-10">
+
         <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">
           {sectionTitle}
         </h2>
@@ -233,26 +503,51 @@ export default function ServicePackages({
             {sectionDescription}
           </p>
         )}
+
       </div>
 
-      {/* Package Cards */}
+      {/* =====================================================
+          PACKAGE CARDS
+      ===================================================== */}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6">
-        {packages.map((item, index) => (
-          <PackageCard
-            key={item._id || index}
-            item={item}
-            index={index}
-            onOpenLeadForm={handleOpenLeadForm}
-          />
-        ))}
+
+        {packages.map(
+          (item, index) => (
+            <PackageCard
+              key={
+                item?._id ||
+                item?.linkedSlugUrl ||
+                item?.basicInfo?.slugUrl ||
+                index
+              }
+              item={item}
+              index={index}
+              onOpenLeadForm={
+                handleOpenLeadForm
+              }
+            />
+          )
+        )}
+
       </div>
 
-      {/* Lead Form Modal */}
+      {/* =====================================================
+          LEAD FORM MODAL
+
+          Existing behavior preserved.
+      ===================================================== */}
+
       <LeadFormModal
         isOpen={isLeadFormOpen}
-        onClose={handleCloseLeadForm}
-        packageData={selectedPackage}
+        onClose={
+          handleCloseLeadForm
+        }
+        packageData={
+          selectedPackage
+        }
       />
+
     </section>
   );
 }

@@ -199,13 +199,6 @@ export default function RootLayout({
           content="light"
         />
 
-        {/* Preload Logo */}
-        <link
-          rel="preload"
-          href="/phoztlogo.webp"
-          as="image"
-        />
-
         {/* GTM */}
         <Script
           id="google-tag-manager"

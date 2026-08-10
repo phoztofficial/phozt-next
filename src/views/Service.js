@@ -446,9 +446,11 @@ export default function ServiceDynamic({
         Only the blue package cards should appear on the service page.
       */}
 
-      <LazySection height="450px">
-        <DynamicOtherServices />
-      </LazySection>
+  {!showSubServiceHero && (
+  <LazySection height="450px">
+    <DynamicOtherServices />
+  </LazySection>
+)}
 
       <LazySection height="300px">
         <DynamicPeopleAlsoSearch internalLinks={serviceData?.internalLinks} />
@@ -473,12 +475,12 @@ export default function ServiceDynamic({
       </LazySection>
 
       <div className="max-w-7xl mx-auto py-8 px-4">
-        <LazySection height="500px">
-          <DynamicTopArticles
-            serviceName={basicInfo?.pageTitle}
-            topSearches={topSearches}
-          />
-        </LazySection>
+      <LazySection height="500px">
+  <DynamicTopArticles
+    serviceName={basicInfo?.pageTitle}
+    topSearches={topSearches}
+  />
+</LazySection>
       </div>
 
       <div className="max-w-7xl mx-auto py-8 px-4">

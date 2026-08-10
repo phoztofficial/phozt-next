@@ -123,40 +123,55 @@ const Footer = forwardRef((props, ref) => {
 
           </div>
 
-          {/* ================= OUR SERVICES ================= */}
+{/* ================= OUR SERVICES ================= */}
 
-          <div>
+<div>
 
-            <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
-              Our Services
-            </h3>
+  <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
+    Our Services
+  </h3>
 
-            <ul className="space-y-3 mt-4">
+  <ul className="space-y-3 mt-4">
 
-              <li className="text-gray-300">
-                Photography Services
-              </li>
+    <li>
+      <Link
+        href="https://phozt.com/photography"
+        className="text-gray-300 hover:text-white transition-colors"
+      >
+        Photography Services
+      </Link>
+    </li>
 
-              <li className="text-gray-300">
-                Decoration Services
-              </li>
+    <li>
+      <Link
+        href="https://phozt.com/decoration"
+        className="text-gray-300 hover:text-white transition-colors"
+      >
+        Decoration Services
+      </Link>
+    </li>
 
-              <li className="text-gray-300">
-                Makeup Artist Services
-              </li>
+    <li>
+      <Link
+        href="https://phozt.com/make-up"
+        className="text-gray-300 hover:text-white transition-colors"
+      >
+        Makeup Artist Services
+      </Link>
+    </li>
 
-              <li>
-                <Link
-                  href="/event-management"
-                  className="text-gray-300 hover:text-white transition-colors"
-                >
-                  Event Management Services
-                </Link>
-              </li>
+    <li>
+      <Link
+        href="https://phozt.com/event-management"
+        className="text-gray-300 hover:text-white transition-colors"
+      >
+        Event Management Services
+      </Link>
+    </li>
 
-            </ul>
+  </ul>
 
-          </div>
+</div>
                     {/* Column 3: For Professionals */}
           <div>
             <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
@@ -167,7 +182,7 @@ const Footer = forwardRef((props, ref) => {
               {/* Terms & Conditions (Clickable) */}
               <li>
                 <Link
-                  href="/terms-and-conditions"
+                  href = "/terms-and-conditions"
                   className="text-gray-300 hover:text-white transition-colors"
                 >
                   Terms & Conditions

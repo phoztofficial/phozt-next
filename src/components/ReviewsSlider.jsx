@@ -28,7 +28,7 @@ const AUTO_SCROLL_INTERVAL = 3000;
 
 /* ---------------- Format Reviews ---------------- */
 
-const formatReviews = (rawReviews = []) => {
+const formatReviews = (rawReviews = [], pageLocation = null) => {
   if (!Array.isArray(rawReviews) || rawReviews.length === 0) {
     return [];
   }
@@ -38,7 +38,16 @@ const formatReviews = (rawReviews = []) => {
       // Only hide reviews explicitly disabled
       if (review?.display === false) return false;
 
-      // Show home + service + reviews without pageLocation
+      // If a specific pageLocation was requested, match that tag
+      // (or fall back to legacy untagged records).
+      if (pageLocation) {
+        return (
+          review.pageLocation === pageLocation ||
+          !review.pageLocation
+        );
+      }
+
+      // Default (no pageLocation prop passed): original home/service behavior
       return (
         review.pageLocation === 'home' ||
         review.pageLocation === 'service' ||
@@ -82,7 +91,12 @@ const formatReviews = (rawReviews = []) => {
     }));
 };
 
-const ReviewsSlider = ({ reviews: reviewsProp = [] }) => {
+const ReviewsSlider = ({
+  reviews: reviewsProp = [],
+  pageLocation = null,
+  sectionTitle = 'Our Customers Love Us',
+  sectionDescription = '',
+}) => {
 
   const [reviews, setReviews] = useState([]);
 
@@ -94,17 +108,13 @@ const ReviewsSlider = ({ reviews: reviewsProp = [] }) => {
 
   useEffect(() => {
 
-    console.log('Received Reviews:', reviewsProp);
-
-    const formatted = formatReviews(reviewsProp);
-
-    console.log('Formatted Reviews:', formatted);
+    const formatted = formatReviews(reviewsProp, pageLocation);
 
     setReviews(formatted);
 
     setCurrentIndex(0);
 
-  }, [reviewsProp]);
+  }, [reviewsProp, pageLocation]);
 
   const handlePrev = useCallback(() => {
 
@@ -184,8 +194,14 @@ const ReviewsSlider = ({ reviews: reviewsProp = [] }) => {
       <div className="reviews-inner-container">
 
         <h2 className="reviews-heading">
-          Our Customers Love Us
+          {sectionTitle}
         </h2>
+
+        {sectionDescription && (
+          <p className="reviews-subheading">
+            {sectionDescription}
+          </p>
+        )}
 
         <div className="reviews-slider-container">
 

@@ -1,104 +1,328 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { ChevronDown, ArrowRight } from "lucide-react";
 import { buildHeroHeadline } from "@/utils/heroHeadline";
+import ReviewsSlider from "@/components/ReviewsSlider";
+import SeamlessProcess from "@/components/SeamlessProcess";
 
 export default function PackageDetailPage({
   packageData = {},
 }) {
-  /* =====================================================
-     BASIC DATA
-  ===================================================== */
+  /* =========================================================
+     NORMALIZE SUB-SERVICE DATA
+  ========================================================= */
+
+  const data =
+    packageData?.data &&
+    typeof packageData.data === "object"
+      ? packageData.data
+      : packageData;
+
+  /* =========================================================
+     BASIC / HERO DATA
+  ========================================================= */
+
+  const basicInfo = data?.basicInfo || {};
 
   const title =
-    packageData?.title ||
-    packageData?.subServiceName ||
-    packageData?.name ||
+    basicInfo?.pageTitle ||
+    data?.title ||
+    data?.subServiceName ||
+    data?.name ||
     "Professional Photography For Wedding";
 
-  // FIX #1: no hardcoded fallback sentence anymore —
-  // if description is empty, this stays empty and the
-  // paragraph below simply doesn't render.
   const description =
-    packageData?.description ||
-    packageData?.subServiceDescription ||
+    basicInfo?.h1Description ||
+    data?.description ||
+    data?.subServiceDescription ||
     "";
 
   const serviceName =
-    packageData?.serviceName ||
-    packageData?.category ||
+    data?.serviceName ||
+    data?.category ||
+    data?.navigationService?.name ||
+    data?.parentService?.name ||
     title;
 
-  // Dynamic H1: "Best professional photographer for the <event name>",
-  // derived from the title with words like "Photography"/"Service"/
-  // "Package" stripped out (e.g. "Naming Ceremony Photography" ->
-  // "Best professional photographer for the Naming Ceremony").
   const heroHeadline = buildHeroHeadline(title);
 
-  /* =====================================================
-     ADMIN PANEL DATA
-  ===================================================== */
+  /* =========================================================
+     ADMIN PANEL SECTIONS
+  ========================================================= */
 
-  const basicInfo = packageData?.basicInfo || {};
-  const gallery = packageData?.gallery || {};
+  const gallery = data?.gallery || {};
+
   const pricingPackages =
-    packageData?.pricingPackages || {};
+    data?.pricingPackages ||
+    data?.pricing ||
+    {};
+
   const internalLinks =
-    packageData?.internalLinks || {};
-  const detailReviews =
-    packageData?.detailReviews || [];
-  const articles =
-    packageData?.articles || [];
-  const faqs =
-    packageData?.faqs || [];
+    data?.internalLinks ||
+    {};
+
   const content =
-    packageData?.content || {};
+    data?.content ||
+    {};
+
+  /* =========================================================
+     REVIEWS
+     ---------------------------------------------------------
+     Reviews are managed centrally from the admin panel's
+     "Reviews" tab (ServiceReviews.jsx) and every review is
+     tagged with a `pageLocation` — 'home' | 'service' | 'city'
+     | 'subservice'. This is the Sub Service / Package details
+     page, so only reviews explicitly tagged "Subservice Page"
+     (pageLocation === 'subservice') should render here.
+
+     Older records saved before the pageLocation field existed
+     won't have it set at all — those are treated as valid for
+     backward compatibility rather than being hidden.
+
+     Filtering + formatting now happens inside <ReviewsSlider />
+     itself (via the `pageLocation` prop), so we just gather the
+     raw array here — same field fallbacks as before.
+  ========================================================= */
+
+  const rawReviewsSource = useMemo(() => {
+    return Array.isArray(data?.reviews)
+      ? data.reviews
+      : Array.isArray(data?.detailReviews)
+      ? data.detailReviews
+      : Array.isArray(data?.reviewSection?.reviews)
+      ? data.reviewSection.reviews
+      : Array.isArray(data?.reviewsSection?.reviews)
+      ? data.reviewsSection.reviews
+      : [];
+  }, [data]);
+
+  /* =========================================================
+     ARTICLES
+  ========================================================= */
+
+const articles = useMemo(() => {
+  if (!Array.isArray(data?.articles)) {
+    return [];
+  }
+
+  return data.articles
+    .map((article) => {
+      if (!article) return null;
+
+      if (typeof article === "string") {
+        return null;
+      }
+
+      return {
+        ...article,
+
+        _id:
+          article?._id ||
+          article?.id ||
+          null,
+
+        title:
+          article?.title ||
+          article?.articleTitle ||
+          article?.name ||
+          "",
+
+        description:
+          article?.excerpt ||
+          article?.description ||
+          article?.shortDescription ||
+          article?.articleDescription ||
+          "",
+
+        image:
+          article?.featuredImages?.[0] ||
+          article?.image ||
+          article?.imageUrl ||
+          article?.thumbnail ||
+          article?.featuredImage ||
+          "",
+
+        slugUrl:
+          article?.slugUrl ||
+          article?.slug ||
+          article?.articleSlug ||
+          "",
+
+        author:
+          article?.author ||
+          "Phozt",
+
+        category:
+          article?.pageCategory ||
+          article?.category ||
+          "ARTICLE",
+
+        formattedDate:
+          article?.createdAt
+            ? new Date(article.createdAt).toLocaleDateString("en-US", {
+                month: "short",
+                day: "2-digit",
+                year: "numeric",
+              })
+            : "",
+      };
+    })
+    .filter(Boolean);
+}, [data]);
+
+  /* =========================================================
+     FAQS
+  ========================================================= */
+
+  const faqs = useMemo(() => {
+    if (Array.isArray(data?.faqs)) {
+      return data.faqs;
+    }
+
+    if (
+      Array.isArray(
+        data?.faqSection?.faqs
+      )
+    ) {
+      return data.faqSection.faqs;
+    }
+
+    if (
+      Array.isArray(
+        data?.faqsSection?.faqs
+      )
+    ) {
+      return data.faqsSection.faqs;
+    }
+
+    return [];
+  }, [data]);
+
+  /* =========================================================
+     FAQ ACCORDION STATE
+  ========================================================= */
+
+  const [openFaqIndex, setOpenFaqIndex] =
+    useState(null);
+
+  /* =========================================================
+     GALLERY
+  ========================================================= */
 
   const galleryImages =
     Array.isArray(gallery?.images)
       ? gallery.images
       : [];
 
+
+      {/* =====================================================
+          2b. SEAMLESS PROCESS
+      ===================================================== */}
+
+      <SeamlessProcess serviceType={serviceName} />
+
+  /* =========================================================
+     PRICING PACKAGES
+  ========================================================= */
+
   const packages =
-    Array.isArray(pricingPackages?.packages)
+    Array.isArray(
+      pricingPackages?.packages
+    )
       ? pricingPackages.packages
+      : Array.isArray(data?.packages)
+      ? data.packages
       : [];
 
+  /* =========================================================
+     INTERNAL LINKS
+  ========================================================= */
+
   const linkPairs =
-    Array.isArray(internalLinks?.linkPairs)
+    Array.isArray(
+      internalLinks?.linkPairs
+    )
       ? internalLinks.linkPairs
       : [];
+
+  const validInternalLinks =
+    linkPairs.filter(
+      (link) =>
+        link?.blockName &&
+        link?.linkUrl
+    );
+
+  /* =========================================================
+     CONTENT SECTIONS
+  ========================================================= */
 
   const contentSections =
     Array.isArray(content?.sections)
       ? content.sections
       : [];
 
-  /* =====================================================
-     DEBUG: has ANY below-hero content been filled in?
-     This drives the dev-only empty-state banner below.
-  ===================================================== */
+  /* =========================================================
+     SECTION TITLES
+  ========================================================= */
 
-  const hasAnyBelowHeroContent =
-    galleryImages.length > 0 ||
-    Boolean(pricingPackages?.sectionTitle) ||
-    packages.length > 0 ||
-    linkPairs.length > 0 ||
-    detailReviews.length > 0 ||
-    articles.length > 0 ||
-    faqs.length > 0 ||
-    Boolean(content?.mainHeading) ||
-    Boolean(content?.mainTitle) ||
-    Boolean(content?.mainDescription) ||
-    Boolean(content?.subDescription) ||
-    contentSections.length > 0;
+  const galleryTitle =
+    gallery?.sectionTitle || "";
 
-  const isDev =
-    process.env.NODE_ENV === "development";
+  const pricingTitle =
+    pricingPackages?.sectionTitle ||
+    pricingPackages?.title ||
+    "";
 
-  /* =====================================================
+  const pricingDescription =
+    pricingPackages?.description ||
+    "";
+
+  const internalLinksTitle =
+    internalLinks?.sectionTitle ||
+    internalLinks?.title ||
+    "";
+
+  /*
+   * REVIEWS TITLE + DESCRIPTION
+   *
+   * Same structure as ReviewsSlider.jsx
+   */
+
+  const reviewsTitle =
+    data?.reviewsSection?.title ||
+    data?.reviewSection?.title ||
+    data?.reviewsSectionTitle ||
+    "Our Customers Love Us";
+
+  const reviewsDescription =
+    data?.reviewsSection?.description ||
+    data?.reviewSection?.description ||
+    data?.reviewsSectionDescription ||
+    "";
+
+  const articlesTitle =
+    data?.articlesSection?.title ||
+    data?.articleSection?.title ||
+    data?.articlesSectionTitle ||
+    data?.topArticlesSection?.title ||
+    "Articles";
+
+  const faqsTitle =
+    data?.faqSection?.title ||
+    data?.faqsSectionTitle ||
+    "Frequently Asked Questions";
+
+  const contentTitle =
+    content?.sectionTitle ||
+    content?.title ||
+    content?.mainHeading ||
+    "";
+
+  /* =========================================================
      FORM
-  ===================================================== */
+  ========================================================= */
 
   const [form, setForm] = useState({
     name: "",
@@ -110,7 +334,10 @@ export default function PackageDetailPage({
   });
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const {
+      name,
+      value,
+    } = e.target;
 
     setForm((prev) => ({
       ...prev,
@@ -121,35 +348,59 @@ export default function PackageDetailPage({
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    console.log("Package enquiry:", {
-      ...form,
-      package: title,
-    });
+    console.log(
+      "Package enquiry:",
+      {
+        ...form,
+        package: title,
+        slug:
+          basicInfo?.slugUrl || "",
+      }
+    );
 
-    // Add API submission here
+    // Add lead API here.
   };
 
   const underlineInputClass =
     "w-full bg-transparent border-0 border-b border-gray-300 px-0 py-2 sm:py-2.5 text-xs sm:text-sm text-black placeholder:text-gray-400 outline-none focus:border-blue-800 transition-colors";
 
-  return (
-    <main className="w-full bg-white">
+  /* =========================================================
+     FAQ LIST
+  ========================================================= */
 
+  const visibleFaqs = useMemo(() => {
+    return [...faqs]
+      .filter(
+        (faq) =>
+          faq?.display !== false
+      )
+      .sort(
+        (a, b) =>
+          (Number(
+            a?.sortOrder
+          ) || 0) -
+          (Number(
+            b?.sortOrder
+          ) || 0)
+      );
+  }, [faqs]);
+
+  /* =========================================================
+     RENDER
+  ========================================================= */
+
+  return (
+    <main>
       {/* =====================================================
           1. HERO
       ===================================================== */}
 
       <section className="max-w-[1400px] mx-auto mt-4 sm:mt-10 md:mt-14 lg:mt-16">
-
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8 sm:gap-10 lg:gap-14 items-start px-5 sm:px-12 md:px-16 lg:px-20 py-6 sm:py-10 lg:py-14">
 
-          {/* LEFT CONTENT */}
+          {/* HERO CONTENT */}
 
           <div className="text-left">
-
-            {/* BANNER IMAGE — uploaded in admin panel under
-                Page Settings > Banner Image. Was previously saved
-                to basicInfo.bannerImage but never rendered. */}
 
             {basicInfo?.bannerImage && (
               <img
@@ -159,21 +410,19 @@ export default function PackageDetailPage({
               />
             )}
 
-            <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-[44px] leading-tight font-extrabold tracking-tight text-blue-800 max-w-[950px]">
-              {heroHeadline}
-            </h1>
-
-            {/* FIX #1: only renders if description was actually filled in */}
-            {description && (
-              <p className="mt-4 sm:mt-6 max-w-[700px] text-xs sm:text-base md:text-lg leading-relaxed text-slate-600">
-                {description}
-              </p>
+            {title && (
+              <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-[44px] leading-tight font-extrabold tracking-tight text-blue-800 max-w-[950px]">
+                {heroHeadline}
+              </h1>
             )}
 
-            {basicInfo?.h1Description && (
-              <p className="mt-4 max-w-[750px] text-sm sm:text-base leading-relaxed text-slate-500">
-                {basicInfo.h1Description}
-              </p>
+            {description && (
+              <div
+                className="mt-4 sm:mt-6 max-w-[800px] text-xs sm:text-base md:text-lg leading-relaxed text-slate-600 prose prose-slate"
+                dangerouslySetInnerHTML={{
+                  __html: description,
+                }}
+              />
             )}
 
           </div>
@@ -183,15 +432,13 @@ export default function PackageDetailPage({
           <div className="w-full max-w-[380px] mx-auto lg:mx-0 lg:ml-auto rounded-2xl bg-white p-4 sm:p-7 shadow-[0_-8px_24px_-4px_rgba(30,64,175,0.25),0_8px_24px_-4px_rgba(30,64,175,0.25)]">
 
             <p className="text-sm sm:text-lg font-bold text-black mb-4 sm:mb-6">
-Fill the Form And get call back by 5 Min
+              Fill the Form And get call back by 5 Min
             </p>
 
             <form
               onSubmit={handleSubmit}
               className="space-y-4 sm:space-y-6"
             >
-
-              {/* NAME */}
 
               <input
                 type="text"
@@ -202,8 +449,6 @@ Fill the Form And get call back by 5 Min
                 required
                 className={underlineInputClass}
               />
-
-              {/* PHONE */}
 
               <div className="flex gap-2 items-end">
 
@@ -242,8 +487,6 @@ Fill the Form And get call back by 5 Min
 
               </div>
 
-              {/* EMAIL */}
-
               <input
                 type="email"
                 name="email"
@@ -252,8 +495,6 @@ Fill the Form And get call back by 5 Min
                 placeholder="Email"
                 className={underlineInputClass}
               />
-
-              {/* LOCATION */}
 
               <input
                 type="text"
@@ -265,8 +506,6 @@ Fill the Form And get call back by 5 Min
                 className={underlineInputClass}
               />
 
-              {/* SERVICE */}
-
               <input
                 type="text"
                 name="service"
@@ -276,8 +515,6 @@ Fill the Form And get call back by 5 Min
                 className={underlineInputClass}
               />
 
-              {/* SUBMIT */}
-
               <button
                 type="submit"
                 className="w-full h-10 sm:h-12 rounded-lg bg-blue-800 hover:bg-gray-800 text-white font-bold text-xs sm:text-sm uppercase tracking-wide shadow-lg shadow-blue-400/50 transition"
@@ -286,33 +523,9 @@ Fill the Form And get call back by 5 Min
               </button>
 
             </form>
-
           </div>
-
         </div>
-
       </section>
-
-      {/* =====================================================
-          DEV-ONLY EMPTY STATE BANNER
-      ===================================================== */}
-
-      {isDev && !hasAnyBelowHeroContent && (
-        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-800">
-            <p className="font-bold">
-              Dev notice: no below-hero content found
-            </p>
-            <p className="mt-1">
-              packageData was received, but gallery, pricingPackages,
-              internalLinks, detailReviews, articles, faqs, and content
-              are all empty. Fill these in from the admin panel, or
-              check that this component is receiving the latest fetch
-              response (no stale cache).
-            </p>
-          </div>
-        </section>
-      )}
 
       {/* =====================================================
           2. GALLERY
@@ -321,359 +534,599 @@ Fill the Form And get call back by 5 Min
       {galleryImages.length > 0 && (
         <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
 
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-blue-800">
-            {gallery?.sectionTitle || "Gallery"}
-          </h2>
+          {galleryTitle && (
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-blue-800">
+              {galleryTitle}
+            </h2>
+          )}
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-7">
+          <div
+            className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 ${
+              galleryTitle
+                ? "mt-7"
+                : ""
+            }`}
+          >
 
-            {galleryImages.map((image, index) => (
+            {galleryImages.map(
+              (image, index) => (
+                <div
+                  key={
+                    image?._id ||
+                    image?.url ||
+                    index
+                  }
+                  className="overflow-hidden rounded-xl bg-gray-100"
+                >
+
+                  {image?.url && (
+                    <img
+                      src={image.url}
+                      alt={
+                        image?.caption ||
+                        title
+                      }
+                      className="w-full h-48 sm:h-56 object-cover hover:scale-105 transition-transform duration-300"
+                    />
+                  )}
+
+                  {image?.caption && (
+                    <p className="p-3 text-sm text-gray-600">
+                      {image.caption}
+                    </p>
+                  )}
+
+                </div>
+              )
+            )}
+
+          </div>
+        </section>
+      )}
+
+{/* =====================================================
+    3. PRICING PACKAGES
+===================================================== */}
+
+{(pricingTitle ||
+  pricingDescription ||
+  packages.length > 0) && (
+  <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
+
+    {pricingTitle && (
+      <div className="text-center mb-8">
+
+        <p className="text-sm sm:text-base font-semibold text-gray-500 uppercase tracking-wide">
+          Pricing
+        </p>
+
+        <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">
+          {pricingTitle}
+        </h2>
+
+      </div>
+    )}
+
+    {pricingDescription && (
+      <div
+        className="mb-8 max-w-[1000px] mx-auto text-center text-sm sm:text-base leading-7 text-gray-600 prose prose-slate"
+        dangerouslySetInnerHTML={{
+          __html:
+            pricingDescription,
+        }}
+      />
+    )}
+
+    {packages.length > 0 && (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+
+        {packages.map(
+          (pkg, index) => {
+
+            const packageTitle =
+              pkg?.title ||
+              pkg?.name ||
+              `Package ${index + 1}`;
+
+            const packagePrice =
+              pkg?.priceRange ||
+              pkg?.price ||
+              "";
+
+            const packageRows =
+              Array.isArray(
+                pkg?.rows
+              )
+                ? pkg.rows
+                : [];
+
+            const maxColumns =
+              packageRows.reduce(
+                (
+                  max,
+                  row
+                ) => {
+                  const values =
+                    Array.isArray(
+                      row?.values
+                    )
+                      ? row.values
+                      : [];
+
+                  return Math.max(
+                    max,
+                    values.length
+                  );
+                },
+                0
+              );
+
+            const packageColumns =
+              Array.isArray(
+                pkg?.columns
+              )
+                ? pkg.columns
+                : Array.from(
+                    {
+                      length:
+                        maxColumns,
+                    },
+                    (
+                      _,
+                      columnIndex
+                    ) =>
+                      pkg
+                        ?.columnHeaders?.[
+                        columnIndex
+                      ] ||
+                      ""
+                  );
+
+            return (
               <div
-                key={image?._id || index}
-                className="overflow-hidden rounded-xl bg-gray-100"
+                key={
+                  pkg?._id ||
+                  index
+                }
+                className="border border-gray-900 bg-white px-6 py-7 sm:px-8 sm:py-8"
               >
 
-                {image?.url && (
-                  <img
-                    src={image.url}
-                    alt={image.caption || title}
-                    className="w-full h-48 sm:h-56 object-cover hover:scale-105 transition-transform duration-300"
-                  />
+                <h3 className="text-lg sm:text-xl font-bold text-gray-900 text-center leading-snug min-h-[56px] flex items-center justify-center">
+                  {packageTitle}
+                </h3>
+
+                {packagePrice && (
+                  <p className="mt-3 text-base sm:text-lg font-bold text-gray-900 text-center">
+                    {packagePrice}
+                  </p>
                 )}
 
-                {image?.caption && (
-                  <p className="p-3 text-sm text-gray-600">
-                    {image.caption}
+                <div className="border-t-2 border-gray-400 mt-6 mb-6" />
+
+                {packageRows.length > 0 && (
+                  <div className="overflow-x-auto">
+
+                    <table className="w-full border-collapse border border-gray-900 text-sm">
+
+                      <thead>
+                        <tr>
+
+                          <th className="border border-gray-900 px-3 py-3 text-left font-bold text-gray-900 w-[32%]">
+                            Styles
+                          </th>
+
+                          {packageColumns.length > 0 ? (
+                            packageColumns.map(
+                              (
+                                column,
+                                columnIndex
+                              ) => (
+                                <th
+                                  key={
+                                    columnIndex
+                                  }
+                                  className="border border-gray-900 px-3 py-3 text-center font-semibold text-gray-900"
+                                >
+                                  {column}
+                                </th>
+                              )
+                            )
+                          ) : (
+                            <>
+                              <th className="border border-gray-900 px-3 py-3" />
+                              <th className="border border-gray-900 px-3 py-3" />
+                            </>
+                          )}
+
+                        </tr>
+                      </thead>
+
+                      <tbody>
+
+                        {packageRows.map(
+                          (
+                            row,
+                            rowIndex
+                          ) => {
+
+                            const values =
+                              Array.isArray(
+                                row?.values
+                              )
+                                ? row.values
+                                : [];
+
+                            return (
+                              <tr
+                                key={
+                                  row?._id ||
+                                  rowIndex
+                                }
+                              >
+
+                                <td className="border border-gray-900 px-3 py-3 font-bold text-gray-900 align-middle">
+                                  {
+                                    row?.label ||
+                                    ""
+                                  }
+                                </td>
+
+                                {packageColumns.map(
+                                  (
+                                    _,
+                                    columnIndex
+                                  ) => (
+                                    <td
+                                      key={
+                                        columnIndex
+                                      }
+                                      className="border border-gray-900 px-3 py-3 text-center font-semibold text-gray-900 align-middle"
+                                    >
+                                      {
+                                        values[
+                                          columnIndex
+                                        ] || ""
+                                      }
+                                    </td>
+                                  )
+                                )}
+
+                              </tr>
+                            );
+                          }
+                        )}
+
+                      </tbody>
+
+                    </table>
+                  </div>
+                )}
+
+                {pkg?.buttonText && (
+                  <button
+                    type="button"
+                    className="mt-6 w-full border border-gray-900 px-4 py-3 text-sm font-bold text-gray-900 hover:bg-gray-900 hover:text-white transition"
+                  >
+                    {pkg.buttonText}
+                  </button>
+                )}
+
+              </div>
+            );
+          }
+        )}
+
+      </div>
+    )}
+
+  </section>
+)}
+
+{/* =====================================================
+    4. INTERNAL LINKS
+===================================================== */}
+
+{validInternalLinks.length > 0 && (
+  <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
+
+    <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900">
+      {internalLinksTitle || "People Also Search For"}
+    </h2>
+
+    <div className="mt-6 border border-gray-300 rounded-md px-6 sm:px-8 py-8 sm:py-10">
+
+      <div className="flex flex-col gap-6 sm:gap-7">
+
+        {validInternalLinks.map(
+          (link, index) => (
+            <Link
+              key={link?._id || index}
+              href={link.linkUrl}
+              className="text-base sm:text-lg font-extrabold text-gray-900 hover:text-blue-800 transition w-fit"
+            >
+              {link.blockName}
+            </Link>
+          )
+        )}
+
+      </div>
+
+    </div>
+
+  </section>
+)}
+      
+
+      {/* =====================================================
+          5. REVIEWS
+          Renders via <ReviewsSlider />, which owns its own
+          filtering (by pageLocation), formatting, and the
+          carousel UI (active card + dimmed side cards + arrows).
+          pageLocation="subservice" keeps this page scoped to
+          reviews tagged for Subservice Page in the admin panel,
+          same convention as the other pageLocation values.
+      ===================================================== */}
+
+      <ReviewsSlider
+        reviews={rawReviewsSource}
+        pageLocation="subservice"
+        sectionTitle={reviewsTitle}
+        sectionDescription={reviewsDescription}
+      />
+
+{/* =====================================================
+    6. ARTICLES
+===================================================== */}
+
+{articles.length > 0 && (
+  <section className="bg-white py-6 sm:py-10">
+
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-4 sm:mb-8">
+
+      <h2 className="text-center text-xl font-bold text-gray-900 sm:text-left sm:text-4xl lg:text-5xl">
+        {articlesTitle}
+      </h2>
+
+    </div>
+
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-4">
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8">
+
+        {articles.map((article) => {
+
+          const cardInner = (
+            <div className="group flex flex-1 cursor-pointer flex-col overflow-hidden rounded-lg sm:rounded-xl border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+              {article.image && (
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
+                  <img
+                    src={article.image}
+                    alt={article.title || "Article image"}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-1 flex-col p-3.5 sm:p-6">
+
+                <span className="mb-2 sm:mb-4 inline-flex w-fit rounded-md border border-gray-300 bg-gray-50 px-2 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide text-gray-700">
+                  {article.category}
+                </span>
+
+                {article.title && (
+                  <h3 className="line-clamp-2 text-base sm:text-2xl font-bold text-gray-900 transition-colors group-hover:text-blue-600">
+                    {article.title}
+                  </h3>
+                )}
+
+                {article.description && (
+                  <p className="mt-1.5 sm:mt-3 flex-1 line-clamp-2 sm:line-clamp-3 text-xs sm:text-base text-gray-600">
+                    {article.description}
                   </p>
                 )}
 
               </div>
-            ))}
 
-          </div>
+              <div className="flex items-center justify-between border-t border-gray-100 px-3.5 sm:px-6 py-3 sm:py-5">
 
-        </section>
-      )}
+                <div>
+                  <p className="text-xs sm:text-base font-semibold text-gray-900">
+                    {article.author}
+                  </p>
 
-      {/* =====================================================
-          3. PRICING PACKAGES
-      ===================================================== */}
-
-      {(pricingPackages?.sectionTitle ||
-        packages.length > 0) && (
-        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
-
-          {pricingPackages?.sectionTitle && (
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-blue-800">
-              {pricingPackages.sectionTitle}
-            </h2>
-          )}
-
-          {pricingPackages?.description && (
-            <div
-              className="mt-4 max-w-[1000px] text-sm sm:text-base leading-7 text-gray-600 prose prose-slate"
-              dangerouslySetInnerHTML={{
-                __html: pricingPackages.description,
-              }}
-            />
-          )}
-
-          {packages.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
-
-              {packages.map((pkg, index) => (
-                <div
-                  key={pkg?._id || index}
-                  className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
-                >
-
-                  {pkg?.title && (
-                    <h3 className="text-xl font-bold text-blue-800">
-                      {pkg.title}
-                    </h3>
-                  )}
-
-                  {pkg?.subtitle && (
-                    <p className="mt-2 text-sm text-gray-500">
-                      {pkg.subtitle}
+                  {article.formattedDate && (
+                    <p className="text-[10px] sm:text-sm text-gray-500">
+                      {article.formattedDate}
                     </p>
                   )}
-
-                  {pkg?.priceRange && (
-                    <p className="mt-4 text-2xl font-bold text-gray-900">
-                      {pkg.priceRange}
-                    </p>
-                  )}
-
-                  {Array.isArray(pkg?.rows) &&
-                    pkg.rows.length > 0 && (
-                      <div className="mt-5 space-y-3">
-
-                        {pkg.rows.map((row, rowIndex) => (
-                          <div
-                            key={row?._id || rowIndex}
-                            className="border-b border-gray-100 pb-3"
-                          >
-
-                            {/* FIX #2: label only renders if present */}
-                            {row?.label && (
-                              <p className="font-semibold text-gray-800">
-                                {row.label}
-                              </p>
-                            )}
-
-                            {Array.isArray(row?.values) &&
-                              row.values.length > 0 && (
-                                <ul className="mt-1 space-y-1">
-
-                                  {row.values.map(
-                                    (value, valueIndex) => (
-                                      <li
-                                        key={valueIndex}
-                                        className="text-sm text-gray-600"
-                                      >
-                                        {value}
-                                      </li>
-                                    )
-                                  )}
-
-                                </ul>
-                              )}
-
-                          </div>
-                        ))}
-
-                      </div>
-                    )}
-
-                  {pkg?.buttonText && (
-                    <button
-                      type="button"
-                      className="mt-6 w-full rounded-lg bg-blue-800 px-4 py-3 text-sm font-bold text-white hover:bg-gray-800 transition"
-                    >
-                      {pkg.buttonText}
-                    </button>
-                  )}
-
                 </div>
-              ))}
+
+                <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-base font-semibold text-gray-900 transition-colors group-hover:text-blue-600">
+                  <span>Read Article</span>
+                  <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:translate-x-1" />
+                </div>
+
+              </div>
 
             </div>
-          )}
+          );
 
-        </section>
-      )}
+          return (
+            <article
+              key={
+                article?._id ||
+                article?.slugUrl
+              }
+              className="flex h-full"
+            >
 
-      {/* =====================================================
-          4. INTERNAL LINKS
-      ===================================================== */}
-
-      {linkPairs.filter((link) => link?.blockName && link?.linkUrl).length > 0 && (
-        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
-
-          <h2 className="text-2xl sm:text-3xl font-bold text-blue-800">
-            Internal Links
-          </h2>
-
-          <div className="flex flex-wrap gap-3 mt-6">
-
-            {/* FIX #3: only render links with both a name and a URL */}
-            {linkPairs
-              .filter((link) => link?.blockName && link?.linkUrl)
-              .map((link, index) => (
-              <a  
-                  key={link?._id || index}
-                  href={link.linkUrl}
-                  className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-800 hover:bg-blue-800 hover:text-white transition"
+              {article?.slugUrl ? (
+                <Link
+                  href={`/articles/${article.slugUrl}`}
+                  className="flex flex-1"
                 >
-                  {link.blockName}
-                </a>
-              ))}
+                  {cardInner}
+                </Link>
+              ) : (
+                cardInner
+              )}
 
-          </div>
+            </article>
+          );
+        })}
 
-        </section>
-      )}
+      </div>
 
-      {/* =====================================================
-          5. REVIEWS
-      ===================================================== */}
+    </div>
 
-      {detailReviews.length > 0 && (
-        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
-
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-blue-800">
-            Customer Reviews
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-
-            {detailReviews
-              .filter(
-                (review) =>
-                  review?.display !== false
-              )
-              .map((review, index) => (
-                <div
-                  key={review?._id || index}
-                  className="rounded-2xl border border-gray-200 p-6 bg-white shadow-sm"
-                >
-
-                  <div className="flex items-center justify-between gap-4">
-
-                    {/* FIX #4: reviewer name only renders if present */}
-                    {review?.reviewerName && (
-                      <h3 className="font-bold text-gray-900">
-                        {review.reviewerName}
-                      </h3>
-                    )}
-
-                    <span className="text-yellow-500">
-                      {"★".repeat(
-                        Math.min(
-                          5,
-                          Number(review?.rating) || 5
-                        )
-                      )}
-                    </span>
-
-                  </div>
-
-                  {review?.reviewerContent && (
-                    <p className="mt-4 text-sm sm:text-base leading-7 text-gray-600">
-                      {review.reviewerContent}
-                    </p>
-                  )}
-
-                </div>
-              ))}
-
-          </div>
-
-        </section>
-      )}
-
-      {/* =====================================================
-          6. ARTICLES
-      ===================================================== */}
-
-      {articles.length > 0 && (
-        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
-
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-blue-800">
-            Articles
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
-
-            {articles.map((article, index) => {
-
-              const articleData =
-                typeof article === "object"
-                  ? article
-                  : {};
-
-              return (
-                <article
-                  key={
-                    articleData?._id ||
-                    article ||
-                    index
-                  }
-                  className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
-                >
-
-                  {articleData?.image && (
-                    <img
-                      src={articleData.image}
-                      alt={
-                        articleData?.title ||
-                        title
-                      }
-                      className="w-full h-48 object-cover rounded-xl"
-                    />
-                  )}
-
-                  {articleData?.title && (
-                    <h3 className="mt-4 text-lg font-bold text-gray-900">
-                      {articleData.title}
-                    </h3>
-                  )}
-
-                  {articleData?.description && (
-                    <p className="mt-2 text-sm leading-6 text-gray-600">
-                      {articleData.description}
-                    </p>
-                  )}
-
-                  {articleData?.slugUrl && (
-                 <a   
-                      href={`/articles/${articleData.slugUrl}`}
-                      className="inline-block mt-4 text-sm font-semibold text-blue-800 hover:underline"
-                    >
-                      Read More
-                    </a>
-                  )}
-
-                </article>
-              );
-            })}
-
-          </div>
-
-        </section>
-      )}
+  </section>
+)}
+      
 
       {/* =====================================================
           7. FAQS
       ===================================================== */}
 
-      {faqs.length > 0 && (
-        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
+      {visibleFaqs.length > 0 && (
+        <section className="w-full bg-gray-50 py-12 sm:py-16 lg:py-20">
 
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-blue-800">
-            Frequently Asked Questions
-          </h2>
+          <div className="max-w-[1000px] mx-auto px-5 sm:px-8">
 
-          <div className="mt-8 space-y-5">
+            <div className="text-center mb-8 sm:mb-10">
 
-            {faqs
-              .filter(
-                (faq) =>
-                  faq?.display !== false
-              )
-              .sort(
-                (a, b) =>
-                  (a?.sortOrder || 0) -
-                  (b?.sortOrder || 0)
-              )
-              .map((faq, index) => (
-                <div
-                  key={faq?._id || index}
-                  className="border-b border-gray-200 pb-5"
-                >
+              <p className="text-sm sm:text-base font-semibold text-gray-500 uppercase tracking-wide">
+                FAQs
+              </p>
 
-                  {/* FIX #5: question only renders if present */}
-                  {faq?.question && (
-                    <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                      {faq.question}
-                    </h3>
-                  )}
+              <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">
+                {faqsTitle}
+              </h2>
 
-                  {faq?.answer && (
+            </div>
+
+            <div className="space-y-3">
+
+              {visibleFaqs.map(
+                (
+                  faq,
+                  index
+                ) => {
+
+                  const isOpen =
+                    openFaqIndex ===
+                    index;
+
+                  const question =
+                    faq?.question ||
+                    faq?.faqQuestion ||
+                    faq?.q ||
+                    faq?.title ||
+                    "";
+
+                  const answer =
+                    faq?.answer ||
+                    faq?.faqAnswer ||
+                    faq?.a ||
+                    faq?.description ||
+                    faq?.content ||
+                    "";
+
+                  if (!question) {
+                    return null;
+                  }
+
+                  return (
                     <div
-                      className="mt-2 text-sm sm:text-base leading-7 text-gray-600 prose prose-slate"
-                      dangerouslySetInnerHTML={{
-                        __html: faq.answer,
-                      }}
-                    />
-                  )}
+                      key={
+                        faq?._id ||
+                        faq?.id ||
+                        index
+                      }
+                      className={`bg-white rounded-xl border transition-all duration-300 ${
+                        isOpen
+                          ? "border-gray-300 shadow-md"
+                          : "border-gray-100 shadow-sm"
+                      }`}
+                    >
 
-                </div>
-              ))}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenFaqIndex(
+                            isOpen
+                              ? null
+                              : index
+                          )
+                        }
+                        className="w-full flex items-start justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5 text-left"
+                      >
 
+                        <span
+                          className={`text-sm sm:text-base font-semibold leading-relaxed ${
+                            isOpen
+                              ? "text-black"
+                              : "text-gray-800"
+                          }`}
+                        >
+                          {question}
+                        </span>
+
+                        <span
+                          className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-transform duration-300 ${
+                            isOpen
+                              ? "bg-black rotate-180"
+                              : "bg-gray-100"
+                          }`}
+                        >
+
+                          <ChevronDown
+                            className={`w-4 h-4 ${
+                              isOpen
+                                ? "text-white"
+                                : "text-gray-500"
+                            }`}
+                          />
+
+                        </span>
+
+                      </button>
+
+                      <div
+                        className={`grid transition-all duration-300 ${
+                          isOpen
+                            ? "grid-rows-[1fr]"
+                            : "grid-rows-[0fr]"
+                        }`}
+                      >
+
+                        <div className="overflow-hidden">
+
+                          <div className="px-4 sm:px-5 pb-5">
+
+                            <div className="h-px bg-gray-100 mb-4" />
+
+                            <div
+                              className="text-sm sm:text-base text-gray-600 leading-relaxed prose prose-slate max-w-none"
+                              dangerouslySetInnerHTML={{
+                                __html:
+                                  answer,
+                              }}
+                            />
+
+                          </div>
+
+                        </div>
+
+                      </div>
+                    </div>
+                  );
+                }
+              )}
+
+            </div>
           </div>
-
         </section>
       )}
 
@@ -685,30 +1138,36 @@ Fill the Form And get call back by 5 Min
         content?.mainTitle ||
         content?.mainDescription ||
         content?.subDescription ||
-        contentSections.length > 0) && (
-        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14 pb-20">
+        contentSections.length >
+          0) && (
+        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-20">
 
-          {/* MAIN HEADING */}
+          {(contentTitle ||
+            content?.mainHeading) && (
+            <div className="text-center max-w-[900px] mx-auto">
 
-          {content?.mainHeading && (
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-blue-800">
-              {content.mainHeading}
-            </h2>
+              <p className="text-sm sm:text-base font-semibold text-gray-500 uppercase tracking-wide">
+                {content?.eyebrow ||
+                  "About"}
+              </p>
+
+              <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">
+                {contentTitle ||
+                  content.mainHeading}
+              </h2>
+
+            </div>
           )}
 
-          {/* MAIN TITLE */}
-
           {content?.mainTitle && (
-            <h3 className="mt-6 text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">
+            <h3 className="mt-10 text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">
               {content.mainTitle}
             </h3>
           )}
 
-          {/* MAIN DESCRIPTION */}
-
           {content?.mainDescription && (
             <div
-              className="mt-5 max-w-[1050px] text-sm sm:text-base lg:text-lg leading-8 text-gray-600 prose prose-slate"
+              className="mt-5 max-w-[1050px] mx-auto text-sm sm:text-base lg:text-lg leading-8 text-gray-600 prose prose-slate"
               dangerouslySetInnerHTML={{
                 __html:
                   content.mainDescription,
@@ -716,11 +1175,9 @@ Fill the Form And get call back by 5 Min
             />
           )}
 
-          {/* SUB DESCRIPTION */}
-
           {content?.subDescription && (
             <div
-              className="mt-5 max-w-[1050px] text-sm sm:text-base leading-7 text-gray-600 prose prose-slate"
+              className="mt-5 max-w-[1050px] mx-auto text-sm sm:text-base leading-7 text-gray-600 prose prose-slate"
               dangerouslySetInnerHTML={{
                 __html:
                   content.subDescription,
@@ -728,34 +1185,32 @@ Fill the Form And get call back by 5 Min
             />
           )}
 
-          {/* DYNAMIC CONTENT SECTIONS */}
-
-          {contentSections.length > 0 && (
-            <div className="mt-10 space-y-10">
+          {contentSections.length >
+            0 && (
+            <div className="mt-12 space-y-10">
 
               {contentSections.map(
-                (section, index) => (
-                  <div
+                (
+                  section,
+                  index
+                ) => (
+                  <article
                     key={
                       section?._id ||
                       index
                     }
-                    className="border-b border-gray-100 pb-8 last:border-0"
+                    className="border-b border-gray-100 pb-10 last:border-0"
                   >
 
-                    {/* SECTION HEADING */}
-
                     {section?.heading && (
-                      <h3 className="text-xl sm:text-2xl font-bold text-blue-800">
+                      <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-blue-800">
                         {section.heading}
                       </h3>
                     )}
 
-                    {/* PARAGRAPH */}
-
                     {section?.paragraph && (
                       <div
-                        className="mt-4 max-w-[1000px] text-sm sm:text-base leading-7 text-gray-600 prose prose-slate"
+                        className="mt-4 max-w-[1050px] text-sm sm:text-base leading-7 text-gray-600 prose prose-slate"
                         dangerouslySetInnerHTML={{
                           __html:
                             section.paragraph,
@@ -763,13 +1218,22 @@ Fill the Form And get call back by 5 Min
                       />
                     )}
 
-                    {/* POINTS */}
+                    {section?.description && (
+                      <div
+                        className="mt-4 max-w-[1050px] text-sm sm:text-base leading-7 text-gray-600 prose prose-slate"
+                        dangerouslySetInnerHTML={{
+                          __html:
+                            section.description,
+                        }}
+                      />
+                    )}
 
                     {Array.isArray(
                       section?.points
                     ) &&
-                      section.points.length > 0 && (
-                        <ul className="mt-5 space-y-3">
+                      section.points.length >
+                        0 && (
+                        <ul className="mt-6 space-y-3">
 
                           {section.points.map(
                             (
@@ -780,10 +1244,10 @@ Fill the Form And get call back by 5 Min
                                 key={
                                   pointIndex
                                 }
-                                className="flex gap-3 text-sm sm:text-base text-gray-700"
+                                className="flex gap-3 text-sm sm:text-base text-gray-700 leading-7"
                               >
 
-                                <span className="mt-2 w-2 h-2 rounded-full bg-blue-800 shrink-0" />
+                                <span className="mt-3 w-2 h-2 rounded-full bg-blue-800 shrink-0" />
 
                                 <span>
                                   {point}
@@ -796,7 +1260,24 @@ Fill the Form And get call back by 5 Min
                         </ul>
                       )}
 
-                  </div>
+                    {section?.image && (
+                      <div className="mt-6">
+
+                        <img
+                          src={
+                            section.image
+                          }
+                          alt={
+                            section?.heading ||
+                            title
+                          }
+                          className="w-full max-h-[500px] object-cover rounded-2xl"
+                        />
+
+                      </div>
+                    )}
+
+                  </article>
                 )
               )}
 
@@ -805,7 +1286,6 @@ Fill the Form And get call back by 5 Min
 
         </section>
       )}
-
     </main>
   );
 }
