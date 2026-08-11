@@ -1,11 +1,30 @@
+
 "use client";
 
 import React, { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
-import { ChevronDown, ArrowRight, Image as ImageIcon } from "lucide-react";
+import {
+  ChevronDown,
+  ArrowRight,
+  Image as ImageIcon,
+} from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 
 import { buildHeroHeadline } from "@/utils/heroHeadline";
-import ReviewsSlider from "@/components/ReviewsSlider";
+import dynamic from "next/dynamic";
+
+const ReviewsSlider = dynamic(
+  () => import("@/components/ReviewsSlider"),
+  {
+    loading: () => (
+      <div className="w-full py-10 sm:py-14">
+        <div className="max-w-7xl mx-auto px-5">
+          <div className="h-8 w-64 bg-gray-200 rounded animate-pulse" />
+        </div>
+      </div>
+    ),
+  }
+);
 import SeamlessProcess from "@/components/SeamlessProcess";
 import GallerySection from "@/components/GallerySection";
 
@@ -62,14 +81,7 @@ export default function PackageDetailPage({
   const heroHeadline = buildHeroHeadline(title);
 
   /* =========================================================
-     IMPORTANT:
-     GET THE ACTUAL SUBSERVICE ID
-
-     Articles are linked from Admin using the SubService ID.
-
-     Backend expects:
-
-     GET /api/articles/by-subservice/:subServiceId
+     SUBSERVICE ID
   ========================================================= */
 
   const subServiceId =
@@ -125,17 +137,6 @@ export default function PackageDetailPage({
 
   /* =========================================================
      ARTICLES
-     
-     Articles are NOT stored inside the SubService document.
-
-     They are separate Article documents created from Admin:
-
-     pageCategory = "subservice"
-     subService   = current SubService ID
-     status       = "published"
-
-     Backend:
-     GET /api/articles/by-subservice/:subServiceId
   ========================================================= */
 
   const [fetchedArticles, setFetchedArticles] = useState([]);
@@ -172,17 +173,6 @@ export default function PackageDetailPage({
         }
 
         const json = await response.json();
-
-        /*
-          Backend response:
-
-          {
-            success: true,
-            count: 2,
-            data: [...],
-            articles: [...]
-          }
-        */
 
         const list =
           Array.isArray(json?.data)
@@ -235,14 +225,6 @@ export default function PackageDetailPage({
           return null;
         }
 
-        /*
-          Backend already returns only:
-
-          status: "published"
-          pageCategory: "subservice"
-          subService: current ID
-        */
-
         if (
           article?.status &&
           article.status !== "published"
@@ -266,13 +248,6 @@ export default function PackageDetailPage({
           article?.link ||
           article?.href ||
           "";
-
-        /*
-          If your Article model has a slug, use it.
-
-          Otherwise fall back to the article ID so that
-          the card still has a usable route if needed.
-        */
 
         const href =
           rawUrl ||
@@ -327,25 +302,15 @@ export default function PackageDetailPage({
 
         return {
           ...article,
-
           _id: articleId,
-
           title,
-
           description,
-
           image,
-
           href,
-
           author,
-
           category,
-
           formattedDate,
-
-          display:
-            article?.display !== false,
+          display: article?.display !== false,
         };
       })
       .filter(Boolean)
@@ -374,10 +339,6 @@ export default function PackageDetailPage({
     return [];
   }, [data]);
 
-  /* =========================================================
-     FAQ STATE
-  ========================================================= */
-
   const [openFaqIndex, setOpenFaqIndex] =
     useState(null);
 
@@ -395,9 +356,7 @@ export default function PackageDetailPage({
   ========================================================= */
 
   const packages =
-    Array.isArray(
-      pricingPackages?.packages
-    )
+    Array.isArray(pricingPackages?.packages)
       ? pricingPackages.packages
       : Array.isArray(data?.packages)
       ? data.packages
@@ -408,9 +367,7 @@ export default function PackageDetailPage({
   ========================================================= */
 
   const linkPairs =
-    Array.isArray(
-      internalLinks?.linkPairs
-    )
+    Array.isArray(internalLinks?.linkPairs)
       ? internalLinks.linkPairs
       : [];
 
@@ -519,10 +476,6 @@ export default function PackageDetailPage({
           "",
       }
     );
-
-    /*
-      Add your lead API here.
-    */
   };
 
   const underlineInputClass =
@@ -551,7 +504,43 @@ export default function PackageDetailPage({
 
   return (
     <main>
+ 
 
+ {/* =====================================================
+    WHATSAPP FLOATING BUTTON
+===================================================== */}
+
+<a
+  href="https://wa.me/919148721299"
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label="Chat with us on WhatsApp"
+  className="
+    fixed
+    top-20
+    right-5
+    sm:top-24
+    sm:right-6
+    z-[9999]
+    w-12
+    h-12
+    sm:w-14
+    sm:h-14
+    rounded-full
+    bg-blue-800
+    hover:bg-[#1ebe5d]
+    text-white
+    flex
+    items-center
+    justify-center
+    shadow-lg
+    hover:scale-110
+    transition-all
+    duration-300
+  "
+>
+  <FaWhatsapp className="w-7 h-7 sm:w-8 sm:h-8" />
+</a>
       {/* =====================================================
           1. HERO
       ===================================================== */}
@@ -714,16 +703,16 @@ export default function PackageDetailPage({
       {(pricingTitle ||
         pricingDescription ||
         packages.length > 0) && (
-        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
+        <section className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-12 py-8 sm:py-14 bg-gray-50">
 
           {pricingTitle && (
-            <div className="text-center mb-8">
+            <div className="text-center mb-6 sm:mb-8">
 
-              <p className="text-sm sm:text-base font-semibold text-gray-500 uppercase tracking-wide">
+              <p className="text-xs sm:text-sm font-semibold text-gray-800 uppercase tracking-wide">
                 Pricing
               </p>
 
-              <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">
+              <h2 className="mt-2 text-xl sm:text-3xl lg:text-4xl font-bold text-gray-900">
                 {pricingTitle}
               </h2>
 
@@ -732,7 +721,7 @@ export default function PackageDetailPage({
 
           {pricingDescription && (
             <div
-              className="mb-8 max-w-[1000px] mx-auto text-center text-sm sm:text-base leading-7 text-gray-600 prose prose-slate"
+              className="mb-6 sm:mb-8 max-w-[1000px] mx-auto text-center text-xs sm:text-base leading-7 text-gray-600 prose prose-slate"
               dangerouslySetInnerHTML={{
                 __html:
                   pricingDescription,
@@ -741,7 +730,7 @@ export default function PackageDetailPage({
           )}
 
           {packages.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
 
               {packages.map(
                 (pkg, index) => {
@@ -782,7 +771,18 @@ export default function PackageDetailPage({
                       0
                     );
 
-                  const packageColumns =
+                  /* =================================================
+                     REMOVE "STYLES" FROM DYNAMIC COLUMNS
+
+                     Styles is already added manually as the
+                     first table heading, so this prevents:
+
+                     Styles | Styles | Column 1 | Column 2
+
+                     from appearing.
+                  ================================================= */
+
+                  const rawPackageColumns =
                     Array.isArray(
                       pkg?.columns
                     )
@@ -803,43 +803,60 @@ export default function PackageDetailPage({
                             ""
                         );
 
+                  const packageColumns =
+                    rawPackageColumns.filter(
+                      (column) =>
+                        String(column)
+                          .trim()
+                          .toLowerCase() !==
+                        "styles"
+                    );
+
                   return (
                     <div
                       key={
                         pkg?._id ||
                         index
                       }
-                      className="border border-gray-900 bg-white px-6 py-7 sm:px-8 sm:py-8"
+                      className="border border-gray-900 bg-white px-3 py-4 sm:px-6 sm:py-7 lg:px-8 lg:py-8"
                     >
 
-                      <h3 className="text-lg sm:text-xl font-bold text-gray-900 text-center leading-snug min-h-[56px] flex items-center justify-center">
+                      {/* PACKAGE TITLE */}
+
+                      <h3 className="text-sm sm:text-lg lg:text-xl font-bold text-gray-900 text-center leading-snug min-h-[44px] sm:min-h-[56px] flex items-center justify-center">
                         {packageTitle}
                       </h3>
 
+                      {/* PACKAGE PRICE */}
+
                       {packagePrice && (
-                        <p className="mt-3 text-base sm:text-lg font-bold text-gray-900 text-center">
+                        <p className="mt-2 sm:mt-3 text-sm sm:text-lg font-bold text-gray-900 text-center">
                           {packagePrice}
                         </p>
                       )}
 
-                      <div className="border-t-2 border-gray-400 mt-6 mb-6" />
+                      <div className="border-t-2 border-gray-400 mt-4 sm:mt-6 mb-4 sm:mb-6" />
 
-                      {packageRows.length >
-                        0 && (
+                      {/* PACKAGE TABLE */}
+
+                      {packageRows.length > 0 && (
                         <div className="overflow-x-auto">
 
-                          <table className="w-full border-collapse border border-gray-900 text-sm">
+                          <table className="w-full border-collapse border border-gray-900 text-[11px] sm:text-sm">
 
                             <thead>
 
                               <tr>
 
-                                <th className="border border-gray-900 px-3 py-3 text-left font-bold text-gray-900 w-[32%]">
+                                {/* STYLES HEADER */}
+
+                                <th className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3 text-left font-bold text-gray-900 w-[32%]">
                                   Styles
                                 </th>
 
-                                {packageColumns.length >
-                                0 ? (
+                                {/* DYNAMIC COLUMNS */}
+
+                                {packageColumns.length > 0 ? (
                                   packageColumns.map(
                                     (
                                       column,
@@ -849,7 +866,7 @@ export default function PackageDetailPage({
                                         key={
                                           columnIndex
                                         }
-                                        className="border border-gray-900 px-3 py-3 text-center font-semibold text-gray-900"
+                                        className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3 text-center font-semibold text-gray-900"
                                       >
                                         {
                                           column
@@ -859,8 +876,8 @@ export default function PackageDetailPage({
                                   )
                                 ) : (
                                   <>
-                                    <th className="border border-gray-900 px-3 py-3" />
-                                    <th className="border border-gray-900 px-3 py-3" />
+                                    <th className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3" />
+                                    <th className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3" />
                                   </>
                                 )}
 
@@ -891,12 +908,16 @@ export default function PackageDetailPage({
                                       }
                                     >
 
-                                      <td className="border border-gray-900 px-3 py-3 font-bold text-gray-900 align-middle">
+                                      {/* STYLE NAME */}
+
+                                      <td className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3 font-bold text-gray-900 align-middle">
                                         {
                                           row?.label ||
                                           ""
                                         }
                                       </td>
+
+                                      {/* VALUES */}
 
                                       {packageColumns.map(
                                         (
@@ -907,7 +928,7 @@ export default function PackageDetailPage({
                                             key={
                                               columnIndex
                                             }
-                                            className="border border-gray-900 px-3 py-3 text-center font-semibold text-gray-900 align-middle"
+                                            className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3 text-center font-semibold text-gray-900 align-middle"
                                           >
                                             {
                                               values[
@@ -931,14 +952,14 @@ export default function PackageDetailPage({
                         </div>
                       )}
 
+                      {/* BOOK NOW BUTTON */}
+
                       {pkg?.buttonText && (
                         <button
                           type="button"
-                          className="mt-6 w-full border border-gray-900 px-4 py-3 text-sm font-bold text-gray-900 hover:bg-gray-900 hover:text-white transition"
+                          className="mt-4 sm:mt-6 w-full bg-blue-800 hover:bg-blue-900 text-white px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-bold transition rounded-md"
                         >
-                          {
-                            pkg.buttonText
-                          }
+                          {pkg.buttonText}
                         </button>
                       )}
 
@@ -957,8 +978,7 @@ export default function PackageDetailPage({
           4. INTERNAL LINKS
       ===================================================== */}
 
-      {validInternalLinks.length >
-        0 && (
+      {validInternalLinks.length > 0 && (
         <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
 
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900">
@@ -1011,27 +1031,12 @@ export default function PackageDetailPage({
 
       {/* =====================================================
           6. ARTICLES
-
-          IMPORTANT:
-          Articles are rendered AFTER ReviewsSlider.
-
-          They are fetched using:
-
-          subServiceId
-          ↓
-          /api/articles/by-subservice/:subServiceId
-          ↓
-          Article documents
-          ↓
-          published only
       ===================================================== */}
 
       {!articlesLoading &&
         !articlesError &&
         articles.length > 0 && (
           <section className="bg-white py-10 sm:py-14 lg:py-16">
-
-            {/* ARTICLE HEADING */}
 
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
@@ -1046,8 +1051,6 @@ export default function PackageDetailPage({
                 </h2>
 
               </div>
-
-              {/* ARTICLE CARDS */}
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8">
 
@@ -1096,15 +1099,11 @@ export default function PackageDetailPage({
 
                         <div className="flex flex-1 flex-col p-4 sm:p-6">
 
-                          {/* CATEGORY */}
-
                           <span className="mb-3 inline-flex w-fit rounded-md border border-gray-300 bg-gray-50 px-2.5 py-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide text-gray-700">
                             {
                               article.category
                             }
                           </span>
-
-                          {/* TITLE */}
 
                           {article.title && (
                             <h3 className="line-clamp-2 text-lg sm:text-2xl font-bold text-gray-900 transition-colors group-hover:text-blue-600">
@@ -1113,8 +1112,6 @@ export default function PackageDetailPage({
                               }
                             </h3>
                           )}
-
-                          {/* DESCRIPTION */}
 
                           {article.description && (
                             <p className="mt-2 sm:mt-3 flex-1 line-clamp-3 text-sm sm:text-base leading-6 text-gray-600">
@@ -1255,8 +1252,7 @@ export default function PackageDetailPage({
           7. FAQS
       ===================================================== */}
 
-      {visibleFaqs.length >
-        0 && (
+      {visibleFaqs.length > 0 && (
         <section className="w-full bg-gray-50 py-12 sm:py-16 lg:py-20">
 
           <div className="max-w-[1000px] mx-auto px-5 sm:px-8">
@@ -1407,8 +1403,7 @@ export default function PackageDetailPage({
         content?.mainTitle ||
         content?.mainDescription ||
         content?.subDescription ||
-        contentSections.length >
-          0) && (
+        contentSections.length > 0) && (
         <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-20">
 
           {(contentTitle ||
@@ -1460,8 +1455,7 @@ export default function PackageDetailPage({
             />
           )}
 
-          {contentSections.length >
-            0 && (
+          {contentSections.length > 0 && (
             <div className="mt-12 space-y-10">
 
               {contentSections.map(
@@ -1509,8 +1503,7 @@ export default function PackageDetailPage({
                       section?.points
                     ) &&
                       section.points
-                        .length >
-                        0 && (
+                        .length > 0 && (
                         <ul className="mt-6 space-y-3">
 
                           {section.points.map(
@@ -1570,3 +1563,4 @@ export default function PackageDetailPage({
     </main>
   );
 }
+

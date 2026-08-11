@@ -193,7 +193,7 @@ return ( <section className="w-full bg-gradient-to-b from-white via-gray-50 to-w
                       behavior: 'smooth',
                     });
                   }}
-                  className={`inline-flex min-w-[150px] items-center justify-center rounded-full border-2 px-7 py-3 text-sm font-black tracking-wide text-white shadow-md transition-all duration-300 hover:scale-105 hover:shadow-lg ${style.button}`}
+                  className={`inline-flex min-w-[150px] items-center justify-center rounded-full border-2 px-7 py-3 text-sm font-black tracking-wide text-white shadow-md transition-all duration-300 hover:scale-105 hover:shadow-lg  bg-blue-800${style.button}`}
                 >
                   {pkg.buttonText || 'BOOK NOW'}
                 </a>
