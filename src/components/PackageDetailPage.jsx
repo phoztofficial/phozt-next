@@ -848,11 +848,7 @@ export default function PackageDetailPage({
 
                               <tr>
 
-                                {/* STYLES HEADER */}
-
-                                <th className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3 text-left font-bold text-gray-900 w-[32%]">
-                                  Styles
-                                </th>
+            
 
                                 {/* DYNAMIC COLUMNS */}
 
