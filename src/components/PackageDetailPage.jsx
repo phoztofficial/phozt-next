@@ -703,7 +703,7 @@ export default function PackageDetailPage({
       {(pricingTitle ||
         pricingDescription ||
         packages.length > 0) && (
-        <section className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-12 py-8 sm:py-14 bg-gray-50">
+        <section className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-12 py-8 sm:py-14 bg-gray-50">
 
           {pricingTitle && (
             <div className="text-center mb-6 sm:mb-8">
