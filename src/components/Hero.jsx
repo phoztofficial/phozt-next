@@ -1,5 +1,3 @@
-// [CLIENT] /Users/personal/Desktop/phozt-next/phozt-next/src/components/Hero.jsx
-
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
@@ -21,7 +19,7 @@ import { RiVerifiedBadgeLine } from "react-icons/ri";
 
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { apiSearchServicePages } from "@/helper/api";
+import { apiSearchServicePages, apiGetPublicActiveCities } from "@/helper/api";
 import { useCity } from "../context/CityContext";
 
 // =====================================================
@@ -65,31 +63,18 @@ const TRUST_STATS = [
 ];
 
 // =====================================================
-// CITIES (dropdown list — display/selection only, does
-// not affect routing, content, or SEO for any page)
+// CITIES — fallback list only, used while the admin-added
+// active cities are loading or if that fetch returns empty/fails.
+// The real dropdown list now comes from apiGetPublicActiveCities
+// (same source as the "Find Us In Your City" section).
 // =====================================================
 
-const CITIES = [
+const FALLBACK_CITIES = [
   "Bengaluru",
   "Mumbai",
   "Delhi",
   "Hyderabad",
   "Chennai",
-  "Kolkata",
-  "Pune",
-  "Ahmedabad",
-  "Jaipur",
-  "Surat",
-  "Lucknow",
-  "Kanpur",
-  "Nagpur",
-  "Indore",
-  "Thane",
-  "Bhopal",
-  "Visakhapatnam",
-  "Patna",
-  "Vadodara",
-  "Chandigarh",
 ];
 
 // Debounce delay (ms) before firing a search-as-you-type request
@@ -130,6 +115,10 @@ const Hero = ({ homeData }) => {
   // City dropdown state
   const [isCityOpen, setIsCityOpen] = useState(false);
 
+  // Admin-added active cities (fetched, replaces the old static CITIES array)
+  const [cityList, setCityList] = useState([]);
+  const [cityListLoading, setCityListLoading] = useState(true);
+
   // Search type-ahead state
   const [searchResults, setSearchResults] = useState([]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -143,6 +132,34 @@ const Hero = ({ homeData }) => {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Fetch admin-added active cities (same source/endpoint as the
+  // "Find Us In Your City" section) to populate the dropdown.
+  useEffect(() => {
+    const loadCities = async () => {
+      try {
+        const res = await apiGetPublicActiveCities();
+        if (res.data?.success && res.data?.data?.length) {
+          setCityList(res.data.data);
+        } else {
+          setCityList([]);
+        }
+      } catch (err) {
+        console.error("Error loading active cities:", err);
+        setCityList([]);
+      } finally {
+        setCityListLoading(false);
+      }
+    };
+
+    loadCities();
+  }, []);
+
+  // Names to render in the dropdown: admin cities if we have them,
+  // otherwise the fallback list (used while loading or on empty/failed fetch)
+  const dropdownCityNames = cityList.length
+    ? cityList.map((c) => c.cityName).filter(Boolean)
+    : FALLBACK_CITIES;
 
   const { selectedCity, loading, updateCity } = useCity();
 
@@ -412,7 +429,10 @@ const title =
               </div>
             )}
 
-            {/* CITY DROPDOWN PANEL */}
+            {/* CITY DROPDOWN PANEL — populated from admin-added active
+                cities (apiGetPublicActiveCities), same source as the
+                "Find Us In Your City" section. Falls back to a short
+                static list while loading or if none are returned. */}
             {isCityOpen && (
               <div
                 className="
@@ -424,20 +444,27 @@ const title =
                   max-h-72 overflow-y-auto
                 "
               >
-                {CITIES.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => handleCitySelect(name)}
-                    className={`w-full text-left px-4 py-2.5 text-sm hover:bg-blue-50 hover:text-blue-600 transition ${
-                      cityName === name
-                        ? "text-blue-600 font-semibold bg-blue-50"
-                        : "text-black"
-                    }`}
-                  >
-                    {name}
-                  </button>
-                ))}
+                {cityListLoading && (
+                  <div className="px-4 py-3 text-sm text-gray-500">
+                    Loading cities…
+                  </div>
+                )}
+
+                {!cityListLoading &&
+                  dropdownCityNames.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => handleCitySelect(name)}
+                      className={`w-full text-left px-4 py-2.5 text-sm hover:bg-blue-50 hover:text-blue-600 transition ${
+                        cityName === name
+                          ? "text-blue-600 font-semibold bg-blue-50"
+                          : "text-black"
+                      }`}
+                    >
+                      {name}
+                    </button>
+                  ))}
               </div>
             )}
           </div>

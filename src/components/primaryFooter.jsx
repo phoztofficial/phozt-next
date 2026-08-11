@@ -91,6 +91,12 @@ const Footer = forwardRef((props, ref) => {
 >
   Contact Us
 </button>
+
+
+              </li>
+
+               <li className="text-gray-300">
+                 Career
               </li>
 
               <li>
@@ -102,9 +108,6 @@ const Footer = forwardRef((props, ref) => {
                 </Link>
               </li>
 
-              <li className="text-gray-300">
-                Blog
-              </li>
 
               <li>
                 <Link
@@ -116,7 +119,7 @@ const Footer = forwardRef((props, ref) => {
               </li>
 
               <li className="text-gray-300">
-                Disclaimer
+                 Sitemap
               </li>
 
             </ul>
@@ -179,32 +182,8 @@ const Footer = forwardRef((props, ref) => {
             </h3>
 
             <ul className="space-y-3 mt-4">
-              {/* Terms & Conditions (Clickable) */}
-              <li>
-                <Link
-                  href = "/terms-and-conditions"
-                  className="text-gray-300 hover:text-white transition-colors"
-                >
-                  Terms & Conditions
-                </Link>
-              </li>
+          
 
-              {/* Privacy Policy (Clickable) */}
-              <li>
-                <Link
-                  href="/privacy-policy"
-                  className="text-gray-300 hover:text-white transition-colors"
-                >
-                  Privacy Policy
-                </Link>
-              </li>
-
-              {/* Sitemap (Plain Text) */}
-              <li>
-                <span className="text-gray-300">
-                  Sitemap
-                </span>
-              </li>
 
               {/* Join As Professional (Plain Text) */}
               <li>

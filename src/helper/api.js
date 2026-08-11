@@ -376,9 +376,11 @@ UserAPI.get(
 
 export const apiGetSubServiceBySlug = (slugUrl = "") =>
   UserAPI.get(
-    `/navigation/subservice-by-slug/${encodeURIComponent(slugUrl)}`
+    `/navigation/subservice-by-slug/${encodeURIComponent(slugUrl)}`,
+    {
+      suppress404Log: true,
+    }
   );
-
 // =====================================================
 // SERVICE PAGE MANAGEMENT
 // Backend Route:

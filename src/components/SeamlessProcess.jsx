@@ -1,35 +1,36 @@
 'use client';
 
 import React from 'react';
+import { MessageCircle, MapPin, Users, CalendarCheck } from 'lucide-react';
 
 const processes = [
   {
     id: 1,
-    step: '01',
-    title: 'Introductory Meeting',
+    icon: MessageCircle,
+    title: 'Describe your job',
     description:
-      'We consult clients to understand their style and needs, ensuring a perfectly tailored, memorable, and seamless event experience from start to finish.',
+      'Answer a few quick questions about what you need. Takes under 2 minutes.',
   },
   {
     id: 2,
-    step: '02',
-    title: 'Venue Selection',
+    icon: MapPin,
+    title: 'Get matched with pros',
     description:
-      'Leveraging our insider knowledge of venues, we offer a diverse selection tailored to your needs, ensuring your event is a resounding success.',
+      'Receive up to 5 quotes from verified local professionals within hours',
   },
   {
     id: 3,
-    step: '03',
-    title: 'Vendor Coordination',
+    icon: Users,
+    title: 'Hire with confidence',
     description:
-      'We handle vendor management and all logistics directly, making the entire process smooth and stress-free so your event turns out perfectly every time.',
+      'Compare profiles, ratings, and prices. Book the right person for you.',
   },
   {
     id: 4,
-    step: '04',
-    title: 'Event Day Coordination',
+    icon: CalendarCheck,
+    title: 'Celebrate Your Event',
     description:
-      'We offer event day management to close communication gaps and handle any last-minute needs quickly, ensuring everything runs smoothly no matter what.',
+      'Enjoy your event while Our professionals handle the Event',
   },
 ];
 
@@ -43,39 +44,44 @@ const SeamlessProcess = ({ serviceType = 'Service' }) => {
           Our Seamless Process for Exceptional {serviceType} Planning
         </h2>
 
-        {/* Steps row */}
-        <div className="mt-16 grid grid-cols-2 lg:grid-cols-4 gap-y-12 gap-x-6">
+        {/* Steps row — single row on desktop, stacked 2-up on mobile */}
+        <div className="mt-16 grid grid-cols-2 lg:grid-cols-4 gap-y-12 gap-x-4 lg:gap-x-2">
 
-          {processes.map((process, index) => (
-            <div key={process.id} className="relative flex flex-col items-center text-center px-2">
+          {processes.map((process, index) => {
+            const Icon = process.icon;
 
-              {/* Dashed connector to next step (desktop only, not on last item) */}
-              {index < processes.length - 1 && (
-                <div
-                  className="hidden lg:block absolute top-8 left-[calc(50%+40px)] w-[calc(100%-80px)] border-t-2 border-dashed border-gray-300"
-                  aria-hidden="true"
-                />
-              )}
+            return (
+              <div
+                key={process.id}
+                className="relative flex flex-col items-center text-center px-2"
+              >
+                {/* Dashed connector to next step (desktop only, not on last item) */}
+                {index < processes.length - 1 && (
+                  <div
+                    className="hidden lg:block absolute top-8 left-[calc(50%+40px)] w-[calc(100%-80px)] border-t-2 border-dashed border-gray-300"
+                    aria-hidden="true"
+                  />
+                )}
 
-              {/* Number circle */}
-              <div className="relative z-10 w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center">
-                <span className="text-2xl font-bold text-gray-700">
-                  {process.step}
-                </span>
+                {/* Icon + number circle */}
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-blue-800  border-black flex  items-center justify-center">
+                  <Icon className="w-7 h-7 text-white " strokeWidth={1.75} />
+                    {process.step}
+                  
+                </div>
+
+                {/* Title */}
+                <h3 className="mt-5 text-base sm:text-lg font-semibold text-gray-900">
+                  {process.title}
+                </h3>
+
+                {/* Description */}
+                <p className="mt-2 text-sm text-gray-500 leading-relaxed max-w-[240px]">
+                  {process.description}
+                </p>
               </div>
-
-              {/* Title */}
-              <h3 className="mt-5 text-base sm:text-lg font-semibold text-gray-900">
-                {process.title}
-              </h3>
-
-              {/* Description */}
-              <p className="mt-2 text-sm text-gray-500 leading-relaxed max-w-[240px]">
-                {process.description}
-              </p>
-
-            </div>
-          ))}
+            );
+          })}
 
         </div>
 
