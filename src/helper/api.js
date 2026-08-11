@@ -611,52 +611,34 @@ data
 
 );
 
-
 // =====================================================
 // ARTICLES
 // =====================================================
 
-export const apiGetAllArticles=(params={})=>
+export const apiGetAllArticles = (params = {}) =>
+  UserAPI.get("/articles", {
+    params,
+  });
 
-UserAPI.get(
+export const apiGetPublicArticles = (params = {}) =>
+  UserAPI.get("/articles/public", {
+    params,
+  });
 
-"/articles",
+export const apiGetArticlesBySubService = (slugUrl = "") =>
+  UserAPI.get(
+    `/articles/by-subservice/${encodeURIComponent(slugUrl)}`
+  );
 
-{
- params
-}
+export const apiGetSingleArticle = (id = "") =>
+  UserAPI.get(
+    `/articles/${encodeURIComponent(id)}`
+  );
 
-);
-
-export const apiGetPublicArticles=(params={})=>
-
-UserAPI.get(
-
-"/articles/public",
-
-{
- params
-}
-
-);
-
-export const apiGetSingleArticle=(id="")=>
-
-UserAPI.get(
-
-`/articles/${encodeURIComponent(id)}`
-
-);
-
-
-export const apiAddArticleView=(id="")=>
-
-UserAPI.post(
-
-`/articles/${encodeURIComponent(id)}/view`
-
-);
-
+export const apiAddArticleView = (id = "") =>
+  UserAPI.post(
+    `/articles/${encodeURIComponent(id)}/view`
+  );
 
 // =====================================================
 // COURSE

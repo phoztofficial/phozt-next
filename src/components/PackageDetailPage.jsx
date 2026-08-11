@@ -1,11 +1,24 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
-import { ChevronDown, ArrowRight } from "lucide-react";
+import { ChevronDown, ArrowRight, Image as ImageIcon } from "lucide-react";
+
 import { buildHeroHeadline } from "@/utils/heroHeadline";
 import ReviewsSlider from "@/components/ReviewsSlider";
 import SeamlessProcess from "@/components/SeamlessProcess";
+import GallerySection from "@/components/GallerySection";
+
+/* =========================================================
+   API BASE URL
+========================================================= */
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL || "https://phozt.com/api";
+
+/* =========================================================
+   PACKAGE DETAIL PAGE
+========================================================= */
 
 export default function PackageDetailPage({
   packageData = {},
@@ -21,7 +34,7 @@ export default function PackageDetailPage({
       : packageData;
 
   /* =========================================================
-     BASIC / HERO DATA
+     BASIC INFORMATION
   ========================================================= */
 
   const basicInfo = data?.basicInfo || {};
@@ -49,6 +62,25 @@ export default function PackageDetailPage({
   const heroHeadline = buildHeroHeadline(title);
 
   /* =========================================================
+     IMPORTANT:
+     GET THE ACTUAL SUBSERVICE ID
+
+     Articles are linked from Admin using the SubService ID.
+
+     Backend expects:
+
+     GET /api/articles/by-subservice/:subServiceId
+  ========================================================= */
+
+  const subServiceId =
+    data?._id ||
+    data?.id ||
+    data?.subServiceId ||
+    data?.subService?._id ||
+    data?.subService?.id ||
+    null;
+
+  /* =========================================================
      ADMIN PANEL SECTIONS
   ========================================================= */
 
@@ -69,108 +101,258 @@ export default function PackageDetailPage({
 
   /* =========================================================
      REVIEWS
-     ---------------------------------------------------------
-     Reviews are managed centrally from the admin panel's
-     "Reviews" tab (ServiceReviews.jsx) and every review is
-     tagged with a `pageLocation` — 'home' | 'service' | 'city'
-     | 'subservice'. This is the Sub Service / Package details
-     page, so only reviews explicitly tagged "Subservice Page"
-     (pageLocation === 'subservice') should render here.
-
-     Older records saved before the pageLocation field existed
-     won't have it set at all — those are treated as valid for
-     backward compatibility rather than being hidden.
-
-     Filtering + formatting now happens inside <ReviewsSlider />
-     itself (via the `pageLocation` prop), so we just gather the
-     raw array here — same field fallbacks as before.
   ========================================================= */
 
   const rawReviewsSource = useMemo(() => {
-    return Array.isArray(data?.reviews)
-      ? data.reviews
-      : Array.isArray(data?.detailReviews)
-      ? data.detailReviews
-      : Array.isArray(data?.reviewSection?.reviews)
-      ? data.reviewSection.reviews
-      : Array.isArray(data?.reviewsSection?.reviews)
-      ? data.reviewsSection.reviews
-      : [];
+    if (Array.isArray(data?.reviews)) {
+      return data.reviews;
+    }
+
+    if (Array.isArray(data?.detailReviews)) {
+      return data.detailReviews;
+    }
+
+    if (Array.isArray(data?.reviewSection?.reviews)) {
+      return data.reviewSection.reviews;
+    }
+
+    if (Array.isArray(data?.reviewsSection?.reviews)) {
+      return data.reviewsSection.reviews;
+    }
+
+    return [];
   }, [data]);
 
   /* =========================================================
      ARTICLES
+     
+     Articles are NOT stored inside the SubService document.
+
+     They are separate Article documents created from Admin:
+
+     pageCategory = "subservice"
+     subService   = current SubService ID
+     status       = "published"
+
+     Backend:
+     GET /api/articles/by-subservice/:subServiceId
   ========================================================= */
 
-const articles = useMemo(() => {
-  if (!Array.isArray(data?.articles)) {
-    return [];
-  }
+  const [fetchedArticles, setFetchedArticles] = useState([]);
+  const [articlesLoading, setArticlesLoading] = useState(false);
+  const [articlesError, setArticlesError] = useState(false);
 
-  return data.articles
-    .map((article) => {
-      if (!article) return null;
+  useEffect(() => {
+    if (!subServiceId) {
+      setFetchedArticles([]);
+      return;
+    }
 
-      if (typeof article === "string") {
-        return null;
+    let cancelled = false;
+
+    const fetchArticles = async () => {
+      try {
+        setArticlesLoading(true);
+        setArticlesError(false);
+
+        const response = await fetch(
+          `${API_BASE}/articles/by-subservice/${encodeURIComponent(
+            subServiceId
+          )}`,
+          {
+            method: "GET",
+            cache: "no-store",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            `Articles request failed: ${response.status}`
+          );
+        }
+
+        const json = await response.json();
+
+        /*
+          Backend response:
+
+          {
+            success: true,
+            count: 2,
+            data: [...],
+            articles: [...]
+          }
+        */
+
+        const list =
+          Array.isArray(json?.data)
+            ? json.data
+            : Array.isArray(json?.articles)
+            ? json.articles
+            : Array.isArray(json)
+            ? json
+            : [];
+
+        if (!cancelled) {
+          setFetchedArticles(list);
+        }
+      } catch (error) {
+        console.error(
+          "Failed to load articles for subservice:",
+          error
+        );
+
+        if (!cancelled) {
+          setFetchedArticles([]);
+          setArticlesError(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setArticlesLoading(false);
+        }
       }
+    };
 
-      return {
-        ...article,
+    fetchArticles();
 
-        _id:
+    return () => {
+      cancelled = true;
+    };
+  }, [subServiceId]);
+
+  /* =========================================================
+     NORMALIZE ARTICLES
+  ========================================================= */
+
+  const articles = useMemo(() => {
+    if (!Array.isArray(fetchedArticles)) {
+      return [];
+    }
+
+    return fetchedArticles
+      .map((article) => {
+        if (!article || typeof article !== "object") {
+          return null;
+        }
+
+        /*
+          Backend already returns only:
+
+          status: "published"
+          pageCategory: "subservice"
+          subService: current ID
+        */
+
+        if (
+          article?.status &&
+          article.status !== "published"
+        ) {
+          return null;
+        }
+
+        const articleId =
           article?._id ||
           article?.id ||
-          null,
+          null;
 
-        title:
-          article?.title ||
-          article?.articleTitle ||
-          article?.name ||
-          "",
+        const slugUrl =
+          article?.slugUrl ||
+          article?.slug ||
+          article?.articleSlug ||
+          "";
 
-        description:
-          article?.excerpt ||
-          article?.description ||
-          article?.shortDescription ||
-          article?.articleDescription ||
-          "",
+        const rawUrl =
+          article?.url ||
+          article?.link ||
+          article?.href ||
+          "";
 
-        image:
+        /*
+          If your Article model has a slug, use it.
+
+          Otherwise fall back to the article ID so that
+          the card still has a usable route if needed.
+        */
+
+        const href =
+          rawUrl ||
+          (slugUrl
+            ? `/articles/${slugUrl}`
+            : articleId
+            ? `/articles/${articleId}`
+            : "");
+
+        const image =
           article?.featuredImages?.[0] ||
           article?.image ||
           article?.imageUrl ||
           article?.thumbnail ||
           article?.featuredImage ||
-          "",
+          "";
 
-        slugUrl:
-          article?.slugUrl ||
-          article?.slug ||
-          article?.articleSlug ||
-          "",
+        const title =
+          article?.title ||
+          article?.articleTitle ||
+          article?.name ||
+          "";
 
-        author:
-          article?.author ||
-          "Phozt",
+        const description =
+          article?.excerpt ||
+          article?.description ||
+          article?.shortDescription ||
+          article?.articleDescription ||
+          "";
 
-        category:
+        const author =
+          typeof article?.author === "string"
+            ? article.author
+            : article?.author?.name ||
+              article?.author?.fullName ||
+              "Phozt";
+
+        const category =
           article?.pageCategory ||
           article?.category ||
-          "ARTICLE",
+          "ARTICLE";
 
-        formattedDate:
-          article?.createdAt
-            ? new Date(article.createdAt).toLocaleDateString("en-US", {
-                month: "short",
-                day: "2-digit",
-                year: "numeric",
-              })
-            : "",
-      };
-    })
-    .filter(Boolean);
-}, [data]);
+        const formattedDate = article?.createdAt
+          ? new Date(
+              article.createdAt
+            ).toLocaleDateString("en-US", {
+              month: "short",
+              day: "2-digit",
+              year: "numeric",
+            })
+          : "";
+
+        return {
+          ...article,
+
+          _id: articleId,
+
+          title,
+
+          description,
+
+          image,
+
+          href,
+
+          author,
+
+          category,
+
+          formattedDate,
+
+          display:
+            article?.display !== false,
+        };
+      })
+      .filter(Boolean)
+      .filter(
+        (article) => article.display !== false
+      );
+  }, [fetchedArticles]);
 
   /* =========================================================
      FAQS
@@ -181,19 +363,11 @@ const articles = useMemo(() => {
       return data.faqs;
     }
 
-    if (
-      Array.isArray(
-        data?.faqSection?.faqs
-      )
-    ) {
+    if (Array.isArray(data?.faqSection?.faqs)) {
       return data.faqSection.faqs;
     }
 
-    if (
-      Array.isArray(
-        data?.faqsSection?.faqs
-      )
-    ) {
+    if (Array.isArray(data?.faqsSection?.faqs)) {
       return data.faqsSection.faqs;
     }
 
@@ -201,7 +375,7 @@ const articles = useMemo(() => {
   }, [data]);
 
   /* =========================================================
-     FAQ ACCORDION STATE
+     FAQ STATE
   ========================================================= */
 
   const [openFaqIndex, setOpenFaqIndex] =
@@ -277,12 +451,6 @@ const articles = useMemo(() => {
     internalLinks?.title ||
     "";
 
-  /*
-   * REVIEWS TITLE + DESCRIPTION
-   *
-   * Same structure as ReviewsSlider.jsx
-   */
-
   const reviewsTitle =
     data?.reviewsSection?.title ||
     data?.reviewSection?.title ||
@@ -347,11 +515,14 @@ const articles = useMemo(() => {
         ...form,
         package: title,
         slug:
-          basicInfo?.slugUrl || "",
+          basicInfo?.slugUrl ||
+          "",
       }
     );
 
-    // Add lead API here.
+    /*
+      Add your lead API here.
+    */
   };
 
   const underlineInputClass =
@@ -369,12 +540,8 @@ const articles = useMemo(() => {
       )
       .sort(
         (a, b) =>
-          (Number(
-            a?.sortOrder
-          ) || 0) -
-          (Number(
-            b?.sortOrder
-          ) || 0)
+          (Number(a?.sortOrder) || 0) -
+          (Number(b?.sortOrder) || 0)
       );
   }, [faqs]);
 
@@ -384,11 +551,13 @@ const articles = useMemo(() => {
 
   return (
     <main>
+
       {/* =====================================================
           1. HERO
       ===================================================== */}
 
       <section className="max-w-[1400px] mx-auto mt-4 sm:mt-10 md:mt-14 lg:mt-16">
+
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8 sm:gap-10 lg:gap-14 items-start px-5 sm:px-12 md:px-16 lg:px-20 py-6 sm:py-10 lg:py-14">
 
           {/* HERO CONTENT */}
@@ -517,6 +686,7 @@ const articles = useMemo(() => {
 
             </form>
           </div>
+
         </div>
       </section>
 
@@ -524,470 +694,569 @@ const articles = useMemo(() => {
           2. GALLERY
       ===================================================== */}
 
-      {galleryImages.length > 0 && (
+      <GallerySection
+        sectionTitle={galleryTitle}
+        images={galleryImages}
+      />
+
+      {/* =====================================================
+          2B. SEAMLESS PROCESS
+      ===================================================== */}
+
+      <SeamlessProcess
+        serviceType={serviceName}
+      />
+
+      {/* =====================================================
+          3. PRICING PACKAGES
+      ===================================================== */}
+
+      {(pricingTitle ||
+        pricingDescription ||
+        packages.length > 0) && (
         <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
 
-          {galleryTitle && (
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-blue-800">
-              {galleryTitle}
-            </h2>
+          {pricingTitle && (
+            <div className="text-center mb-8">
+
+              <p className="text-sm sm:text-base font-semibold text-gray-500 uppercase tracking-wide">
+                Pricing
+              </p>
+
+              <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">
+                {pricingTitle}
+              </h2>
+
+            </div>
           )}
 
-          <div
-            className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 ${
-              galleryTitle
-                ? "mt-7"
-                : ""
-            }`}
-          >
+          {pricingDescription && (
+            <div
+              className="mb-8 max-w-[1000px] mx-auto text-center text-sm sm:text-base leading-7 text-gray-600 prose prose-slate"
+              dangerouslySetInnerHTML={{
+                __html:
+                  pricingDescription,
+              }}
+            />
+          )}
 
-            {galleryImages.map(
-              (image, index) => (
-                <div
-                  key={
-                    image?._id ||
-                    image?.url ||
-                    index
-                  }
-                  className="overflow-hidden rounded-xl bg-gray-100"
-                >
+          {packages.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
 
-                  {image?.url && (
-                    <img
-                      src={image.url}
-                      alt={
-                        image?.caption ||
-                        title
+              {packages.map(
+                (pkg, index) => {
+
+                  const packageTitle =
+                    pkg?.title ||
+                    pkg?.name ||
+                    `Package ${index + 1}`;
+
+                  const packagePrice =
+                    pkg?.priceRange ||
+                    pkg?.price ||
+                    "";
+
+                  const packageRows =
+                    Array.isArray(
+                      pkg?.rows
+                    )
+                      ? pkg.rows
+                      : [];
+
+                  const maxColumns =
+                    packageRows.reduce(
+                      (max, row) => {
+
+                        const values =
+                          Array.isArray(
+                            row?.values
+                          )
+                            ? row.values
+                            : [];
+
+                        return Math.max(
+                          max,
+                          values.length
+                        );
+                      },
+                      0
+                    );
+
+                  const packageColumns =
+                    Array.isArray(
+                      pkg?.columns
+                    )
+                      ? pkg.columns
+                      : Array.from(
+                          {
+                            length:
+                              maxColumns,
+                          },
+                          (
+                            _,
+                            columnIndex
+                          ) =>
+                            pkg
+                              ?.columnHeaders?.[
+                              columnIndex
+                            ] ||
+                            ""
+                        );
+
+                  return (
+                    <div
+                      key={
+                        pkg?._id ||
+                        index
                       }
-                      className="w-full h-48 sm:h-56 object-cover hover:scale-105 transition-transform duration-300"
-                    />
-                  )}
+                      className="border border-gray-900 bg-white px-6 py-7 sm:px-8 sm:py-8"
+                    >
 
-                  {image?.caption && (
-                    <p className="p-3 text-sm text-gray-600">
-                      {image.caption}
-                    </p>
-                  )}
+                      <h3 className="text-lg sm:text-xl font-bold text-gray-900 text-center leading-snug min-h-[56px] flex items-center justify-center">
+                        {packageTitle}
+                      </h3>
 
-                </div>
-              )
-            )}
+                      {packagePrice && (
+                        <p className="mt-3 text-base sm:text-lg font-bold text-gray-900 text-center">
+                          {packagePrice}
+                        </p>
+                      )}
 
-          </div>
+                      <div className="border-t-2 border-gray-400 mt-6 mb-6" />
+
+                      {packageRows.length >
+                        0 && (
+                        <div className="overflow-x-auto">
+
+                          <table className="w-full border-collapse border border-gray-900 text-sm">
+
+                            <thead>
+
+                              <tr>
+
+                                <th className="border border-gray-900 px-3 py-3 text-left font-bold text-gray-900 w-[32%]">
+                                  Styles
+                                </th>
+
+                                {packageColumns.length >
+                                0 ? (
+                                  packageColumns.map(
+                                    (
+                                      column,
+                                      columnIndex
+                                    ) => (
+                                      <th
+                                        key={
+                                          columnIndex
+                                        }
+                                        className="border border-gray-900 px-3 py-3 text-center font-semibold text-gray-900"
+                                      >
+                                        {
+                                          column
+                                        }
+                                      </th>
+                                    )
+                                  )
+                                ) : (
+                                  <>
+                                    <th className="border border-gray-900 px-3 py-3" />
+                                    <th className="border border-gray-900 px-3 py-3" />
+                                  </>
+                                )}
+
+                              </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                              {packageRows.map(
+                                (
+                                  row,
+                                  rowIndex
+                                ) => {
+
+                                  const values =
+                                    Array.isArray(
+                                      row?.values
+                                    )
+                                      ? row.values
+                                      : [];
+
+                                  return (
+                                    <tr
+                                      key={
+                                        row?._id ||
+                                        rowIndex
+                                      }
+                                    >
+
+                                      <td className="border border-gray-900 px-3 py-3 font-bold text-gray-900 align-middle">
+                                        {
+                                          row?.label ||
+                                          ""
+                                        }
+                                      </td>
+
+                                      {packageColumns.map(
+                                        (
+                                          _,
+                                          columnIndex
+                                        ) => (
+                                          <td
+                                            key={
+                                              columnIndex
+                                            }
+                                            className="border border-gray-900 px-3 py-3 text-center font-semibold text-gray-900 align-middle"
+                                          >
+                                            {
+                                              values[
+                                                columnIndex
+                                              ] ||
+                                              ""
+                                            }
+                                          </td>
+                                        )
+                                      )}
+
+                                    </tr>
+                                  );
+                                }
+                              )}
+
+                            </tbody>
+
+                          </table>
+
+                        </div>
+                      )}
+
+                      {pkg?.buttonText && (
+                        <button
+                          type="button"
+                          className="mt-6 w-full border border-gray-900 px-4 py-3 text-sm font-bold text-gray-900 hover:bg-gray-900 hover:text-white transition"
+                        >
+                          {
+                            pkg.buttonText
+                          }
+                        </button>
+                      )}
+
+                    </div>
+                  );
+                }
+              )}
+
+            </div>
+          )}
+
         </section>
       )}
 
       {/* =====================================================
-          2b. SEAMLESS PROCESS
+          4. INTERNAL LINKS
       ===================================================== */}
 
- <SeamlessProcess serviceType={serviceName} /> 
-{/* =====================================================
-    3. PRICING PACKAGES
-===================================================== */}
+      {validInternalLinks.length >
+        0 && (
+        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
 
-{(pricingTitle ||
-  pricingDescription ||
-  packages.length > 0) && (
-  <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900">
+            {internalLinksTitle ||
+              "People Also Search For"}
+          </h2>
 
-    {pricingTitle && (
-      <div className="text-center mb-8">
+          <div className="mt-6 border border-gray-300 rounded-md px-6 sm:px-8 py-8 sm:py-10">
 
-        <p className="text-sm sm:text-base font-semibold text-gray-500 uppercase tracking-wide">
-          Pricing
-        </p>
+            <div className="flex flex-col gap-6 sm:gap-7">
 
-        <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">
-          {pricingTitle}
-        </h2>
-
-      </div>
-    )}
-
-    {pricingDescription && (
-      <div
-        className="mb-8 max-w-[1000px] mx-auto text-center text-sm sm:text-base leading-7 text-gray-600 prose prose-slate"
-        dangerouslySetInnerHTML={{
-          __html:
-            pricingDescription,
-        }}
-      />
-    )}
-
-    {packages.length > 0 && (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-
-        {packages.map(
-          (pkg, index) => {
-
-            const packageTitle =
-              pkg?.title ||
-              pkg?.name ||
-              `Package ${index + 1}`;
-
-            const packagePrice =
-              pkg?.priceRange ||
-              pkg?.price ||
-              "";
-
-            const packageRows =
-              Array.isArray(
-                pkg?.rows
-              )
-                ? pkg.rows
-                : [];
-
-            const maxColumns =
-              packageRows.reduce(
-                (
-                  max,
-                  row
-                ) => {
-                  const values =
-                    Array.isArray(
-                      row?.values
-                    )
-                      ? row.values
-                      : [];
-
-                  return Math.max(
-                    max,
-                    values.length
-                  );
-                },
-                0
-              );
-
-            const packageColumns =
-              Array.isArray(
-                pkg?.columns
-              )
-                ? pkg.columns
-                : Array.from(
-                    {
-                      length:
-                        maxColumns,
-                    },
-                    (
-                      _,
-                      columnIndex
-                    ) =>
-                      pkg
-                        ?.columnHeaders?.[
-                        columnIndex
-                      ] ||
-                      ""
-                  );
-
-            return (
-              <div
-                key={
-                  pkg?._id ||
-                  index
-                }
-                className="border border-gray-900 bg-white px-6 py-7 sm:px-8 sm:py-8"
-              >
-
-                <h3 className="text-lg sm:text-xl font-bold text-gray-900 text-center leading-snug min-h-[56px] flex items-center justify-center">
-                  {packageTitle}
-                </h3>
-
-                {packagePrice && (
-                  <p className="mt-3 text-base sm:text-lg font-bold text-gray-900 text-center">
-                    {packagePrice}
-                  </p>
-                )}
-
-                <div className="border-t-2 border-gray-400 mt-6 mb-6" />
-
-                {packageRows.length > 0 && (
-                  <div className="overflow-x-auto">
-
-                    <table className="w-full border-collapse border border-gray-900 text-sm">
-
-                      <thead>
-                        <tr>
-
-                          <th className="border border-gray-900 px-3 py-3 text-left font-bold text-gray-900 w-[32%]">
-                            Styles
-                          </th>
-
-                          {packageColumns.length > 0 ? (
-                            packageColumns.map(
-                              (
-                                column,
-                                columnIndex
-                              ) => (
-                                <th
-                                  key={
-                                    columnIndex
-                                  }
-                                  className="border border-gray-900 px-3 py-3 text-center font-semibold text-gray-900"
-                                >
-                                  {column}
-                                </th>
-                              )
-                            )
-                          ) : (
-                            <>
-                              <th className="border border-gray-900 px-3 py-3" />
-                              <th className="border border-gray-900 px-3 py-3" />
-                            </>
-                          )}
-
-                        </tr>
-                      </thead>
-
-                      <tbody>
-
-                        {packageRows.map(
-                          (
-                            row,
-                            rowIndex
-                          ) => {
-
-                            const values =
-                              Array.isArray(
-                                row?.values
-                              )
-                                ? row.values
-                                : [];
-
-                            return (
-                              <tr
-                                key={
-                                  row?._id ||
-                                  rowIndex
-                                }
-                              >
-
-                                <td className="border border-gray-900 px-3 py-3 font-bold text-gray-900 align-middle">
-                                  {
-                                    row?.label ||
-                                    ""
-                                  }
-                                </td>
-
-                                {packageColumns.map(
-                                  (
-                                    _,
-                                    columnIndex
-                                  ) => (
-                                    <td
-                                      key={
-                                        columnIndex
-                                      }
-                                      className="border border-gray-900 px-3 py-3 text-center font-semibold text-gray-900 align-middle"
-                                    >
-                                      {
-                                        values[
-                                          columnIndex
-                                        ] || ""
-                                      }
-                                    </td>
-                                  )
-                                )}
-
-                              </tr>
-                            );
-                          }
-                        )}
-
-                      </tbody>
-
-                    </table>
-                  </div>
-                )}
-
-                {pkg?.buttonText && (
-                  <button
-                    type="button"
-                    className="mt-6 w-full border border-gray-900 px-4 py-3 text-sm font-bold text-gray-900 hover:bg-gray-900 hover:text-white transition"
+              {validInternalLinks.map(
+                (link, index) => (
+                  <Link
+                    key={
+                      link?._id ||
+                      index
+                    }
+                    href={
+                      link.linkUrl
+                    }
+                    className="text-base sm:text-lg font-extrabold text-gray-900 hover:text-blue-800 transition w-fit"
                   >
-                    {pkg.buttonText}
-                  </button>
-                )}
+                    {
+                      link.blockName
+                    }
+                  </Link>
+                )
+              )}
 
-              </div>
-            );
-          }
-        )}
+            </div>
 
-      </div>
-    )}
+          </div>
 
-  </section>
-)}
-
-{/* =====================================================
-    4. INTERNAL LINKS
-===================================================== */}
-
-{validInternalLinks.length > 0 && (
-  <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
-
-    <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900">
-      {internalLinksTitle || "People Also Search For"}
-    </h2>
-
-    <div className="mt-6 border border-gray-300 rounded-md px-6 sm:px-8 py-8 sm:py-10">
-
-      <div className="flex flex-col gap-6 sm:gap-7">
-
-        {validInternalLinks.map(
-          (link, index) => (
-            <Link
-              key={link?._id || index}
-              href={link.linkUrl}
-              className="text-base sm:text-lg font-extrabold text-gray-900 hover:text-blue-800 transition w-fit"
-            >
-              {link.blockName}
-            </Link>
-          )
-        )}
-
-      </div>
-
-    </div>
-
-  </section>
-)}
-      
+        </section>
+      )}
 
       {/* =====================================================
           5. REVIEWS
-          Renders via <ReviewsSlider />, which owns its own
-          filtering (by pageLocation), formatting, and the
-          carousel UI (active card + dimmed side cards + arrows).
-          pageLocation="subservice" keeps this page scoped to
-          reviews tagged for Subservice Page in the admin panel,
-          same convention as the other pageLocation values.
       ===================================================== */}
 
       <ReviewsSlider
         reviews={rawReviewsSource}
         pageLocation="subservice"
         sectionTitle={reviewsTitle}
-        sectionDescription={reviewsDescription}
+        sectionDescription={
+          reviewsDescription
+        }
       />
 
-{/* =====================================================
-    6. ARTICLES
-===================================================== */}
+      {/* =====================================================
+          6. ARTICLES
 
-{articles.length > 0 && (
-  <section className="bg-white py-6 sm:py-10">
+          IMPORTANT:
+          Articles are rendered AFTER ReviewsSlider.
 
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-4 sm:mb-8">
+          They are fetched using:
 
-      <h2 className="text-center text-xl font-bold text-gray-900 sm:text-left sm:text-4xl lg:text-5xl">
-        {articlesTitle}
-      </h2>
+          subServiceId
+          ↓
+          /api/articles/by-subservice/:subServiceId
+          ↓
+          Article documents
+          ↓
+          published only
+      ===================================================== */}
 
-    </div>
+      {!articlesLoading &&
+        !articlesError &&
+        articles.length > 0 && (
+          <section className="bg-white py-10 sm:py-14 lg:py-16">
 
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-4">
+            {/* ARTICLE HEADING */}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
-        {articles.map((article) => {
+              <div className="mb-8 sm:mb-10">
 
-          const cardInner = (
-            <div className="group flex flex-1 cursor-pointer flex-col overflow-hidden rounded-lg sm:rounded-xl border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <p className="text-sm sm:text-base font-semibold text-gray-500 uppercase tracking-wide">
+                  Planning Tips
+                </p>
 
-              {article.image && (
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
-                  <img
-                    src={article.image}
-                    alt={article.title || "Article image"}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
-                  />
-                </div>
-              )}
-
-              <div className="flex flex-1 flex-col p-3.5 sm:p-6">
-
-                <span className="mb-2 sm:mb-4 inline-flex w-fit rounded-md border border-gray-300 bg-gray-50 px-2 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide text-gray-700">
-                  {article.category}
-                </span>
-
-                {article.title && (
-                  <h3 className="line-clamp-2 text-base sm:text-2xl font-bold text-gray-900 transition-colors group-hover:text-blue-600">
-                    {article.title}
-                  </h3>
-                )}
-
-                {article.description && (
-                  <p className="mt-1.5 sm:mt-3 flex-1 line-clamp-2 sm:line-clamp-3 text-xs sm:text-base text-gray-600">
-                    {article.description}
-                  </p>
-                )}
+                <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900">
+                  {articlesTitle}
+                </h2>
 
               </div>
 
-              <div className="flex items-center justify-between border-t border-gray-100 px-3.5 sm:px-6 py-3 sm:py-5">
+              {/* ARTICLE CARDS */}
 
-                <div>
-                  <p className="text-xs sm:text-base font-semibold text-gray-900">
-                    {article.author}
-                  </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8">
 
-                  {article.formattedDate && (
-                    <p className="text-[10px] sm:text-sm text-gray-500">
-                      {article.formattedDate}
-                    </p>
-                  )}
-                </div>
+                {articles.map(
+                  (article) => {
 
-                <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-base font-semibold text-gray-900 transition-colors group-hover:text-blue-600">
-                  <span>Read Article</span>
-                  <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:translate-x-1" />
-                </div>
+                    const cardInner = (
+                      <div className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+
+                        {/* IMAGE */}
+
+                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
+
+                          {article.image ? (
+                            <img
+                              src={
+                                article.image
+                              }
+                              alt={
+                                article.title ||
+                                "Article image"
+                              }
+                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-gray-400">
+
+                              <ImageIcon
+                                className="h-8 w-8"
+                                strokeWidth={
+                                  1.5
+                                }
+                              />
+
+                              <span className="text-[10px] font-medium uppercase tracking-wide">
+                                Image
+                              </span>
+
+                            </div>
+                          )}
+
+                        </div>
+
+                        {/* ARTICLE CONTENT */}
+
+                        <div className="flex flex-1 flex-col p-4 sm:p-6">
+
+                          {/* CATEGORY */}
+
+                          <span className="mb-3 inline-flex w-fit rounded-md border border-gray-300 bg-gray-50 px-2.5 py-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide text-gray-700">
+                            {
+                              article.category
+                            }
+                          </span>
+
+                          {/* TITLE */}
+
+                          {article.title && (
+                            <h3 className="line-clamp-2 text-lg sm:text-2xl font-bold text-gray-900 transition-colors group-hover:text-blue-600">
+                              {
+                                article.title
+                              }
+                            </h3>
+                          )}
+
+                          {/* DESCRIPTION */}
+
+                          {article.description && (
+                            <p className="mt-2 sm:mt-3 flex-1 line-clamp-3 text-sm sm:text-base leading-6 text-gray-600">
+                              {
+                                article.description
+                              }
+                            </p>
+                          )}
+
+                        </div>
+
+                        {/* FOOTER */}
+
+                        <div className="flex items-center justify-between border-t border-gray-100 px-4 sm:px-6 py-4 sm:py-5">
+
+                          <div>
+
+                            <p className="text-xs sm:text-base font-semibold text-gray-900">
+                              {
+                                article.author
+                              }
+                            </p>
+
+                            {article.formattedDate && (
+                              <p className="text-[10px] sm:text-sm text-gray-500">
+                                {
+                                  article.formattedDate
+                                }
+                              </p>
+                            )}
+
+                          </div>
+
+                          <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-base font-semibold text-gray-900 transition-colors group-hover:text-blue-600">
+
+                            <span>
+                              Read Article
+                            </span>
+
+                            <ArrowRight
+                              className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:translate-x-1"
+                            />
+
+                          </div>
+
+                        </div>
+
+                      </div>
+                    );
+
+                    return (
+                      <article
+                        key={
+                          article?._id ||
+                          article?.href ||
+                          article?.title
+                        }
+                        className="flex h-full"
+                      >
+
+                        {article?.href ? (
+                          <Link
+                            href={
+                              article.href
+                            }
+                            className="flex flex-1"
+                          >
+                            {
+                              cardInner
+                            }
+                          </Link>
+                        ) : (
+                          cardInner
+                        )}
+
+                      </article>
+                    );
+                  }
+                )}
 
               </div>
 
             </div>
-          );
 
-          return (
-            <article
-              key={
-                article?._id ||
-                article?.slugUrl
-              }
-              className="flex h-full"
-            >
+          </section>
+        )}
 
-              {article?.slugUrl ? (
-                <Link
-                  href={`/articles/${article.slugUrl}`}
-                  className="flex flex-1"
-                >
-                  {cardInner}
-                </Link>
-              ) : (
-                cardInner
+      {/* =====================================================
+          ARTICLE LOADING
+      ===================================================== */}
+
+      {articlesLoading && (
+        <section className="bg-white py-10 sm:py-14">
+
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+
+            <div className="mb-8">
+
+              <div className="h-4 w-32 rounded bg-gray-200 animate-pulse" />
+
+              <div className="mt-3 h-8 w-64 rounded bg-gray-200 animate-pulse" />
+
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8">
+
+              {[1, 2, 3].map(
+                (item) => (
+                  <div
+                    key={item}
+                    className="overflow-hidden rounded-xl border border-gray-200"
+                  >
+
+                    <div className="aspect-[16/10] bg-gray-200 animate-pulse" />
+
+                    <div className="p-5">
+
+                      <div className="h-3 w-20 bg-gray-200 rounded animate-pulse" />
+
+                      <div className="mt-4 h-6 w-full bg-gray-200 rounded animate-pulse" />
+
+                      <div className="mt-2 h-4 w-4/5 bg-gray-200 rounded animate-pulse" />
+
+                    </div>
+
+                  </div>
+                )
               )}
 
-            </article>
-          );
-        })}
+            </div>
 
-      </div>
+          </div>
 
-    </div>
-
-  </section>
-)}
-      
+        </section>
+      )}
 
       {/* =====================================================
           7. FAQS
       ===================================================== */}
 
-      {visibleFaqs.length > 0 && (
+      {visibleFaqs.length >
+        0 && (
         <section className="w-full bg-gray-50 py-12 sm:py-16 lg:py-20">
 
           <div className="max-w-[1000px] mx-auto px-5 sm:px-8">
@@ -1007,10 +1276,7 @@ const articles = useMemo(() => {
             <div className="space-y-3">
 
               {visibleFaqs.map(
-                (
-                  faq,
-                  index
-                ) => {
+                (faq, index) => {
 
                   const isOpen =
                     openFaqIndex ===
@@ -1068,7 +1334,9 @@ const articles = useMemo(() => {
                               : "text-gray-800"
                           }`}
                         >
-                          {question}
+                          {
+                            question
+                          }
                         </span>
 
                         <span
@@ -1118,13 +1386,16 @@ const articles = useMemo(() => {
                         </div>
 
                       </div>
+
                     </div>
                   );
                 }
               )}
 
             </div>
+
           </div>
+
         </section>
       )}
 
@@ -1142,16 +1413,20 @@ const articles = useMemo(() => {
 
           {(contentTitle ||
             content?.mainHeading) && (
-            <div className="text-center max-w-[900px] mx-auto">
+            <div className="text-left">
 
               <p className="text-sm sm:text-base font-semibold text-gray-500 uppercase tracking-wide">
-                {content?.eyebrow ||
-                  "About"}
+                {
+                  content?.eyebrow ||
+                  "About"
+                }
               </p>
 
               <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">
-                {contentTitle ||
-                  content.mainHeading}
+                {
+                  contentTitle ||
+                  content.mainHeading
+                }
               </h2>
 
             </div>
@@ -1159,7 +1434,9 @@ const articles = useMemo(() => {
 
           {content?.mainTitle && (
             <h3 className="mt-10 text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">
-              {content.mainTitle}
+              {
+                content.mainTitle
+              }
             </h3>
           )}
 
@@ -1202,7 +1479,9 @@ const articles = useMemo(() => {
 
                     {section?.heading && (
                       <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-blue-800">
-                        {section.heading}
+                        {
+                          section.heading
+                        }
                       </h3>
                     )}
 
@@ -1229,7 +1508,8 @@ const articles = useMemo(() => {
                     {Array.isArray(
                       section?.points
                     ) &&
-                      section.points.length >
+                      section.points
+                        .length >
                         0 && (
                         <ul className="mt-6 space-y-3">
 
@@ -1248,7 +1528,9 @@ const articles = useMemo(() => {
                                 <span className="mt-3 w-2 h-2 rounded-full bg-blue-800 shrink-0" />
 
                                 <span>
-                                  {point}
+                                  {
+                                    point
+                                  }
                                 </span>
 
                               </li>
@@ -1284,6 +1566,7 @@ const articles = useMemo(() => {
 
         </section>
       )}
+
     </main>
   );
 }
