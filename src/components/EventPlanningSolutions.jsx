@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function EventPlanningSolutions({
   services = [],
   sectionTitle = "Find the Perfect Event Planning Solution",
@@ -45,6 +47,17 @@ export default function EventPlanningSolutions({
 
           // 5. Phone / WhatsApp Link
           const whatsappNumber = s.phone || s.whatsapp || '1234567890';
+
+          // 6. Explore Packages destination — resolved server-side per
+          // the currently selected city (falls back to the package's
+          // default linkedSlugUrl when no city override exists).
+          // s.exploreUrl comes from ServicePage.packages[].exploreUrl
+          // as computed by getServicePageByBasicInfoSlug on the backend.
+          // NOTE: confirm this prefix matches your actual subservice
+          // detail route (e.g. /subservice/[slug] vs /packages/[slug]).
+          const exploreHref = s.exploreUrl
+            ? `/subservice/${s.exploreUrl}`
+            : null;
 
           return (
             <div
@@ -149,11 +162,24 @@ export default function EventPlanningSolutions({
 
                 {/* ACTION BUTTONS */}
                 <div className="flex gap-3">
-                  <button className="flex-1 bg-black hover:bg-gray-800 text-white rounded-xl py-3.5 font-semibold text-sm transition-colors">
-                    Explore Packages
-                  </button>
+                  {exploreHref ? (
+                    <Link
+                      href={exploreHref}
+                      className="flex-1 bg-black hover:bg-gray-800 text-white rounded-xl py-3.5 font-semibold text-sm transition-colors text-center"
+                    >
+                      {s.buttonOneText || 'Explore Packages'}
+                    </Link>
+                  ) : (
+                    <button
+                      disabled
+                      title="No package page linked yet"
+                      className="flex-1 bg-gray-300 text-white rounded-xl py-3.5 font-semibold text-sm cursor-not-allowed"
+                    >
+                      {s.buttonOneText || 'Explore Packages'}
+                    </button>
+                  )}
                   <button className="flex-1 border border-black hover:bg-gray-50 text-black rounded-xl py-3.5 font-semibold text-sm transition-colors">
-                    Get Free Quote
+                    {s.buttonTwoText || 'Get Free Quote'}
                   </button>
                   <a
                     href={`https://wa.me/${whatsappNumber}`}

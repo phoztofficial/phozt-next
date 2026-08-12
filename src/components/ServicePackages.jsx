@@ -1,3 +1,4 @@
+ // src/components/ServicePackages.jsx
 "use client";
 
 import Link from "next/link";
@@ -10,6 +11,7 @@ import React, {
 import dynamic from "next/dynamic";
 import { Star, Rocket } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
+import { useCity } from "@/context/CityContext";
 
 // Dynamic import prevents loading modal JS during initial main-thread execution
 const LeadFormModal = dynamic(
@@ -24,22 +26,71 @@ const LeadFormModal = dynamic(
 ========================================================= */
 
 /**
- * Get the exact slug that belongs to this package/sub-service.
+ * Get the exact slug that belongs to this package/sub-service,
+ * for the CURRENT visitor's selected city.
  *
  * Priority:
  *
- * 1. linkedSlugUrl
- * 2. subService.basicInfo.slugUrl
- * 3. basicInfo.slugUrl
- * 4. subService.slugUrl
- * 5. slugUrl
- * 6. slug
+ * 1. A per-city override in item.cityLinks that matches the
+ *    visitor's selectedCity (set from the admin's "City-Specific
+ *    Links" list on the Service Card)
+ * 2. Base slug (linkedSlugUrl / basicInfo.slugUrl / etc), with
+ *    the visitor's city automatically appended
+ *    e.g. "corporate-event-management" + "bangalore"
+ *      -> "corporate-event-management-bangalore"
+ * 3. Base slug alone, when no real city is selected yet.
  *
  * IMPORTANT:
  * The preferred value should be the slug created in the
  * Admin Panel for the Sub-Service.
  */
-function getPackageSlug(item = {}) {
+function getPackageSlug(item = {}, selectedCity = null) {
+  /* -----------------------------------------------------
+     Is this an actual, resolved city selection — not the
+     generic "All Cities" / "Your City" placeholder state?
+  ----------------------------------------------------- */
+
+  const isRealCitySelection =
+    selectedCity &&
+    !selectedCity.isGeneric &&
+    selectedCity.cityName !== "All Cities" &&
+    selectedCity.cityName !== "Your City";
+
+  /* -----------------------------------------------------
+     STEP 1: CITY-SPECIFIC OVERRIDE
+
+     Only applies when the visitor has a real selected city
+     AND the package has an explicit cityLinks entry for it
+     (admin-configured exact slug — takes full priority).
+  ----------------------------------------------------- */
+
+  if (
+    isRealCitySelection &&
+    selectedCity._id &&
+    Array.isArray(item?.cityLinks) &&
+    item.cityLinks.length > 0
+  ) {
+    const cityMatch = item.cityLinks.find(
+      (link) =>
+        link?.cityId &&
+        String(link.cityId) === String(selectedCity._id)
+    );
+
+    if (
+      cityMatch?.slugUrl &&
+      typeof cityMatch.slugUrl === "string" &&
+      cityMatch.slugUrl.trim() !== ""
+    ) {
+      return cityMatch.slugUrl
+        .trim()
+        .replace(/^\/+|\/+$/g, "");
+    }
+  }
+
+  /* -----------------------------------------------------
+     STEP 2: BASE SLUG FALLBACK CHAIN
+  ----------------------------------------------------- */
+
   const possibleSlugs = [
     item?.linkedSlugUrl,
 
@@ -63,18 +114,17 @@ function getPackageSlug(item = {}) {
       slug !== "null"
   );
 
-  if (validSlug) {
-    return validSlug.trim().replace(/^\/+|\/+$/g, "");
-  }
+  let baseSlug = validSlug
+    ? validSlug.trim().replace(/^\/+|\/+$/g, "")
+    : null;
 
   /*
-   * Last fallback only.
-   *
-   * This allows older cards that do not yet have
-   * linkedSlugUrl to continue working.
+   * Last fallback only — derive from title.
+   * Allows older cards that do not yet have linkedSlugUrl
+   * to continue working.
    */
-  if (item?.title) {
-    return item.title
+  if (!baseSlug && item?.title) {
+    baseSlug = item.title
       .toString()
       .toLowerCase()
       .trim()
@@ -82,7 +132,31 @@ function getPackageSlug(item = {}) {
       .replace(/(^-|-$)/g, "");
   }
 
-  return "";
+  if (!baseSlug) return "";
+
+  /* -----------------------------------------------------
+     STEP 3: AUTO-APPEND CITY
+
+     No admin override was found — if the visitor has a
+     real city selected, append it to the base slug so the
+     URL still reflects their city.
+  ----------------------------------------------------- */
+
+  if (isRealCitySelection && selectedCity.cityName) {
+    const citySlugPart = selectedCity.cityName
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, "-");
+
+    if (
+      citySlugPart &&
+      !baseSlug.endsWith(`-${citySlugPart}`)
+    ) {
+      return `${baseSlug}-${citySlugPart}`;
+    }
+  }
+
+  return baseSlug;
 }
 
 /* =========================================================
@@ -93,6 +167,7 @@ const PackageCard = memo(function PackageCard({
   item,
   index,
   onOpenLeadForm,
+  selectedCity,
 }) {
   const {
     eventsText,
@@ -176,10 +251,13 @@ const PackageCard = memo(function PackageCard({
 
     /* -----------------------------------------------------
        PACKAGE DETAIL SLUG
+
+       Resolved per the visitor's selected city — see
+       getPackageSlug() for the city-first priority order.
     ----------------------------------------------------- */
 
     const packageSlug =
-      getPackageSlug(item);
+      getPackageSlug(item, selectedCity);
 
     return {
       eventsText,
@@ -190,7 +268,7 @@ const PackageCard = memo(function PackageCard({
       waHref,
       packageSlug,
     };
-  }, [item]);
+  }, [item, selectedCity]);
 
   /* =======================================================
      PACKAGE DETAIL URL
@@ -365,11 +443,16 @@ const PackageCard = memo(function PackageCard({
 
               Example:
 
-              Wedding Photography
-              -> /wedding-photography
+              Wedding Photography (Bangalore selected)
+              -> /wedding-photography-bangalore
 
-              Pre Wedding Photography
-              -> /pre-wedding-photography
+              Corporate Event Management (Bangalore selected)
+              -> /corporate-event-management-bangalore
+
+              The slug is resolved per the visitor's selected
+              city first (item.cityLinks override), falling
+              back to base slug + auto-appended city. See
+              getPackageSlug().
           ================================================= */}
 
           <Link
@@ -458,6 +541,15 @@ export default function ServicePackages({
   ] = useState(null);
 
   /* =======================================================
+     SELECTED CITY
+
+     Read once here and passed down to every PackageCard so
+     "Explore Packages" links to the right city-specific page.
+  ======================================================= */
+
+  const { selectedCity } = useCity();
+
+  /* =======================================================
      OPEN LEAD FORM
   ======================================================= */
 
@@ -525,6 +617,9 @@ export default function ServicePackages({
               index={index}
               onOpenLeadForm={
                 handleOpenLeadForm
+              }
+              selectedCity={
+                selectedCity
               }
             />
           )
