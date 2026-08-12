@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useMemo, useState, useEffect } from "react";
@@ -25,6 +24,7 @@ const ReviewsSlider = dynamic(
     ),
   }
 );
+
 import SeamlessProcess from "@/components/SeamlessProcess";
 import GallerySection from "@/components/GallerySection";
 
@@ -174,14 +174,13 @@ export default function PackageDetailPage({
 
         const json = await response.json();
 
-        const list =
-          Array.isArray(json?.data)
-            ? json.data
-            : Array.isArray(json?.articles)
-            ? json.articles
-            : Array.isArray(json)
-            ? json
-            : [];
+        const list = Array.isArray(json?.data)
+          ? json.data
+          : Array.isArray(json?.articles)
+          ? json.articles
+          : Array.isArray(json)
+          ? json
+          : [];
 
         if (!cancelled) {
           setFetchedArticles(list);
@@ -291,13 +290,14 @@ export default function PackageDetailPage({
           "ARTICLE";
 
         const formattedDate = article?.createdAt
-          ? new Date(
-              article.createdAt
-            ).toLocaleDateString("en-US", {
-              month: "short",
-              day: "2-digit",
-              year: "numeric",
-            })
+          ? new Date(article.createdAt).toLocaleDateString(
+              "en-US",
+              {
+                month: "short",
+                day: "2-digit",
+                year: "numeric",
+              }
+            )
           : "";
 
         return {
@@ -504,43 +504,7 @@ export default function PackageDetailPage({
 
   return (
     <main>
- 
 
- {/* =====================================================
-    WHATSAPP FLOATING BUTTON
-===================================================== */}
-
-<a
-  href="https://wa.me/919148721299"
-  target="_blank"
-  rel="noopener noreferrer"
-  aria-label="Chat with us on WhatsApp"
-  className="
-    fixed
-    top-20
-    right-5
-    sm:top-24
-    sm:right-6
-    z-[9999]
-    w-12
-    h-12
-    sm:w-14
-    sm:h-14
-    rounded-full
-    bg-blue-800
-    hover:bg-[#1ebe5d]
-    text-white
-    flex
-    items-center
-    justify-center
-    shadow-lg
-    hover:scale-110
-    transition-all
-    duration-300
-  "
->
-  <FaWhatsapp className="w-7 h-7 sm:w-8 sm:h-8" />
-</a>
       {/* =====================================================
           1. HERO
       ===================================================== */}
@@ -578,105 +542,152 @@ export default function PackageDetailPage({
 
           </div>
 
-          {/* BOOKING FORM */}
+          {/* =================================================
+              BOOKING FORM + WHATSAPP
+          ================================================= */}
 
-          <div className="w-full max-w-[380px] mx-auto lg:mx-0 lg:ml-auto rounded-2xl bg-white p-4 sm:p-7 shadow-[0_-8px_24px_-4px_rgba(30,64,175,0.25),0_8px_24px_-4px_rgba(30,64,175,0.25)]">
+          <div className="w-full max-w-[380px] mx-auto lg:mx-0 lg:ml-auto">
 
-            <p className="text-sm sm:text-lg font-bold text-black mb-4 sm:mb-6">
-              Fill the Form And get call back by 5 Min
-            </p>
+            {/* BOOKING FORM CARD */}
 
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-4 sm:space-y-6"
-            >
+            <div className="rounded-2xl bg-white p-4 sm:p-7 shadow-[0_-8px_24px_-4px_rgba(30,64,175,0.25),0_8px_24px_-4px_rgba(30,64,175,0.25)]">
 
-              <input
-                type="text"
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                placeholder="Your Name"
-                required
-                className={underlineInputClass}
-              />
+              <p className="text-sm sm:text-lg font-bold text-black mb-4 sm:mb-6">
+                Fill the Form And get call back by 5 Min
+              </p>
 
-              <div className="flex gap-2 items-end">
-
-                <select
-                  name="countryCode"
-                  value={form.countryCode}
-                  onChange={handleChange}
-                  className="bg-transparent border-0 border-b border-gray-300 pb-2 sm:pb-2.5 text-xs sm:text-sm text-black outline-none focus:border-blue-800 transition-colors w-[60px] sm:w-[72px] shrink-0"
-                >
-                  <option value="+91">
-                    IN +91
-                  </option>
-
-                  <option value="+1">
-                    US +1
-                  </option>
-
-                  <option value="+44">
-                    UK +44
-                  </option>
-
-                  <option value="+971">
-                    AE +971
-                  </option>
-                </select>
+              <form
+                onSubmit={handleSubmit}
+                className="space-y-4 sm:space-y-6"
+              >
 
                 <input
-                  type="tel"
-                  name="phone"
-                  value={form.phone}
+                  type="text"
+                  name="name"
+                  value={form.name}
                   onChange={handleChange}
-                  placeholder="Mobile Number"
+                  placeholder="Your Name"
                   required
                   className={underlineInputClass}
                 />
 
-              </div>
+                <div className="flex gap-2 items-end">
 
-              <input
-                type="email"
-                name="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder="Email"
-                className={underlineInputClass}
-              />
+                  <select
+                    name="countryCode"
+                    value={form.countryCode}
+                    onChange={handleChange}
+                    className="bg-transparent border-0 border-b border-gray-300 pb-2 sm:pb-2.5 text-xs sm:text-sm text-black outline-none focus:border-blue-800 transition-colors w-[60px] sm:w-[72px] shrink-0"
+                  >
+                    <option value="+91">
+                      IN +91
+                    </option>
 
-              <input
-                type="text"
-                name="location"
-                value={form.location}
-                onChange={handleChange}
-                placeholder="Your Location"
-                required
-                className={underlineInputClass}
-              />
+                    <option value="+1">
+                      US +1
+                    </option>
 
-              <input
-                type="text"
-                name="service"
-                value={form.service}
-                onChange={handleChange}
-                placeholder="Service Required"
-                className={underlineInputClass}
-              />
+                    <option value="+44">
+                      UK +44
+                    </option>
 
-              <button
-                type="submit"
-                className="w-full h-10 sm:h-12 rounded-lg bg-blue-800 hover:bg-gray-800 text-white font-bold text-xs sm:text-sm uppercase tracking-wide shadow-lg shadow-blue-400/50 transition"
+                    <option value="+971">
+                      AE +971
+                    </option>
+                  </select>
+
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={form.phone}
+                    onChange={handleChange}
+                    placeholder="Mobile Number"
+                    required
+                    className={underlineInputClass}
+                  />
+
+                </div>
+
+                <input
+                  type="email"
+                  name="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  placeholder="Email"
+                  className={underlineInputClass}
+                />
+
+                <input
+                  type="text"
+                  name="location"
+                  value={form.location}
+                  onChange={handleChange}
+                  placeholder="Your Location"
+                  required
+                  className={underlineInputClass}
+                />
+
+                <input
+                  type="text"
+                  name="service"
+                  value={form.service}
+                  onChange={handleChange}
+                  placeholder="Service Required"
+                  className={underlineInputClass}
+                />
+
+                <button
+                  type="submit"
+                  className="w-full h-10 sm:h-12 rounded-lg bg-blue-800 hover:bg-gray-800 text-white font-bold text-xs sm:text-sm uppercase tracking-wide shadow-lg shadow-blue-400/50 transition"
+                >
+                  Submit
+                </button>
+
+              </form>
+
+            </div>
+
+            {/* =================================================
+                WHATSAPP BUTTON
+                - Below the form
+                - Right aligned
+                - Same position on mobile & desktop
+            ================================================= */}
+
+            <div className="flex justify-end mt-3 sm:mt-4">
+
+              <a
+                href="https://wa.me/919148721299"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat with us on WhatsApp"
+                className="
+                  w-12
+                  h-12
+                  sm:w-14
+                  sm:h-14
+                  rounded-full
+                  bg-[#25d366]
+                  hover:bg-[#1ebe5d]
+                  text-white
+                  flex
+                  items-center
+                  justify-center
+                  shadow-lg
+                  hover:scale-110
+                  transition-all
+                  duration-300
+                "
               >
-                Submit
-              </button>
+                <FaWhatsapp className="w-7 h-7 sm:w-8 sm:h-8" />
+              </a>
 
-            </form>
+            </div>
+
           </div>
 
         </div>
+
       </section>
 
       {/* =====================================================
@@ -723,8 +734,7 @@ export default function PackageDetailPage({
             <div
               className="mb-6 sm:mb-8 max-w-[1000px] mx-auto text-center text-xs sm:text-base leading-7 text-gray-600 prose prose-slate"
               dangerouslySetInnerHTML={{
-                __html:
-                  pricingDescription,
+                __html: pricingDescription,
               }}
             />
           )}
@@ -746,9 +756,7 @@ export default function PackageDetailPage({
                     "";
 
                   const packageRows =
-                    Array.isArray(
-                      pkg?.rows
-                    )
+                    Array.isArray(pkg?.rows)
                       ? pkg.rows
                       : [];
 
@@ -757,9 +765,7 @@ export default function PackageDetailPage({
                       (max, row) => {
 
                         const values =
-                          Array.isArray(
-                            row?.values
-                          )
+                          Array.isArray(row?.values)
                             ? row.values
                             : [];
 
@@ -771,36 +777,18 @@ export default function PackageDetailPage({
                       0
                     );
 
-                  /* =================================================
-                     REMOVE "STYLES" FROM DYNAMIC COLUMNS
-
-                     Styles is already added manually as the
-                     first table heading, so this prevents:
-
-                     Styles | Styles | Column 1 | Column 2
-
-                     from appearing.
-                  ================================================= */
-
                   const rawPackageColumns =
-                    Array.isArray(
-                      pkg?.columns
-                    )
+                    Array.isArray(pkg?.columns)
                       ? pkg.columns
                       : Array.from(
                           {
                             length:
                               maxColumns,
                           },
-                          (
-                            _,
-                            columnIndex
-                          ) =>
-                            pkg
-                              ?.columnHeaders?.[
+                          (_, columnIndex) =>
+                            pkg?.columnHeaders?.[
                               columnIndex
-                            ] ||
-                            ""
+                            ] || ""
                         );
 
                   const packageColumns =
@@ -821,13 +809,9 @@ export default function PackageDetailPage({
                       className="border border-gray-900 bg-white px-3 py-4 sm:px-6 sm:py-7 lg:px-8 lg:py-8"
                     >
 
-                      {/* PACKAGE TITLE */}
-
                       <h3 className="text-sm sm:text-lg lg:text-xl font-bold text-gray-900 text-center leading-snug min-h-[44px] sm:min-h-[56px] flex items-center justify-center">
                         {packageTitle}
                       </h3>
-
-                      {/* PACKAGE PRICE */}
 
                       {packagePrice && (
                         <p className="mt-2 sm:mt-3 text-sm sm:text-lg font-bold text-gray-900 text-center">
@@ -837,20 +821,13 @@ export default function PackageDetailPage({
 
                       <div className="border-t-2 border-gray-400 mt-4 sm:mt-6 mb-4 sm:mb-6" />
 
-                      {/* PACKAGE TABLE */}
-
                       {packageRows.length > 0 && (
                         <div className="overflow-x-auto">
 
                           <table className="w-full border-collapse border border-gray-900 text-[11px] sm:text-sm">
 
                             <thead>
-
                               <tr>
-
-            
-
-                                {/* DYNAMIC COLUMNS */}
 
                                 {packageColumns.length > 0 ? (
                                   packageColumns.map(
@@ -864,9 +841,7 @@ export default function PackageDetailPage({
                                         }
                                         className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3 text-center font-semibold text-gray-900"
                                       >
-                                        {
-                                          column
-                                        }
+                                        {column}
                                       </th>
                                     )
                                   )
@@ -878,7 +853,6 @@ export default function PackageDetailPage({
                                 )}
 
                               </tr>
-
                             </thead>
 
                             <tbody>
@@ -904,16 +878,12 @@ export default function PackageDetailPage({
                                       }
                                     >
 
-                                      {/* STYLE NAME */}
-
                                       <td className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3 font-bold text-gray-900 align-middle">
                                         {
                                           row?.label ||
                                           ""
                                         }
                                       </td>
-
-                                      {/* VALUES */}
 
                                       {packageColumns.map(
                                         (
@@ -947,8 +917,6 @@ export default function PackageDetailPage({
 
                         </div>
                       )}
-
-                      {/* BOOK NOW BUTTON */}
 
                       {pkg?.buttonText && (
                         <button
@@ -993,14 +961,10 @@ export default function PackageDetailPage({
                       link?._id ||
                       index
                     }
-                    href={
-                      link.linkUrl
-                    }
+                    href={link.linkUrl}
                     className="text-base sm:text-lg font-extrabold text-gray-900 hover:text-blue-800 transition w-fit"
                   >
-                    {
-                      link.blockName
-                    }
+                    {link.blockName}
                   </Link>
                 )
               )}
@@ -1056,15 +1020,11 @@ export default function PackageDetailPage({
                     const cardInner = (
                       <div className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
 
-                        {/* IMAGE */}
-
                         <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
 
                           {article.image ? (
                             <img
-                              src={
-                                article.image
-                              }
+                              src={article.image}
                               alt={
                                 article.title ||
                                 "Article image"
@@ -1077,9 +1037,7 @@ export default function PackageDetailPage({
 
                               <ImageIcon
                                 className="h-8 w-8"
-                                strokeWidth={
-                                  1.5
-                                }
+                                strokeWidth={1.5}
                               />
 
                               <span className="text-[10px] font-medium uppercase tracking-wide">
@@ -1091,51 +1049,37 @@ export default function PackageDetailPage({
 
                         </div>
 
-                        {/* ARTICLE CONTENT */}
-
                         <div className="flex flex-1 flex-col p-4 sm:p-6">
 
                           <span className="mb-3 inline-flex w-fit rounded-md border border-gray-300 bg-gray-50 px-2.5 py-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide text-gray-700">
-                            {
-                              article.category
-                            }
+                            {article.category}
                           </span>
 
                           {article.title && (
                             <h3 className="line-clamp-2 text-lg sm:text-2xl font-bold text-gray-900 transition-colors group-hover:text-blue-600">
-                              {
-                                article.title
-                              }
+                              {article.title}
                             </h3>
                           )}
 
                           {article.description && (
                             <p className="mt-2 sm:mt-3 flex-1 line-clamp-3 text-sm sm:text-base leading-6 text-gray-600">
-                              {
-                                article.description
-                              }
+                              {article.description}
                             </p>
                           )}
 
                         </div>
-
-                        {/* FOOTER */}
 
                         <div className="flex items-center justify-between border-t border-gray-100 px-4 sm:px-6 py-4 sm:py-5">
 
                           <div>
 
                             <p className="text-xs sm:text-base font-semibold text-gray-900">
-                              {
-                                article.author
-                              }
+                              {article.author}
                             </p>
 
                             {article.formattedDate && (
                               <p className="text-[10px] sm:text-sm text-gray-500">
-                                {
-                                  article.formattedDate
-                                }
+                                {article.formattedDate}
                               </p>
                             )}
 
@@ -1170,14 +1114,10 @@ export default function PackageDetailPage({
 
                         {article?.href ? (
                           <Link
-                            href={
-                              article.href
-                            }
+                            href={article.href}
                             className="flex flex-1"
                           >
-                            {
-                              cardInner
-                            }
+                            {cardInner}
                           </Link>
                         ) : (
                           cardInner
@@ -1271,8 +1211,7 @@ export default function PackageDetailPage({
                 (faq, index) => {
 
                   const isOpen =
-                    openFaqIndex ===
-                    index;
+                    openFaqIndex === index;
 
                   const question =
                     faq?.question ||
@@ -1326,9 +1265,7 @@ export default function PackageDetailPage({
                               : "text-gray-800"
                           }`}
                         >
-                          {
-                            question
-                          }
+                          {question}
                         </span>
 
                         <span
@@ -1368,8 +1305,7 @@ export default function PackageDetailPage({
                             <div
                               className="text-sm sm:text-base text-gray-600 leading-relaxed prose prose-slate max-w-none"
                               dangerouslySetInnerHTML={{
-                                __html:
-                                  answer,
+                                __html: answer,
                               }}
                             />
 
@@ -1425,9 +1361,7 @@ export default function PackageDetailPage({
 
           {content?.mainTitle && (
             <h3 className="mt-10 text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">
-              {
-                content.mainTitle
-              }
+              {content.mainTitle}
             </h3>
           )}
 
@@ -1469,9 +1403,7 @@ export default function PackageDetailPage({
 
                     {section?.heading && (
                       <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-blue-800">
-                        {
-                          section.heading
-                        }
+                        {section.heading}
                       </h3>
                     )}
 
@@ -1498,8 +1430,7 @@ export default function PackageDetailPage({
                     {Array.isArray(
                       section?.points
                     ) &&
-                      section.points
-                        .length > 0 && (
+                      section.points.length > 0 && (
                         <ul className="mt-6 space-y-3">
 
                           {section.points.map(
@@ -1517,9 +1448,7 @@ export default function PackageDetailPage({
                                 <span className="mt-3 w-2 h-2 rounded-full bg-blue-800 shrink-0" />
 
                                 <span>
-                                  {
-                                    point
-                                  }
+                                  {point}
                                 </span>
 
                               </li>
@@ -1559,4 +1488,3 @@ export default function PackageDetailPage({
     </main>
   );
 }
-

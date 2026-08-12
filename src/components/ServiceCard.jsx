@@ -56,7 +56,7 @@ const durationText =
 
     const waHref = `https://wa.me/919148721299?text=${encodeURIComponent(
       `Hi! I'm interested in the "${
-        item.title || 'Event Package'
+        item.title || 'Event Card'
       }" package. Could you please share more details?`
     )}`;
 

@@ -1,40 +1,45 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { MessageCircle, MapPin, Users, CalendarCheck } from 'lucide-react';
+import React from "react";
+import {
+  MessageCircle,
+  MapPin,
+  Users,
+  CalendarCheck,
+} from "lucide-react";
 
 const processes = [
   {
     id: 1,
     icon: MessageCircle,
-    title: 'Describe your job',
+    title: "Describe your job",
     description:
-      'Answer a few quick questions about what you need. Takes under 2 minutes.',
+      "Answer a few quick questions about what you need. Takes under 2 minutes.",
   },
   {
     id: 2,
     icon: MapPin,
-    title: 'Get matched with pros',
+    title: "Get matched with pros",
     description:
-      'Receive up to 5 quotes from verified local professionals within hours',
+      "Receive up to 5 quotes from verified local professionals within hours.",
   },
   {
     id: 3,
     icon: Users,
-    title: 'Hire with confidence',
+    title: "Hire with confidence",
     description:
-      'Compare profiles, ratings, and prices. Book the right person for you.',
+      "Compare profiles, ratings, and prices. Book the right person for you.",
   },
   {
     id: 4,
     icon: CalendarCheck,
-    title: 'Celebrate Your Event',
+    title: "Celebrate Your Event",
     description:
-      'Enjoy your event while Our professionals handle the Event',
+      "Enjoy your event while our professionals handle the event.",
   },
 ];
 
-const SeamlessProcess = ({ serviceType = 'Service' }) => {
+const SeamlessProcess = ({ serviceType = "Service" }) => {
   return (
     <section className="w-full bg-white py-16 px-4 md:px-8 lg:px-16">
       <div className="max-w-6xl mx-auto">
@@ -44,8 +49,9 @@ const SeamlessProcess = ({ serviceType = 'Service' }) => {
           Our Seamless Process for Exceptional {serviceType} Planning
         </h2>
 
-        {/* Steps row — single row on desktop, stacked 2-up on mobile */}
-        <div className="mt-16 grid grid-cols-2 lg:grid-cols-4 gap-y-12 gap-x-4 lg:gap-x-2">
+        {/* Steps */}
+        {/* Mobile: 1 column | Desktop: 4 columns */}
+        <div className="mt-16 grid grid-cols-1 lg:grid-cols-4 gap-y-12 lg:gap-x-2">
 
           {processes.map((process, index) => {
             const Icon = process.icon;
@@ -55,7 +61,8 @@ const SeamlessProcess = ({ serviceType = 'Service' }) => {
                 key={process.id}
                 className="relative flex flex-col items-center text-center px-2"
               >
-                {/* Dashed connector to next step (desktop only, not on last item) */}
+
+                {/* Dashed connector - desktop only */}
                 {index < processes.length - 1 && (
                   <div
                     className="hidden lg:block absolute top-8 left-[calc(50%+40px)] w-[calc(100%-80px)] border-t-2 border-dashed border-gray-300"
@@ -63,11 +70,12 @@ const SeamlessProcess = ({ serviceType = 'Service' }) => {
                   />
                 )}
 
-                {/* Icon + number circle */}
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-blue-800  border-black flex  items-center justify-center">
-                  <Icon className="w-7 h-7 text-white " strokeWidth={1.75} />
-                    {process.step}
-                  
+                {/* Icon */}
+                <div className="relative z-10 w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-blue-800 border border-black flex items-center justify-center">
+                  <Icon
+                    className="w-7 h-7 text-white"
+                    strokeWidth={1.75}
+                  />
                 </div>
 
                 {/* Title */}
@@ -79,12 +87,12 @@ const SeamlessProcess = ({ serviceType = 'Service' }) => {
                 <p className="mt-2 text-sm text-gray-500 leading-relaxed max-w-[240px]">
                   {process.description}
                 </p>
+
               </div>
             );
           })}
 
         </div>
-
       </div>
     </section>
   );
