@@ -1345,7 +1345,7 @@ export default function PackageDetailPage({
               <p className="text-sm sm:text-base font-semibold text-gray-500 uppercase tracking-wide">
                 {
                   content?.eyebrow ||
-                  "About"
+                  " "
                 }
               </p>
 
@@ -1402,7 +1402,7 @@ export default function PackageDetailPage({
                   >
 
                     {section?.heading && (
-                      <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-blue-800">
+                      <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-black">
                         {section.heading}
                       </h3>
                     )}
