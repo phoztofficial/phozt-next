@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
+import Breadcrumbs from "@/components/Breadcrumbs";
 
 import { buildHeroHeadline } from "@/utils/heroHeadline";
 import dynamic from "next/dynamic";
@@ -521,6 +522,7 @@ export default function PackageDetailPage({
 
   return (
     <main>
+      
 
       {/* =====================================================
           1. HERO
@@ -1502,6 +1504,7 @@ export default function PackageDetailPage({
       >
         <FaWhatsapp className="w-7 h-7 sm:w-8 sm:h-8" />
       </a>
+      
 
     </main>
   );

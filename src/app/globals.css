@@ -30,6 +30,23 @@ html {
   scroll-behavior: smooth;
 }
 
+/*
+  IMPORTANT:
+
+  Do NOT use `overflow-x: hidden` here.
+
+  `overflow-x: hidden` turns <body> into a scroll
+  container, which breaks `position: sticky` for
+  EVERY descendant on the page (headers, breadcrumbs,
+  sidebars, etc.) — even ones that look correctly
+  configured.
+
+  `overflow-x: clip` achieves the same goal (prevents
+  horizontal scroll/bleed on mobile) WITHOUT creating
+  a scroll container, so sticky positioning keeps
+  working normally for descendants.
+*/
+
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
