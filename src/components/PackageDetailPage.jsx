@@ -452,7 +452,14 @@ export default function PackageDetailPage({
     phone: "",
     email: "",
     location: "",
-    service: serviceName,
+
+    // FIX: previously defaulted to `serviceName`, which falls back
+    // to the page's H1 `title` when there's no real subServiceName.
+    // Because this input is controlled (value={form.service}), that
+    // heading text filled the box and the placeholder never showed.
+    // Left empty so the "Your Requirement" placeholder is visible
+    // until the visitor actually types something.
+    service: "",
   });
 
   const handleChange = (e) => {
@@ -474,6 +481,12 @@ export default function PackageDetailPage({
       "Package enquiry:",
       {
         ...form,
+
+        // Fall back to the detected serviceName on submit only
+        // (not as the visible field value) so a real service is
+        // still captured even if the visitor left the field blank.
+        service: form.service || serviceName,
+
         package: title,
         slug:
           basicInfo?.slugUrl ||
@@ -636,7 +649,7 @@ export default function PackageDetailPage({
                   name="service"
                   value={form.service}
                   onChange={handleChange}
-                  placeholder="Service Required"
+                  placeholder="Your Requirement"
                   className={underlineInputClass}
                 />
 
