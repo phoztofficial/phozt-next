@@ -10,7 +10,7 @@ import React, {
   useMemo,
 } from "react";
 
-import { apiDetectUserCity } from "@/helper/api";
+import { apiDetectUserCity, apiSearchCities } from "@/helper/api";
 
 const CityContext = createContext(null);
 
@@ -49,6 +49,56 @@ function normalizeCityData(data) {
     _id: id,
     cityName,
   };
+}
+
+/**
+ * Resolves a city that only has a `cityName` (no `_id`) against
+ * the actual City collection, so it can be matched later against
+ * cityLinks[].cityId (e.g. in ServicePackages' getPackageSlug).
+ *
+ * This matters specifically for cities detected via the ipapi.co
+ * IP-geolocation fallback below, which only ever returns a name —
+ * without this resolution step, anyone whose city was auto-detected
+ * (rather than manually picked from the dropdown) would never match
+ * an admin-saved city-specific URL, even if one exists for their city.
+ */
+async function resolveCityId(city) {
+  if (!city?.cityName || city._id || city.isGeneric) {
+    return city;
+  }
+
+  try {
+    const response = await apiSearchCities(city.cityName);
+
+    const matches =
+      response?.data?.data ||
+      response?.data ||
+      [];
+
+    if (!Array.isArray(matches) || matches.length === 0) {
+      return city;
+    }
+
+    const targetName = city.cityName.toLowerCase().trim();
+
+    const exactMatch =
+      matches.find(
+        (c) =>
+          (c?.cityName || c?.name || "")
+            .toLowerCase()
+            .trim() === targetName
+      ) || matches[0];
+
+    const resolved = normalizeCityData(exactMatch);
+
+    return resolved?._id
+      ? { ...city, ...resolved }
+      : city;
+  } catch {
+    // If the lookup fails, fall back to the name-only city rather
+    // than blocking city detection entirely.
+    return city;
+  }
 }
 
 export function useCity() {
@@ -103,6 +153,25 @@ export function CityProvider({
           ) {
             setSelectedCity(parsed);
             setLoading(false);
+
+            // Cached city might predate this _id-resolution fix
+            // (e.g. saved before this change shipped) — resolve
+            // it in the background so old cached data self-heals.
+            const resolved =
+              await resolveCityId(parsed);
+
+            if (
+              active &&
+              resolved?._id !== parsed?._id
+            ) {
+              setSelectedCity(resolved);
+
+              localStorage.setItem(
+                "selectedCityData",
+                JSON.stringify(resolved)
+              );
+            }
+
             return;
           }
         }
@@ -145,14 +214,21 @@ export function CityProvider({
 
         if (!active) return;
 
-        const finalCity =
-          city || DEFAULT_CITY;
+        // Resolve a real _id for this city (matters most for the
+        // ipapi.co fallback path above, which never returns one)
+        // before it's stored/used anywhere else in the app.
+        const resolvedCity =
+          await resolveCityId(
+            city || DEFAULT_CITY
+          );
 
-        setSelectedCity(finalCity);
+        if (!active) return;
+
+        setSelectedCity(resolvedCity);
 
         localStorage.setItem(
           "selectedCityData",
-          JSON.stringify(finalCity)
+          JSON.stringify(resolvedCity)
         );
       } finally {
         if (active) {

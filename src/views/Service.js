@@ -417,25 +417,27 @@ export default function ServiceDynamic({
         </LazySection>
       )}
 
-      {sortedPackages.length > 0 && (
-        <LazySection height="450px">
-          <DynamicServicePackages
-            packages={sortedPackages}
-            sectionTitle={
-              serviceData?.packagesSection?.title ||
-              serviceData?.packageSection?.title ||
-              serviceData?.pricingPackages?.sectionTitle ||
-              "Find the Perfect Event Planning Solution"
-            }
-            sectionDescription={
-              serviceData?.packagesSection?.description ||
-              serviceData?.packageSection?.description ||
-              serviceData?.pricingPackages?.description ||
-              "Whether you're planning a wedding, birthday celebration, corporate conference, or intimate family gathering, discover tailored event planning solutions with verified professionals."
-            }
-          />
-        </LazySection>
-      )}
+{sortedPackages.length > 0 && (
+  <LazySection height="450px">
+    <DynamicServicePackages
+      packages={sortedPackages}
+      selectedCity={selectedCity}
+      sectionTitle={
+        serviceData?.packagesSection?.title ||
+        serviceData?.packageSection?.title ||
+        serviceData?.pricingPackages?.sectionTitle ||
+        "Find the Perfect Event Planning Solution"
+      }
+      sectionDescription={
+        serviceData?.packagesSection?.description ||
+        serviceData?.packageSection?.description ||
+        serviceData?.pricingPackages?.description ||
+        "Whether you're planning a wedding, birthday celebration, corporate conference, or intimate family gathering, discover tailored event planning solutions with verified professionals."
+      }
+    />
+  </LazySection>
+)}
+      
 
       {/*
         EventSubServices intentionally removed from this page.

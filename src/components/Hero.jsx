@@ -155,11 +155,14 @@ const Hero = ({ homeData }) => {
     loadCities();
   }, []);
 
-  // Names to render in the dropdown: admin cities if we have them,
-  // otherwise the fallback list (used while loading or on empty/failed fetch)
-  const dropdownCityNames = cityList.length
-    ? cityList.map((c) => c.cityName).filter(Boolean)
-    : FALLBACK_CITIES;
+  // Cities to render in the dropdown: admin cities if we have them
+  // (full objects, with _id intact so selection can be matched against
+  // cityLinks[].cityId elsewhere in the app), otherwise the fallback
+  // list (used while loading or on empty/failed fetch — these have no
+  // real _id, which is fine since they're only a loading/fallback state).
+  const dropdownCities = cityList.length
+    ? cityList.filter((c) => c?.cityName)
+    : FALLBACK_CITIES.map((name) => ({ cityName: name }));
 
   const { selectedCity, loading, updateCity } = useCity();
 
@@ -184,17 +187,19 @@ const Hero = ({ homeData }) => {
     ? "Detecting..."
     : selectedCity?.cityName || "Your City";
 
-  const handleCitySelect = (name) => {
-    updateCity({ cityName: name });
+  // Pass the FULL city object through (including _id) so downstream
+  // consumers like ServicePackages can match it against cityLinks[].cityId.
+  const handleCitySelect = (city) => {
+    updateCity(city);
     setIsCityOpen(false);
   };
 
   // ================================
   // ADMIN DYNAMIC DATA
   // ================================
-const title =
-  homeData?.basicInfo?.pageTitle ||
-  "Your Perfect Event with Trusted Event Professionals";
+  const title =
+    homeData?.basicInfo?.pageTitle ||
+    "Your Perfect Event with Trusted Event Professionals";
   const description =
     homeData?.basicInfo?.h1Description ||   // ✅ correct field name (was: basicInfo?.description)
     homeData?.content?.mainDescription ||
@@ -432,7 +437,10 @@ const title =
             {/* CITY DROPDOWN PANEL — populated from admin-added active
                 cities (apiGetPublicActiveCities), same source as the
                 "Find Us In Your City" section. Falls back to a short
-                static list while loading or if none are returned. */}
+                static list while loading or if none are returned.
+                Full city objects (with _id) are kept intact so the
+                selection can be matched against cityLinks[].cityId
+                elsewhere in the app (e.g. ServicePackages). */}
             {isCityOpen && (
               <div
                 className="
@@ -451,18 +459,18 @@ const title =
                 )}
 
                 {!cityListLoading &&
-                  dropdownCityNames.map((name) => (
+                  dropdownCities.map((city) => (
                     <button
-                      key={name}
+                      key={city._id || city.cityName}
                       type="button"
-                      onClick={() => handleCitySelect(name)}
+                      onClick={() => handleCitySelect(city)}
                       className={`w-full text-left px-4 py-2.5 text-sm hover:bg-blue-50 hover:text-blue-600 transition ${
-                        cityName === name
+                        cityName === city.cityName
                           ? "text-blue-600 font-semibold bg-blue-50"
                           : "text-black"
                       }`}
                     >
-                      {name}
+                      {city.cityName}
                     </button>
                   ))}
               </div>

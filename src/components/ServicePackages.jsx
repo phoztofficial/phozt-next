@@ -1,9 +1,10 @@
- // src/components/ServicePackages.jsx
+// src/components/ServicePackages.jsx
 "use client";
 
 import Link from "next/link";
 import React, {
   useState,
+  useEffect,
   useCallback,
   useMemo,
   memo,
@@ -12,6 +13,7 @@ import dynamic from "next/dynamic";
 import { Star, Rocket } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { useCity } from "@/context/CityContext";
+import { apiGetPublicActiveCities } from "@/helper/api";
 
 // Dynamic import prevents loading modal JS during initial main-thread execution
 const LeadFormModal = dynamic(
@@ -22,75 +24,102 @@ const LeadFormModal = dynamic(
 );
 
 /* =========================================================
-   HELPERS
+   CITY / SLUG HELPERS
 ========================================================= */
 
 /**
- * Get the exact slug that belongs to this package/sub-service,
- * for the CURRENT visitor's selected city.
+ * Converts a city name into a URL-safe slug.
  *
- * Priority:
- *
- * 1. A per-city override in item.cityLinks that matches the
- *    visitor's selectedCity (set from the admin's "City-Specific
- *    Links" list on the Service Card)
- * 2. Base slug (linkedSlugUrl / basicInfo.slugUrl / etc), with
- *    the visitor's city automatically appended
- *    e.g. "corporate-event-management" + "bangalore"
- *      -> "corporate-event-management-bangalore"
- * 3. Base slug alone, when no real city is selected yet.
- *
- * IMPORTANT:
- * The preferred value should be the slug created in the
- * Admin Panel for the Sub-Service.
+ * Ahmedabad       -> ahmedabad
+ * Bangalore       -> bangalore
+ * Bengaluru       -> bengaluru
+ * New Delhi       -> new-delhi
  */
-function getPackageSlug(item = {}, selectedCity = null) {
-  /* -----------------------------------------------------
-     Is this an actual, resolved city selection — not the
-     generic "All Cities" / "Your City" placeholder state?
-  ----------------------------------------------------- */
+function slugifyCity(cityName = "") {
+  return cityName
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
 
-  const isRealCitySelection =
-    selectedCity &&
-    !selectedCity.isGeneric &&
-    selectedCity.cityName !== "All Cities" &&
-    selectedCity.cityName !== "Your City";
+/**
+ * Legacy typo fix.
+ *
+ * This is NOT a real city name and will never come from
+ * the City API, so it's kept as a small static safety net
+ * on top of the dynamically fetched city list — it only
+ * exists to clean up old package slugs like:
+ *
+ * corporate-event-management-banaglore
+ *
+ * -> corporate-event-management
+ */
+const STATIC_CLEANUP_SLUGS = ["banaglore"];
 
-  /* -----------------------------------------------------
-     STEP 1: CITY-SPECIFIC OVERRIDE
+/**
+ * Removes an existing city suffix from a slug.
+ *
+ * `citySlugs` should be sorted longest-first so a
+ * multi-word city ("new-delhi") is matched before a
+ * shorter one that could be a false-positive suffix
+ * ("delhi").
+ *
+ * This is only used for the AUTO-GENERATED fallback slug
+ * (title + city). It is NOT applied to a URL the admin
+ * has explicitly entered in the Main Links block — those
+ * are used exactly as saved, with zero modification.
+ */
+function removeCitySuffix(slug = "", citySlugs = []) {
+  let cleanSlug = slug
+    .toString()
+    .trim()
+    .replace(/^\/+|\/+$/g, "")
+    .toLowerCase();
 
-     Only applies when the visitor has a real selected city
-     AND the package has an explicit cityLinks entry for it
-     (admin-configured exact slug — takes full priority).
-  ----------------------------------------------------- */
+  if (!cleanSlug) {
+    return "";
+  }
 
-  if (
-    isRealCitySelection &&
-    selectedCity._id &&
-    Array.isArray(item?.cityLinks) &&
-    item.cityLinks.length > 0
-  ) {
-    const cityMatch = item.cityLinks.find(
-      (link) =>
-        link?.cityId &&
-        String(link.cityId) === String(selectedCity._id)
-    );
+  const allSlugs = [
+    ...citySlugs,
+    ...STATIC_CLEANUP_SLUGS,
+  ];
 
-    if (
-      cityMatch?.slugUrl &&
-      typeof cityMatch.slugUrl === "string" &&
-      cityMatch.slugUrl.trim() !== ""
-    ) {
-      return cityMatch.slugUrl
-        .trim()
-        .replace(/^\/+|\/+$/g, "");
+  let changed = true;
+
+  while (changed) {
+    changed = false;
+
+    for (const citySlug of allSlugs) {
+      if (!citySlug) continue;
+
+      const suffix = `-${citySlug}`;
+
+      if (cleanSlug.endsWith(suffix)) {
+        cleanSlug = cleanSlug.slice(
+          0,
+          -suffix.length
+        );
+
+        changed = true;
+        break;
+      }
     }
   }
 
-  /* -----------------------------------------------------
-     STEP 2: BASE SLUG FALLBACK CHAIN
-  ----------------------------------------------------- */
+  return cleanSlug
+    .replace(/-+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
 
+/**
+ * Returns the base package slug, used ONLY for the
+ * auto-generated fallback (title + city) when the admin
+ * has not saved a URL for the selected city.
+ */
+function getBasePackageSlug(item = {}, citySlugs = []) {
   const possibleSlugs = [
     item?.linkedSlugUrl,
 
@@ -115,13 +144,13 @@ function getPackageSlug(item = {}, selectedCity = null) {
   );
 
   let baseSlug = validSlug
-    ? validSlug.trim().replace(/^\/+|\/+$/g, "")
-    : null;
+    ? validSlug
+        .trim()
+        .replace(/^\/+|\/+$/g, "")
+    : "";
 
-  /*
-   * Last fallback only — derive from title.
-   * Allows older cards that do not yet have linkedSlugUrl
-   * to continue working.
+  /**
+   * If no slug exists, derive the base slug from title.
    */
   if (!baseSlug && item?.title) {
     baseSlug = item.title
@@ -132,29 +161,113 @@ function getPackageSlug(item = {}, selectedCity = null) {
       .replace(/(^-|-$)/g, "");
   }
 
-  if (!baseSlug) return "";
+  if (!baseSlug) {
+    return "";
+  }
 
-  /* -----------------------------------------------------
-     STEP 3: AUTO-APPEND CITY
+  /**
+   * Remove old city information before adding the
+   * currently selected city, when auto-generating.
+   */
+  return removeCitySuffix(baseSlug, citySlugs);
+}
 
-     No admin override was found — if the visitor has a
-     real city selected, append it to the base slug so the
-     URL still reflects their city.
-  ----------------------------------------------------- */
+/**
+ * Returns the exact package URL slug for the currently
+ * selected city.
+ *
+ * Priority:
+ *
+ * 1. THE ADMIN'S SAVED CITY-SPECIFIC URL, USED EXACTLY
+ *    AS ENTERED — no cleanup, no suffix stripping, no
+ *    appending the city name a second time. Whatever is
+ *    in cityLinks[].linkedSlugUrl for this city IS the URL.
+ *
+ * 2. If no admin URL exists for this city, fall back to
+ *    an auto-generated slug (clean base slug + city),
+ *    using the dynamically fetched active city list to
+ *    clean up any stray city suffix already in the base
+ *    slug.
+ *
+ * 3. If no real city is selected, fall back to the clean
+ *    base slug alone.
+ */
+function getPackageSlug(
+  item = {},
+  selectedCity = null,
+  citySlugs = []
+) {
+  const isRealCitySelection =
+    selectedCity &&
+    !selectedCity.isGeneric &&
+    selectedCity.cityName &&
+    selectedCity.cityName !== "All Cities" &&
+    selectedCity.cityName !== "Your City";
 
-  if (isRealCitySelection && selectedCity.cityName) {
-    const citySlugPart = selectedCity.cityName
-      .toLowerCase()
-      .trim()
-      .replace(/\s+/g, "-");
+  const selectedCityId = selectedCity?._id;
+
+  /* =======================================================
+     STEP 1
+     EXACT ADMIN-ENTERED CITY-SPECIFIC URL
+
+     This is the ONLY source of truth when it exists.
+     Do not modify it in any way.
+  ======================================================= */
+
+  if (
+    isRealCitySelection &&
+    selectedCityId &&
+    Array.isArray(item?.cityLinks) &&
+    item.cityLinks.length > 0
+  ) {
+    const cityMatch = item.cityLinks.find(
+      (link) =>
+        link?.cityId &&
+        String(link.cityId) ===
+          String(selectedCityId)
+    );
 
     if (
-      citySlugPart &&
-      !baseSlug.endsWith(`-${citySlugPart}`)
+      cityMatch?.linkedSlugUrl &&
+      typeof cityMatch.linkedSlugUrl ===
+        "string" &&
+      cityMatch.linkedSlugUrl.trim() !== ""
     ) {
-      return `${baseSlug}-${citySlugPart}`;
+      return cityMatch.linkedSlugUrl
+        .trim()
+        .replace(/^\/+|\/+$/g, "");
     }
   }
+
+  /* =======================================================
+     STEP 2
+     FALLBACK — AUTO-GENERATE FROM TITLE/DEFAULT SLUG + CITY
+
+     Only reached when the admin has NOT saved a URL for
+     this specific package/city combination.
+  ======================================================= */
+
+  const baseSlug = getBasePackageSlug(
+    item,
+    citySlugs
+  );
+
+  if (!baseSlug) {
+    return "";
+  }
+
+  const selectedCitySlug = isRealCitySelection
+    ? slugifyCity(selectedCity.cityName)
+    : "";
+
+  if (isRealCitySelection && selectedCitySlug) {
+    return `${baseSlug}-${selectedCitySlug}`;
+  }
+
+  /* =======================================================
+     STEP 3
+     NO CITY SELECTED
+  ======================================================= */
 
   return baseSlug;
 }
@@ -168,6 +281,7 @@ const PackageCard = memo(function PackageCard({
   index,
   onOpenLeadForm,
   selectedCity,
+  citySlugs,
 }) {
   const {
     eventsText,
@@ -178,9 +292,9 @@ const PackageCard = memo(function PackageCard({
     waHref,
     packageSlug,
   } = useMemo(() => {
-    /* -----------------------------------------------------
+    /* =====================================================
        EVENTS
-    ----------------------------------------------------- */
+    ===================================================== */
 
     const eventValue =
       item?.eventCount ||
@@ -195,18 +309,18 @@ const PackageCard = memo(function PackageCard({
         : `${eventValue} Events`
       : "195+ Events";
 
-    /* -----------------------------------------------------
+    /* =====================================================
        DURATION
-    ----------------------------------------------------- */
+    ===================================================== */
 
     const durationText =
       item?.duration ||
       item?.durationRange ||
       "30-90 Days";
 
-    /* -----------------------------------------------------
+    /* =====================================================
        PRICE
-    ----------------------------------------------------- */
+    ===================================================== */
 
     const priceValue =
       item?.startingPrice;
@@ -220,27 +334,27 @@ const PackageCard = memo(function PackageCard({
         : `From ${priceValue}`
       : "From 1.5L";
 
-    /* -----------------------------------------------------
+    /* =====================================================
        RATING
-    ----------------------------------------------------- */
+    ===================================================== */
 
     const ratingValue =
       item?.rating?.value ||
       item?.rating ||
       4.9;
 
-    /* -----------------------------------------------------
+    /* =====================================================
        REVIEWS
-    ----------------------------------------------------- */
+    ===================================================== */
 
     const reviewCount =
       item?.reviewCount ||
       item?.rating?.reviews ||
       130;
 
-    /* -----------------------------------------------------
+    /* =====================================================
        WHATSAPP
-    ----------------------------------------------------- */
+    ===================================================== */
 
     const waHref =
       `https://wa.me/919148721299?text=${encodeURIComponent(
@@ -249,15 +363,16 @@ const PackageCard = memo(function PackageCard({
         }" package. Could you please share more details?`
       )}`;
 
-    /* -----------------------------------------------------
+    /* =====================================================
        PACKAGE DETAIL SLUG
-
-       Resolved per the visitor's selected city — see
-       getPackageSlug() for the city-first priority order.
-    ----------------------------------------------------- */
+    ===================================================== */
 
     const packageSlug =
-      getPackageSlug(item, selectedCity);
+      getPackageSlug(
+        item,
+        selectedCity,
+        citySlugs
+      );
 
     return {
       eventsText,
@@ -268,22 +383,23 @@ const PackageCard = memo(function PackageCard({
       waHref,
       packageSlug,
     };
-  }, [item, selectedCity]);
+  }, [item, selectedCity, citySlugs]);
 
   /* =======================================================
-     PACKAGE DETAIL URL
+     FINAL PACKAGE URL
   ======================================================= */
 
-  const packageDetailHref = packageSlug
-    ? `/${packageSlug}`
-    : "#";
+  const packageDetailHref =
+    packageSlug
+      ? `/${packageSlug}`
+      : "#";
 
   return (
     <div className="group rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm hover:shadow-lg transition-shadow duration-300">
 
-      {/* =====================================================
+      {/* ===================================================
           HEADER
-      ===================================================== */}
+      =================================================== */}
 
       <div className="flex items-start justify-between gap-3">
 
@@ -301,30 +417,29 @@ const PackageCard = memo(function PackageCard({
             strokeWidth={2.5}
           />
         </div>
-
       </div>
 
-      {/* =====================================================
+      {/* ===================================================
           TITLE
-      ===================================================== */}
+      =================================================== */}
 
       <h3 className="mt-1.5 sm:mt-3 text-base sm:text-2xl font-bold tracking-tight text-gray-900 break-words">
         {item?.title ||
           "Corporate Event Management"}
       </h3>
 
-      {/* =====================================================
+      {/* ===================================================
           DESCRIPTION
-      ===================================================== */}
+      =================================================== */}
 
       <p className="mt-1 sm:mt-2 text-xs sm:text-base text-gray-600 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
         {item?.description ||
           "End-to-end planning for corporate meetings, celebrations, conferences, and business events"}
       </p>
 
-      {/* =====================================================
+      {/* ===================================================
           STATS
-      ===================================================== */}
+      =================================================== */}
 
       <div className="mt-2 sm:mt-4 flex flex-wrap gap-1.5 sm:gap-2.5">
 
@@ -344,9 +459,9 @@ const PackageCard = memo(function PackageCard({
 
       <hr className="my-2 sm:my-5 border-gray-100" />
 
-      {/* =====================================================
+      {/* ===================================================
           INCLUDED SERVICES
-      ===================================================== */}
+      =================================================== */}
 
       <div>
 
@@ -402,9 +517,9 @@ const PackageCard = memo(function PackageCard({
 
       </div>
 
-      {/* =====================================================
+      {/* ===================================================
           RATING
-      ===================================================== */}
+      =================================================== */}
 
       <div className="mt-2 sm:mt-4 flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold text-gray-900">
 
@@ -423,9 +538,9 @@ const PackageCard = memo(function PackageCard({
 
       </div>
 
-      {/* =====================================================
+      {/* ===================================================
           BOTTOM ACTIONS
-      ===================================================== */}
+      =================================================== */}
 
       <div>
 
@@ -435,34 +550,11 @@ const PackageCard = memo(function PackageCard({
 
           {/* =================================================
               EXPLORE PACKAGES
-
-              IMPORTANT:
-              This opens:
-
-              /[slugUrl]
-
-              Example:
-
-              Wedding Photography (Bangalore selected)
-              -> /wedding-photography-bangalore
-
-              Corporate Event Management (Bangalore selected)
-              -> /corporate-event-management-bangalore
-
-              The slug is resolved per the visitor's selected
-              city first (item.cityLinks override), falling
-              back to base slug + auto-appended city. See
-              getPackageSlug().
           ================================================= */}
 
           <Link
             href={packageDetailHref}
             onClick={(event) => {
-              /*
-               * If there is no slug, prevent navigation
-               * instead of sending the user to a broken "#"
-               * URL.
-               */
               if (!packageSlug) {
                 event.preventDefault();
 
@@ -480,8 +572,6 @@ const PackageCard = memo(function PackageCard({
 
           {/* =================================================
               GET FREE QUOTE
-
-              Existing action preserved.
           ================================================= */}
 
           <button
@@ -497,18 +587,18 @@ const PackageCard = memo(function PackageCard({
 
           {/* =================================================
               WHATSAPP
-
-              Existing action preserved.
           ================================================= */}
-
-          <a
+<a
+          
             href={waHref}
             target="_blank"
             rel="noopener noreferrer"
             className="w-9 h-9 sm:w-12 sm:h-12 border border-black rounded-lg sm:rounded-xl flex items-center justify-center hover:bg-gray-50 transition shrink-0 bg-blue-800"
             aria-label="Contact on WhatsApp"
           >
-            <FaWhatsapp className="w-4 h-4 sm:w-5 sm:h-5 text-white bg-blue-800 shrink-0" />
+            <FaWhatsapp
+              className="w-4 h-4 sm:w-5 sm:h-5 text-white bg-blue-800 shrink-0"
+            />
           </a>
 
         </div>
@@ -541,10 +631,74 @@ export default function ServicePackages({
   ] = useState(null);
 
   /* =======================================================
+     ADMIN-ADDED CITY SLUGS
+
+     Fetched once from the active cities the admin has
+     configured. Used ONLY for cleaning up the
+     auto-generated fallback slug (title + city) — never
+     applied to a URL the admin explicitly typed into the
+     Main Links block.
+
+     Sorted longest-first so a multi-word city name like
+     "new-delhi" is matched before a shorter city whose
+     name could be a false-positive suffix, like "delhi".
+  ======================================================= */
+
+  const [citySlugs, setCitySlugs] =
+    useState([]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadCitySlugs() {
+      try {
+        const response =
+          await apiGetPublicActiveCities();
+
+        const cities =
+          response?.data?.data ||
+          response?.data ||
+          [];
+
+        const list = Array.isArray(cities)
+          ? cities
+          : [];
+
+        const slugs = list
+          .map((city) =>
+            slugifyCity(
+              city?.cityName ||
+                city?.name ||
+                ""
+            )
+          )
+          .filter(Boolean)
+          .sort(
+            (a, b) => b.length - a.length
+          );
+
+        if (active) {
+          setCitySlugs(slugs);
+        }
+      } catch (error) {
+        console.error(
+          "Failed to load active cities for slug cleanup:",
+          error?.message || error
+        );
+      }
+    }
+
+    loadCitySlugs();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /* =======================================================
      SELECTED CITY
 
-     Read once here and passed down to every PackageCard so
-     "Explore Packages" links to the right city-specific page.
+     This is the city selected by the visitor.
   ======================================================= */
 
   const { selectedCity } = useCity();
@@ -580,9 +734,9 @@ export default function ServicePackages({
   return (
     <section className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12">
 
-      {/* =====================================================
+      {/* ===================================================
           SECTION HEADER
-      ===================================================== */}
+      =================================================== */}
 
       <div className="text-center mb-6 sm:mb-10">
 
@@ -598,9 +752,9 @@ export default function ServicePackages({
 
       </div>
 
-      {/* =====================================================
+      {/* ===================================================
           PACKAGE CARDS
-      ===================================================== */}
+      =================================================== */}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6">
 
@@ -621,27 +775,24 @@ export default function ServicePackages({
               selectedCity={
                 selectedCity
               }
+              citySlugs={citySlugs}
             />
           )
         )}
 
       </div>
 
-      {/* =====================================================
+      {/* ===================================================
           LEAD FORM MODAL
+      =================================================== */}
 
-          Existing behavior preserved.
-      ===================================================== */}
-
-      <LeadFormModal
-        isOpen={isLeadFormOpen}
-        onClose={
-          handleCloseLeadForm
-        }
-        packageData={
-          selectedPackage
-        }
-      />
+      {isLeadFormOpen && (
+        <LeadFormModal
+          isOpen={isLeadFormOpen}
+          onClose={handleCloseLeadForm}
+          packageData={selectedPackage}
+        />
+      )}
 
     </section>
   );

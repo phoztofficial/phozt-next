@@ -71,12 +71,16 @@ export default function PackageDetailPage({
     data?.subServiceDescription ||
     "";
 
+  // FIX #2: Reordered so the specific package/sub-service name wins
+  // over generic category fields like "General" coming from the API.
   const serviceName =
+    data?.subServiceName ||
+    title ||
     data?.serviceName ||
     data?.category ||
     data?.navigationService?.name ||
     data?.parentService?.name ||
-    title;
+    "";
 
   const heroHeadline = buildHeroHeadline(title);
 
@@ -543,7 +547,7 @@ export default function PackageDetailPage({
           </div>
 
           {/* =================================================
-              BOOKING FORM + WHATSAPP
+              BOOKING FORM
           ================================================= */}
 
           <div className="w-full max-w-[380px] mx-auto lg:mx-0 lg:ml-auto">
@@ -644,43 +648,6 @@ export default function PackageDetailPage({
                 </button>
 
               </form>
-
-            </div>
-
-            {/* =================================================
-                WHATSAPP BUTTON
-                - Below the form
-                - Right aligned
-                - Same position on mobile & desktop
-            ================================================= */}
-
-            <div className="flex justify-end mt-3 sm:mt-4">
-
-              <a
-                href="https://wa.me/919148721299"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Chat with us on WhatsApp"
-                className="
-                  w-12
-                  h-12
-                  sm:w-14
-                  sm:h-14
-                  rounded-full
-                  bg-[#25d366]
-                  hover:bg-[#1ebe5d]
-                  text-white
-                  flex
-                  items-center
-                  justify-center
-                  shadow-lg
-                  hover:scale-110
-                  transition-all
-                  duration-300
-                "
-              >
-                <FaWhatsapp className="w-7 h-7 sm:w-8 sm:h-8" />
-              </a>
 
             </div>
 
@@ -1484,6 +1451,44 @@ export default function PackageDetailPage({
 
         </section>
       )}
+
+      {/* =====================================================
+          FLOATING WHATSAPP BUTTON
+          - Fixed to viewport, stays in place while scrolling
+          - Bottom-right corner on all screen sizes
+      ===================================================== */}
+
+      <a
+        href="https://wa.me/919148721299"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with us on WhatsApp"
+        className="
+          fixed
+          bottom-5
+          right-5
+          sm:bottom-6
+          sm:right-6
+          z-50
+          w-12
+          h-12
+          sm:w-14
+          sm:h-14
+          rounded-full
+          bg-[#25d366]
+          hover:bg-[#1ebe5d]
+          text-white
+          flex
+          items-center
+          justify-center
+          shadow-lg
+          hover:scale-110
+          transition-all
+          duration-300
+        "
+      >
+        <FaWhatsapp className="w-7 h-7 sm:w-8 sm:h-8" />
+      </a>
 
     </main>
   );

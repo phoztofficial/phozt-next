@@ -1,5 +1,5 @@
-
-// [CLIENT] src/app/[slugUrl]/page.js
+// [CLIENT]
+// src/app/[...slugUrl]/page.js
 
 import {
   apiGetServicePageBySlugUrl,
@@ -13,7 +13,7 @@ import PackageDetailPage from "@/components/PackageDetailPage";
 export const revalidate = 60;
 
 const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.phozt.com";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://phozt.com";
 
 const DEFAULT_DESCRIPTION =
   "Create memories that last a lifetime with Phozt. Explore professional event planning, photography, videography, decoration, and other services.";
@@ -48,16 +48,118 @@ function buildFallbackData(slugUrl) {
 }
 
 /* =========================================================
+   CONVERT NEXT.JS CATCH-ALL PARAM TO STRING
+
+   Example:
+
+   ["bangalore", "wedding-photography"]
+
+   becomes:
+
+   "bangalore/wedding-photography"
+========================================================= */
+
+function normalizeRouteSlug(slugUrl) {
+  if (Array.isArray(slugUrl)) {
+    return slugUrl
+      .filter(Boolean)
+      .map((part) => String(part).trim())
+      .filter(Boolean)
+      .join("/");
+  }
+
+  if (typeof slugUrl === "string") {
+    return slugUrl
+      .trim()
+      .replace(/^\/+|\/+$/g, "");
+  }
+
+  return "";
+}
+
+/* =========================================================
+   NORMALIZE ADMIN LINKED URL
+
+   Admin can enter:
+
+   https://www.phozt.com/bangalore/wedding-photography
+
+   OR
+
+   https://phozt.com/bangalore/wedding-photography
+
+   OR
+
+   /bangalore/wedding-photography
+
+   OR
+
+   bangalore/wedding-photography
+
+   Everything becomes:
+
+   bangalore/wedding-photography
+========================================================= */
+
+function normalizeLinkedUrl(url) {
+  if (!url || typeof url !== "string") {
+    return "";
+  }
+
+  let value = url.trim();
+
+  // Remove complete Phozt domain
+  value = value.replace(
+    /^https?:\/\/(www\.)?phozt\.com/i,
+    ""
+  );
+
+  // Remove query string
+  value = value.split("?")[0];
+
+  // Remove hash
+  value = value.split("#")[0];
+
+  // Remove leading/trailing slashes
+  value = value.replace(/^\/+|\/+$/g, "");
+
+  return value;
+}
+
+/* =========================================================
+   BUILD FULL URL
+
+   Input:
+
+   bangalore/wedding-photography
+
+   Output:
+
+   https://phozt.com/bangalore/wedding-photography
+========================================================= */
+
+function buildFullUrl(url) {
+  const normalized = normalizeLinkedUrl(url);
+
+  if (!normalized) {
+    return BASE_URL;
+  }
+
+  return `${BASE_URL}/${normalized}`;
+}
+
+/* =========================================================
    VALIDATE SLUG
 ========================================================= */
 
 function isInvalidSlug(slugUrl) {
+  const normalizedSlug = normalizeRouteSlug(slugUrl);
+
   return (
-    !slugUrl ||
-    typeof slugUrl !== "string" ||
-    slugUrl.trim() === "" ||
-    slugUrl === "undefined" ||
-    slugUrl === "null"
+    !normalizedSlug ||
+    normalizedSlug.trim() === "" ||
+    normalizedSlug === "undefined" ||
+    normalizedSlug === "null"
   );
 }
 
@@ -73,47 +175,49 @@ function normalizeSubServiceResponse(res) {
   }
 
   /*
-   Supported response shapes:
+    Supported response shapes:
 
-   1.
-   {
-     success: true,
-     data: { ...subService }
-   }
+    1.
+    {
+      success: true,
+      data: { ...subService }
+    }
 
-   2.
-   {
-     data: { ...subService }
-   }
+    2.
+    {
+      data: { ...subService }
+    }
 
-   3.
-   {
-     ...subService
-   }
+    3.
+    {
+      ...subService
+    }
   */
 
   if (responseData?.success === false) {
     return null;
   }
 
-  const data = responseData?.data || responseData;
+  const data =
+    responseData?.data || responseData;
 
   if (!data || typeof data !== "object") {
     return null;
   }
 
   /*
-   Some controllers may return:
+    Some controllers may return:
 
-   {
-     success: true,
-     data: {
-       subService: {...}
-     }
-   }
+    {
+      success: true,
+      data: {
+        subService: {...}
+      }
+    }
   */
 
-  const subService = data?.subService || data;
+  const subService =
+    data?.subService || data;
 
   if (!subService || typeof subService !== "object") {
     return null;
@@ -123,16 +227,182 @@ function normalizeSubServiceResponse(res) {
 }
 
 /* =========================================================
-   FIND SUB-SERVICE FROM PUBLIC LIST
-
-   Fallback if:
-   /subservice-by-slug/:slugUrl
-   returns 404
+   FIND CITY-SPECIFIC URL FROM SUB-SERVICE DATA
 ========================================================= */
 
-async function findSubServiceFromPublicList(slugUrl) {
+function getPossibleUrlsFromSubService(item) {
+  const urls = [];
+
+  /*
+    Main linked URL
+  */
+
+  if (item?.linkedSlugUrl) {
+    urls.push(item.linkedSlugUrl);
+  }
+
+  if (item?.slugUrl) {
+    urls.push(item.slugUrl);
+  }
+
+  if (item?.slug) {
+    urls.push(item.slug);
+  }
+
+  if (item?.basicInfo?.slugUrl) {
+    urls.push(item.basicInfo.slugUrl);
+  }
+
+  /*
+    City-specific URL structures
+
+    Supports possible structures such as:
+
+    cityUrls: [
+      {
+        city: "Bangalore",
+        url: "bangalore/wedding-photography"
+      }
+    ]
+
+    OR
+
+    cityUrls: {
+      Bangalore: "bangalore/wedding-photography"
+    }
+
+    OR
+
+    citySpecificUrls: [...]
+  */
+
+  const cityUrlCollections = [
+    item?.cityUrls,
+    item?.citySpecificUrls,
+    item?.cityLinks,
+    item?.citySpecificLinks,
+    item?.urlsByCity,
+  ];
+
+  for (const collection of cityUrlCollections) {
+    if (!collection) {
+      continue;
+    }
+
+    /*
+      Array format
+    */
+
+    if (Array.isArray(collection)) {
+      collection.forEach((entry) => {
+        if (typeof entry === "string") {
+          urls.push(entry);
+          return;
+        }
+
+        if (!entry || typeof entry !== "object") {
+          return;
+        }
+
+        const url =
+          entry?.url ||
+          entry?.linkedSlugUrl ||
+          entry?.slugUrl ||
+          entry?.path ||
+          entry?.href;
+
+        if (url) {
+          urls.push(url);
+        }
+      });
+    }
+
+    /*
+      Object format
+
+      {
+        Bangalore: "...",
+        Mumbai: "..."
+      }
+    */
+
+    if (
+      typeof collection === "object" &&
+      !Array.isArray(collection)
+    ) {
+      Object.values(collection).forEach((value) => {
+        if (typeof value === "string") {
+          urls.push(value);
+        }
+
+        if (value && typeof value === "object") {
+          const url =
+            value?.url ||
+            value?.linkedSlugUrl ||
+            value?.slugUrl ||
+            value?.path ||
+            value?.href;
+
+          if (url) {
+            urls.push(url);
+          }
+        }
+      });
+    }
+  }
+
+  return urls;
+}
+
+/* =========================================================
+   CHECK WHETHER SUB-SERVICE MATCHES CURRENT URL
+========================================================= */
+
+function doesSubServiceMatchUrl(
+  item,
+  currentSlug
+) {
+  if (!item || !currentSlug) {
+    return false;
+  }
+
+  const normalizedCurrentSlug =
+    normalizeLinkedUrl(currentSlug)
+      .toLowerCase();
+
+  const possibleUrls =
+    getPossibleUrlsFromSubService(item);
+
+  return possibleUrls.some((url) => {
+    const normalizedUrl =
+      normalizeLinkedUrl(url)
+        .toLowerCase();
+
+    return (
+      normalizedUrl ===
+      normalizedCurrentSlug
+    );
+  });
+}
+
+/* =========================================================
+   FIND SUB-SERVICE FROM PUBLIC LIST
+
+   This is especially important for:
+
+   /bangalore/wedding-photography
+
+   /mumbai/wedding-photography
+
+   etc.
+========================================================= */
+
+async function findSubServiceFromPublicList(
+  slugUrl
+) {
   try {
-    const res = await apiGetPublicSubServices();
+    const res =
+      await apiGetPublicSubServices();
 
     const responseData =
       res?.data?.data ||
@@ -140,21 +410,49 @@ async function findSubServiceFromPublicList(slugUrl) {
       res ||
       [];
 
-    const list = Array.isArray(responseData)
-      ? responseData
-      : Array.isArray(responseData?.subServices)
+    const list =
+      Array.isArray(responseData)
+        ? responseData
+        : Array.isArray(
+            responseData?.subServices
+          )
         ? responseData.subServices
         : [];
 
-    if (!Array.isArray(list) || list.length === 0) {
+    if (
+      !Array.isArray(list) ||
+      list.length === 0
+    ) {
       return null;
     }
 
-    const normalizedSlug = String(slugUrl)
-      .trim()
-      .toLowerCase();
+    const normalizedSlug =
+      normalizeLinkedUrl(slugUrl)
+        .toLowerCase();
 
-    return (
+    /*
+      First try exact URL match.
+
+      This handles city-specific URLs.
+    */
+
+    const exactMatch =
+      list.find((item) =>
+        doesSubServiceMatchUrl(
+          item,
+          normalizedSlug
+        )
+      );
+
+    if (exactMatch) {
+      return exactMatch;
+    }
+
+    /*
+      Fallback to normal slug matching.
+    */
+
+    const fallbackMatch =
       list.find((item) => {
         const itemSlug =
           item?.basicInfo?.slugUrl ||
@@ -163,12 +461,13 @@ async function findSubServiceFromPublicList(slugUrl) {
           "";
 
         return (
-          String(itemSlug)
-            .trim()
-            .toLowerCase() === normalizedSlug
+          normalizeLinkedUrl(itemSlug)
+            .toLowerCase() ===
+          normalizedSlug
         );
-      }) || null
-    );
+      });
+
+    return fallbackMatch || null;
   } catch (error) {
     console.log(
       "Public sub-service fallback lookup failed:",
@@ -183,50 +482,72 @@ async function findSubServiceFromPublicList(slugUrl) {
    GET SUB-SERVICE / PACKAGE DATA
 ========================================================= */
 
-async function tryGetPackageData(slugUrl) {
+async function tryGetPackageData(
+  slugUrl
+) {
   if (isInvalidSlug(slugUrl)) {
     return null;
   }
 
-  /*
-   STEP 1:
-   Try dedicated slug endpoint first.
-  */
+  const normalizedSlug =
+    normalizeRouteSlug(slugUrl);
+
+  /* -------------------------------------------------------
+     STEP 1:
+     Try dedicated slug endpoint
+  ------------------------------------------------------- */
 
   try {
-    const res = await apiGetSubServiceBySlug(slugUrl);
-
-    const data = normalizeSubServiceResponse(res);
-
-    if (data) {
-      console.log(
-        "✅ Sub-service found by slug:",
-        slugUrl
+    const res =
+      await apiGetSubServiceBySlug(
+        normalizedSlug
       );
 
-      return data;
+    const data =
+      normalizeSubServiceResponse(res);
+
+    if (data) {
+      /*
+        Make sure the requested city-specific
+        URL is preserved.
+      */
+
+      return {
+        ...data,
+
+        linkedSlugUrl:
+          data?.linkedSlugUrl ||
+          normalizedSlug,
+      };
     }
   } catch (error) {
     console.log(
-      `Sub-service slug lookup did not resolve "${slugUrl}". Trying public list.`
+      `Sub-service slug lookup did not resolve "${normalizedSlug}". Trying public list.`
     );
   }
 
-  /*
-   STEP 2:
-   Fallback to public sub-services API.
-  */
+  /* -------------------------------------------------------
+     STEP 2:
+     Fallback to public sub-services API
+  ------------------------------------------------------- */
 
   const fallbackData =
-    await findSubServiceFromPublicList(slugUrl);
+    await findSubServiceFromPublicList(
+      normalizedSlug
+    );
 
   if (fallbackData) {
     console.log(
       "✅ Sub-service found from public list:",
-      slugUrl
+      normalizedSlug
     );
 
-    return fallbackData;
+    return {
+      ...fallbackData,
+
+      linkedSlugUrl:
+        normalizedSlug,
+    };
   }
 
   return null;
@@ -236,17 +557,25 @@ async function tryGetPackageData(slugUrl) {
    METADATA
 ========================================================= */
 
-export async function generateMetadata({ params }) {
-  const { slugUrl } = await params;
+export async function generateMetadata({
+  params,
+}) {
+  const resolvedParams =
+    await params;
+
+  const slugUrl =
+    normalizeRouteSlug(
+      resolvedParams?.slugUrl
+    );
 
   if (isInvalidSlug(slugUrl)) {
     return {};
   }
 
-  /*
-   FIRST:
-   Check whether this is a Sub-Service page.
-  */
+  /* -------------------------------------------------------
+     FIRST:
+     Check whether this is a Sub-Service page.
+  ------------------------------------------------------- */
 
   const packageData =
     await tryGetPackageData(slugUrl);
@@ -269,7 +598,7 @@ export async function generateMetadata({ params }) {
 
     const canonical =
       packageData?.seo?.canonicalUrl ||
-      `${BASE_URL}/${slugUrl}`;
+      buildFullUrl(slugUrl);
 
     return {
       title: `${title} | Phozt`,
@@ -282,25 +611,44 @@ export async function generateMetadata({ params }) {
 
       openGraph: {
         title: `${title} | Phozt`,
+
         description,
+
         url: canonical,
-        images: packageData?.seo?.ogImage
-          ? [packageData.seo.ogImage]
-          : packageData?.basicInfo?.bannerImage
-            ? [packageData.basicInfo.bannerImage]
+
+        images:
+          packageData?.seo?.ogImage
+            ? [packageData.seo.ogImage]
+            : packageData?.basicInfo
+                ?.bannerImage
+            ? [
+                packageData.basicInfo
+                  .bannerImage,
+              ]
             : [],
       },
     };
   }
 
-  /*
-   SECOND:
-   Check normal Service Page.
-  */
+  /* -------------------------------------------------------
+     SECOND:
+     Check normal Service Page.
+  ------------------------------------------------------- */
 
   try {
+    /*
+      Normal service pages are expected
+      to use their normal single slug.
+
+      Example:
+
+      /wedding-photography
+    */
+
     const res =
-      await apiGetServicePageBySlugUrl(slugUrl);
+      await apiGetServicePageBySlugUrl(
+        slugUrl
+      );
 
     const data =
       res?.data?.data || null;
@@ -311,7 +659,7 @@ export async function generateMetadata({ params }) {
 
     const canonical =
       data?.seo?.canonicalUrl ||
-      `${BASE_URL}/${slugUrl}`;
+      buildFullUrl(slugUrl);
 
     return {
       title:
@@ -339,9 +687,10 @@ export async function generateMetadata({ params }) {
 
         url: canonical,
 
-        images: data?.seo?.ogImage
-          ? [data.seo.ogImage]
-          : [],
+        images:
+          data?.seo?.ogImage
+            ? [data.seo.ogImage]
+            : [],
       },
     };
   } catch (error) {
@@ -358,8 +707,30 @@ export async function generateMetadata({ params }) {
    PAGE
 ========================================================= */
 
-export default async function ServicePage({ params }) {
-  const { slugUrl } = await params;
+export default async function ServicePage({
+  params,
+}) {
+  const resolvedParams =
+    await params;
+
+  /*
+    Because this is now:
+
+    [...slugUrl]
+
+    Next.js gives:
+
+    ["bangalore", "wedding-photography"]
+
+    Convert it to:
+
+    "bangalore/wedding-photography"
+  */
+
+  const slugUrl =
+    normalizeRouteSlug(
+      resolvedParams?.slugUrl
+    );
 
   /* -------------------------------------------------------
      INVALID SLUG
@@ -390,15 +761,18 @@ export default async function ServicePage({ params }) {
     await tryGetPackageData(slugUrl);
 
   /*
-   IMPORTANT:
+    IMPORTANT:
 
-   If this slug belongs to a Sub-Service,
-   render ONLY PackageDetailPage.
+    If this URL belongs to a Sub-Service,
+    render ONLY PackageDetailPage.
 
-   Do NOT render Service.
+    Example:
 
-   Therefore Service-specific components such as
-   OtherServices will NOT appear here.
+    /bangalore/wedding-photography
+
+    will render:
+
+    PackageDetailPage
   */
 
   if (packageData) {
@@ -417,13 +791,15 @@ export default async function ServicePage({ params }) {
   let initialData = null;
   let subServices = [];
 
-  /*
-   Fetch normal Service Page.
-  */
+  /* -------------------------------------------------------
+     Fetch normal Service Page
+  ------------------------------------------------------- */
 
   try {
     const serviceRes =
-      await apiGetServicePageBySlugUrl(slugUrl);
+      await apiGetServicePageBySlugUrl(
+        slugUrl
+      );
 
     if (serviceRes?.data?.success) {
       initialData =
@@ -437,10 +813,10 @@ export default async function ServicePage({ params }) {
     );
   }
 
-  /*
-   Fetch all sub-services ONLY for
-   the normal Service page.
-  */
+  /* -------------------------------------------------------
+     Fetch all sub-services ONLY for
+     normal Service page
+  ------------------------------------------------------- */
 
   try {
     const subServiceRes =
@@ -452,9 +828,12 @@ export default async function ServicePage({ params }) {
       subServiceRes ||
       [];
 
-    subServices = Array.isArray(responseData)
-      ? responseData
-      : Array.isArray(responseData?.subServices)
+    subServices =
+      Array.isArray(responseData)
+        ? responseData
+        : Array.isArray(
+            responseData?.subServices
+          )
         ? responseData.subServices
         : [];
   } catch (error) {
