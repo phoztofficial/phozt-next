@@ -1,3 +1,4 @@
+// [FRONTEND] next.config.mjs
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactCompiler: true,
@@ -50,6 +51,22 @@ const nextConfig = {
         hostname: "res.cloudinary.com",
       },
     ],
+  },
+
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "host",
+            value: "www.phozt.com",
+          },
+        ],
+        destination: "https://phozt.com/:path*",
+        permanent: true,
+      },
+    ];
   },
 
   async headers() {
