@@ -17,7 +17,7 @@ const DEFAULT_NAV_LINKS = [
   { label: "Makeup Artist", href: "/make-up", active: true },
   { label: "Decoration", href: "/decoration", active: true },
   { label: "Plan Hub", href: "/plan-hub", active: true },
-  { label: "Learn", href: "", active: false },
+  { label: "Learn", href: "/learn", active: true },
 ];
 
 const HeaderTwo = () => {

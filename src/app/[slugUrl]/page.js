@@ -1,6 +1,8 @@
 // [CLIENT]
 // src/app/[...slugUrl]/page.js
 
+import { cache } from "react";
+
 import {
   apiGetServicePageBySlugUrl,
   apiGetPublicSubServices,
@@ -253,20 +255,34 @@ function doesSubServiceMatchUrl(item, currentSlug) {
 }
 
 /* =========================================================
+   FETCH PUBLIC SUB-SERVICES (deduped per request)
+
+   Both the sub-service fallback lookup AND the Service view
+   need this same list. Without cache(), each call site would
+   hit the API separately even within a single request.
+========================================================= */
+
+const getPublicSubServices = cache(async function getPublicSubServices() {
+  const res = await apiGetPublicSubServices();
+
+  const responseData = res?.data?.data || res?.data || res || [];
+
+  const list = Array.isArray(responseData)
+    ? responseData
+    : Array.isArray(responseData?.subServices)
+    ? responseData.subServices
+    : [];
+
+  return Array.isArray(list) ? list : [];
+});
+
+/* =========================================================
    FIND SUB-SERVICE FROM PUBLIC LIST
 ========================================================= */
 
 async function findSubServiceFromPublicList(slugUrl) {
   try {
-    const res = await apiGetPublicSubServices();
-
-    const responseData = res?.data?.data || res?.data || res || [];
-
-    const list = Array.isArray(responseData)
-      ? responseData
-      : Array.isArray(responseData?.subServices)
-      ? responseData.subServices
-      : [];
+    const list = await getPublicSubServices();
 
     if (!Array.isArray(list) || list.length === 0) {
       return null;
@@ -301,10 +317,14 @@ async function findSubServiceFromPublicList(slugUrl) {
 }
 
 /* =========================================================
-   GET SUB-SERVICE / PACKAGE DATA
+   GET SUB-SERVICE / PACKAGE DATA (deduped per request)
+
+   generateMetadata() and the page body both need this, so it
+   is wrapped in cache() to avoid two full lookups (including
+   the public-list fallback) per request.
 ========================================================= */
 
-async function tryGetPackageData(slugUrl) {
+const tryGetPackageData = cache(async function tryGetPackageData(slugUrl) {
   if (isInvalidSlug(slugUrl)) {
     return null;
   }
@@ -340,7 +360,7 @@ async function tryGetPackageData(slugUrl) {
   }
 
   return null;
-}
+});
 
 /* =========================================================
    TEXT HELPERS
@@ -364,21 +384,13 @@ function toTitleCase(str) {
    correct automatically as cities are added/removed in admin,
    instead of a hardcoded list going stale.
 
-   Cached in-memory per server instance for the lifetime of
-   the revalidate window, so we don't refetch on every request.
+   Deduped per request via cache() — generateMetadata() does
+   not need this, but the page body may call it alongside
+   other work, so this avoids a second hit if anything else
+   ever calls it within the same render pass.
 ========================================================= */
 
-let cityNamesCache = null;
-let cityNamesCacheAt = 0;
-const CITY_CACHE_TTL_MS = 60 * 1000; // matches `revalidate`
-
-async function getActiveCityNames() {
-  const now = Date.now();
-
-  if (cityNamesCache && now - cityNamesCacheAt < CITY_CACHE_TTL_MS) {
-    return cityNamesCache;
-  }
-
+const getActiveCityNames = cache(async function getActiveCityNames() {
   try {
     const res = await apiGetPublicActiveCities();
 
@@ -395,9 +407,6 @@ async function getActiveCityNames() {
       .map((n) => String(n).trim())
       .filter(Boolean);
 
-    cityNamesCache = names;
-    cityNamesCacheAt = now;
-
     return names;
   } catch (error) {
     console.log(
@@ -405,10 +414,9 @@ async function getActiveCityNames() {
       error?.message || error
     );
 
-    // Don't cache a failure — try again next request.
-    return cityNamesCache || [];
+    return [];
   }
-}
+});
 
 /* =========================================================
    FIND A KNOWN CITY NAME INSIDE A SLUG SEGMENT
@@ -825,6 +833,8 @@ export default async function ServicePage({ params }) {
     );
   }
 
+  // tryGetPackageData is cache()-wrapped, so this reuses the exact
+  // same result generateMetadata() already fetched for this request.
   const packageData = await tryGetPackageData(slugUrl);
 
   if (packageData) {
@@ -852,41 +862,37 @@ export default async function ServicePage({ params }) {
     );
   }
 
-  let initialData = null;
-  let subServices = [];
+  // Independent fetches — run them together instead of one after another.
+  const [initialDataResult, subServicesResult, cityNames] = await Promise.all(
+    [
+      (async () => {
+        try {
+          const serviceRes = await apiGetServicePageBySlugUrl(slugUrl);
 
-  try {
-    const serviceRes = await apiGetServicePageBySlugUrl(slugUrl);
+          return serviceRes?.data?.success
+            ? serviceRes?.data?.data || null
+            : null;
+        } catch (error) {
+          console.log("Service page fetch error:", error?.message || error);
 
-    if (serviceRes?.data?.success) {
-      initialData = serviceRes?.data?.data || null;
-    }
-  } catch (error) {
-    console.log("Service page fetch error:", error?.message || error);
-  }
+          return null;
+        }
+      })(),
+      (async () => {
+        try {
+          return await getPublicSubServices();
+        } catch (error) {
+          console.log("Sub-services fetch error:", error?.message || error);
 
-  try {
-    const subServiceRes = await apiGetPublicSubServices();
+          return [];
+        }
+      })(),
+      getActiveCityNames(),
+    ]
+  );
 
-    const responseData =
-      subServiceRes?.data?.data || subServiceRes?.data || subServiceRes || [];
-
-    subServices = Array.isArray(responseData)
-      ? responseData
-      : Array.isArray(responseData?.subServices)
-      ? responseData.subServices
-      : [];
-  } catch (error) {
-    console.log("Sub-services fetch error:", error?.message || error);
-
-    subServices = [];
-  }
-
-  if (!initialData) {
-    initialData = buildFallbackData(slugUrl);
-  }
-
-  const cityNames = await getActiveCityNames();
+  const initialData = initialDataResult || buildFallbackData(slugUrl);
+  const subServices = subServicesResult || [];
 
   const breadcrumbItems = buildBreadcrumbItems(
     slugUrl,
