@@ -6,7 +6,7 @@ import {
 } from "@/lib/seo";
 
 // Define the base site URL directly here
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.phozt.com";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://phozt.com";
 
 export const revalidate = 300;
 
