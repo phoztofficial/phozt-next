@@ -154,6 +154,7 @@ const COURSES = [
     ],
     theme: "sky",
     ctaLabel: "Explore Courses",
+    href: "/courses/photography",
   },
 
   {
@@ -566,8 +567,11 @@ function WhyLearnCard({ image, title, description }) {
 // =========================================================
 // COURSE CARD
 // IMPORTANT:
-// Course Explore Courses buttons DO NOT open lead form.
-// They only scroll to the course section.
+// - If a course provides an `href`, "Explore Courses" navigates
+//   to that dedicated page (used for Photography Course).
+// - Otherwise, it scrolls to the #courses section (unchanged
+//   behavior for every other course) and DOES NOT open the
+//   lead form.
 // =========================================================
 
 function CourseCard({
@@ -578,6 +582,7 @@ function CourseCard({
   theme,
   ctaLabel,
   featured,
+  href,
 }) {
   const t = THEMES[theme];
 
@@ -631,18 +636,30 @@ function CourseCard({
 
         {/* =================================================
             EXPLORE COURSES
-            DOES NOT OPEN LEAD FORM
+            href present  -> Link to dedicated course page
+            href absent   -> scroll to #courses (no lead form)
         ================================================= */}
 
-        <button
-          type="button"
-          onClick={handleExploreCourse}
-          className={`mt-5 sm:mt-8 inline-flex items-center justify-center gap-2 rounded-lg sm:rounded-xl px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base font-semibold text-white transition shadow-md w-full sm:w-auto ${t.button}`}
-        >
-          {ctaLabel || "Explore Courses"}
+        {href ? (
+          <Link
+            href={href}
+            className={`mt-5 sm:mt-8 inline-flex items-center justify-center gap-2 rounded-lg sm:rounded-xl px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base font-semibold text-white transition shadow-md w-full sm:w-auto ${t.button}`}
+          >
+            {ctaLabel || "Explore Courses"}
 
-          <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-        </button>
+            <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={handleExploreCourse}
+            className={`mt-5 sm:mt-8 inline-flex items-center justify-center gap-2 rounded-lg sm:rounded-xl px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base font-semibold text-white transition shadow-md w-full sm:w-auto ${t.button}`}
+          >
+            {ctaLabel || "Explore Courses"}
+
+            <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          </button>
+        )}
       </div>
     </div>
   );
