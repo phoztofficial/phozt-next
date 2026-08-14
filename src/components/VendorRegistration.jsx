@@ -29,7 +29,7 @@ const VendorRegistration = () => {
   const locationOptions = [
     'Mumbai',
     'Delhi',
-    'Bangalore',
+    'Bengaluru',
     'Hyderabad',
     'Chennai',
     'Kolkata',

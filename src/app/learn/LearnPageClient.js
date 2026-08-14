@@ -8,6 +8,7 @@ import Image from "next/image";
 
 import {
   ChevronRight,
+  ChevronDown,
   Home as HomeIcon,
   GraduationCap,
   Camera,
@@ -470,7 +471,7 @@ function Breadcrumbs({ items }) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className="sticky top-0 z-20 bg-white border-b border-slate-100"
+      className="sticky top-[72px] z-40 bg-white border-b border-slate-100"
     >
       <div className="container mx-auto px-4 sm:px-6 max-w-6xl py-2.5 sm:py-3">
         <ol className="flex items-center flex-wrap gap-1 sm:gap-1.5 text-xs sm:text-sm">
@@ -648,33 +649,56 @@ function CourseCard({
 }
 
 // =========================================================
-// FAQ ITEM
+// FAQ ACCORDION ITEM (matches Plan Hub design)
 // =========================================================
 
-function FaqItem({ q, a, isOpen, onToggle }) {
+function FaqAccordionItem({ question, answer, isOpen, onToggle }) {
   return (
-    <div className="border-b border-slate-100 py-4 sm:py-5 last:border-b-0">
+    <div
+      className={`bg-white rounded-xl border transition-all duration-300 ${
+        isOpen ? "border-indigo-200 shadow-md" : "border-slate-100 shadow-sm"
+      }`}
+    >
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center justify-between gap-4 text-left"
+        className="w-full flex items-start justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5 text-left"
       >
-        <span className="text-sm sm:text-base font-semibold text-slate-900">
-          {q}
+        <span
+          className={`text-xs sm:text-base font-semibold leading-relaxed ${
+            isOpen ? "text-slate-900" : "text-slate-800"
+          }`}
+        >
+          {question}
         </span>
 
-        <ChevronRight
-          className={`w-4 h-4 sm:w-5 sm:h-5 text-slate-400 flex-shrink-0 transition-transform ${
-            isOpen ? "rotate-90" : ""
+        <span
+          className={`flex-shrink-0 w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-transform duration-300 ${
+            isOpen ? "bg-indigo-600 rotate-180" : "bg-slate-100"
           }`}
-        />
+        >
+          <ChevronDown
+            className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
+              isOpen ? "text-white" : "text-slate-500"
+            }`}
+          />
+        </span>
       </button>
 
-      {isOpen && (
-        <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm text-slate-600 leading-5 sm:leading-6">
-          {a}
-        </p>
-      )}
+      <div
+        className={`grid transition-all duration-300 ${
+          isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="px-4 sm:px-5 pb-5">
+            <div className="h-px bg-slate-100 mb-4" />
+            <p className="text-xs sm:text-sm leading-6 text-slate-600">
+              {answer}
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -859,21 +883,27 @@ export default function LearnPageClient() {
         </section>
 
         {/* =================================================
-            FAQ
+            FAQ (Plan Hub accordion style)
         ================================================= */}
 
         <section className="py-10 sm:py-16 md:py-20 bg-slate-50">
           <div className="container mx-auto px-4 sm:px-6 max-w-3xl">
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 text-center">
-              Frequently Asked Questions
-            </h2>
+            <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10 md:mb-14">
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900">
+                Frequently Asked Questions
+              </h2>
 
-            <div className="mt-6 sm:mt-8 bg-white rounded-2xl border border-slate-100 shadow-sm px-4 sm:px-6">
+              <p className="mt-2 sm:mt-3 text-xs sm:text-sm md:text-base text-slate-500">
+                Everything you need to know about learning with Phozt.
+              </p>
+            </div>
+
+            <div className="space-y-3">
               {FAQS.map((faq, index) => (
-                <FaqItem
+                <FaqAccordionItem
                   key={faq.q}
-                  q={faq.q}
-                  a={faq.a}
+                  question={faq.q}
+                  answer={faq.a}
                   isOpen={openFaqIndex === index}
                   onToggle={() => toggleFaq(index)}
                 />

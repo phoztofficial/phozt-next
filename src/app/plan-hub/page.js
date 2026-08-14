@@ -17,6 +17,7 @@ import {
   ArrowRight,
   Sparkles,
   ChevronRight,
+  ChevronDown,
   Home as HomeIcon,
   ClipboardList,
   Users,
@@ -196,6 +197,172 @@ const ORBIT_ICONS = [
 ];
 
 /* =========================================================
+   FAQ DATA
+========================================================= */
+
+const FAQ_ITEMS = [
+  { question: "What is Phozt Plan Hub?", answer: "Phozt Plan Hub is an event planning service designed to help customers discover and coordinate professionals required for their events. Depending on the requirement, customers can seek complete event planning assistance or hire individual professionals." },
+  { question: "What services can I find through Phozt Plan Hub?", answer: "You can find or get assistance with services such as event planning, photography, videography, decoration, makeup, DJ and entertainment, catering assistance and vendor coordination." },
+  { question: "Can Phozt manage my complete event?", answer: "Yes. If you do not want to coordinate every vendor yourself, you can share your event requirements with Phozt and request complete event planning assistance." },
+  { question: "Can I hire only a photographer through Phozt?", answer: "Yes. If you only need photography, you can use the photography service separately without planning the complete event through Phozt." },
+  { question: "Can I hire only a decorator?", answer: "Yes. Phozt can help you find a suitable decorator based on your event type, location, decoration requirements and preferred style." },
+  { question: "Can I book a makeup artist through Phozt?", answer: "Yes. You can request makeup services for weddings, parties, family functions, fashion events and other celebrations." },
+  { question: "Does Phozt provide event management in Bangalore?", answer: "Yes. Phozt Plan Hub is designed to help customers plan and coordinate events in Bangalore and surrounding areas, subject to professional availability." },
+  { question: "What types of events does Phozt help plan?", answer: "Phozt can assist with weddings, birthdays, engagements, receptions, baby showers, naming ceremonies, housewarmings, corporate events and various traditional and family celebrations." },
+  { question: "Can I get photography and videography together?", answer: "Yes. Photography requirements can include candid photography, traditional photography, drone coverage and cinematic video, depending on the professional and package selected." },
+  { question: "Can I choose a specific photography style?", answer: "Yes. You can mention your preferred style, such as candid photography, traditional photography, cinematic video or a combination of styles when sharing your requirements." },
+  { question: "Can I choose a specific decoration theme?", answer: "Yes. You can communicate your preferred decoration style, colours, theme, venue requirements and budget to help identify suitable decoration professionals." },
+  { question: "How do I book an event professional through Phozt?", answer: "Start by sharing your event type, date, location and required services. Phozt can then help you identify suitable professionals. You can discuss the requirements, compare options and proceed with the professional that fits your event." },
+  { question: "How early should I start planning my event?", answer: "It is generally better to start early, particularly for weddings, large celebrations and popular weekend dates. Early planning gives you more time to compare professionals and check availability." },
+  { question: "Can I use Phozt if I have already booked my venue?", answer: "Yes. You can use Phozt for individual services even if your venue is already finalized. For example, you may only need a photographer, decorator or makeup artist." },
+  { question: "Can Phozt help with small home events?", answer: "Yes. Events do not need to be large to require professional support. Home birthdays, naming ceremonies, Annaprashan ceremonies, baby showers and family celebrations can also require photography, decoration or makeup services." },
+  { question: "Does Phozt help with corporate events?", answer: "Yes. Corporate customers can share their event requirements and request assistance with suitable event professionals and services." },
+  { question: "Can I request multiple services for the same event?", answer: "Yes. You can request several services together, such as photography, decoration, makeup, entertainment and other event requirements." },
+  { question: "Does Phozt provide event planning checklists?", answer: "The Plan Hub concept includes event checklists and planning tools to help organize important event requirements. The exact tools available can depend on the event and platform features." },
+  { question: "How does Phozt help me save time while planning an event?", answer: "Instead of searching separately for every event professional, you can share your requirements through one planning journey. Phozt is designed to help you discover relevant professionals and organize your event requirements more efficiently." },
+  { question: "Which cities does Phozt support?", answer: "Phozt Plan Hub is designed to support event planning across multiple cities. Bangalore is one of the featured cities, with additional locations available through the city discovery section." },
+  { question: "Can I request a quotation for my event?", answer: "Yes. Share your event date, location, event type and required services to request suitable options and pricing based on your requirements." },
+  { question: "Can I get help if I am not sure which vendors I need?", answer: "Yes. If you are unsure which services are required, share your event type, guest count, location and basic requirements. The planning process can then be used to identify the professionals and services relevant to your event." },
+  { question: "Can I hire professionals for traditional Indian ceremonies?", answer: "Yes. Phozt's event categories can support traditional and family celebrations such as Annaprashan, naming ceremonies, Upanayanam, Seemantham, housewarming ceremonies and other functions." },
+  { question: "Is Phozt only for weddings?", answer: "No. Phozt Plan Hub is designed for many types of events, including birthdays, engagements, corporate events, baby showers, traditional ceremonies, anniversaries and family celebrations." },
+  { question: "How do I start planning my event with Phozt?", answer: "Simply share your event type, date, location and requirements. From there, you can request help finding the professionals and services needed for your celebration." },
+];
+
+/* =========================================================
+   SEO CONTENT DATA
+========================================================= */
+
+const EVENT_MANAGEMENT_CATEGORIES = [
+  {
+    title: "Wedding Event Management",
+    description:
+      "Plan weddings with support for photography, decoration, makeup, entertainment and other event requirements. From intimate ceremonies to large wedding celebrations, Phozt can help you organize the professionals needed for your event.",
+  },
+  {
+    title: "Birthday Event Planning",
+    description:
+      "Planning a child's birthday, milestone birthday or private birthday celebration? Get assistance with decoration, photography, entertainment and other event services based on your requirements.",
+  },
+  {
+    title: "Engagement Event Planning",
+    description:
+      "Create a coordinated engagement celebration with photography, decoration, makeup and other event services.",
+  },
+  {
+    title: "Baby Shower Event Planning",
+    description:
+      "Plan your baby shower with suitable decoration, photography, makeup and event support while keeping the planning process simple.",
+  },
+  {
+    title: "Corporate Event Management",
+    description:
+      "For corporate events, conferences, launches, team celebrations and business gatherings, Phozt can help you identify and coordinate suitable event professionals.",
+  },
+];
+
+const TRADITIONAL_CEREMONIES = [
+  "Naming ceremonies",
+  "Annaprashan",
+  "Upanayanam",
+  "Seemantham",
+  "Housewarming",
+  "Baptism",
+  "Shashtipoorthi",
+  "Anniversary celebrations",
+  "Reception events",
+  "Other family functions",
+];
+
+const PHOTOGRAPHY_LIST = [
+  "Candid photography",
+  "Traditional photography",
+  "Drone coverage",
+  "Cinematic video",
+  "Professional photo editing",
+  "Online gallery delivery",
+  "Flexible photography packages",
+];
+
+const DECORATION_LIST = [
+  "Theme decoration",
+  "Balloon decoration",
+  "Flower decoration",
+  "Entrance decoration",
+  "Car decoration",
+  "LED and lighting decoration",
+  "Luxury decoration",
+];
+
+const MAKEUP_LIST = [
+  "Bridal makeup",
+  "Party makeup",
+  "Fashion makeup",
+  "Airbrush makeup",
+  "Waterproof makeup",
+  "Saree draping",
+  "Hair accessories",
+];
+
+const EVENT_PROFESSIONAL_TYPES = [
+  "Event planners",
+  "Photographers",
+  "Videographers",
+  "Decorators",
+  "Makeup artists",
+  "DJs",
+  "Entertainment professionals",
+  "Other event service providers",
+];
+
+const BANGALORE_AREAS =
+  "Whitefield, Marathahalli, Indiranagar, Koramangala, HSR Layout, Sarjapur Road, Electronic City, Jayanagar, JP Nagar, Banashankari, Hebbal, Yelahanka, Rajajinagar, Malleshwaram, Mahadevapura and surrounding areas.";
+
+const WHY_PLAN_HUB = [
+  {
+    title: "One Planning Journey",
+    description: "Share your event requirements once and identify the services you need.",
+  },
+  {
+    title: "Multiple Event Services",
+    description: "Find support for photography, decoration, makeup and other event requirements.",
+  },
+  {
+    title: "Local Professionals",
+    description: "Discover professionals based on your city and event requirements.",
+  },
+  {
+    title: "Flexible Planning",
+    description: "Choose complete event assistance or hire individual professionals.",
+  },
+  {
+    title: "Easier Vendor Coordination",
+    description: "Keep your event requirements organized instead of managing every vendor independently.",
+  },
+];
+
+const EVENTS_YOU_CAN_PLAN = [
+  "Weddings",
+  "Engagements",
+  "Receptions",
+  "Birthday parties",
+  "Baby showers",
+  "Naming ceremonies",
+  "Annaprashan ceremonies",
+  "Upanayanam ceremonies",
+  "Housewarming ceremonies",
+  "Anniversaries",
+  "Corporate events",
+  "Baptism ceremonies",
+  "Seemantham",
+  "Shashtipoorthi",
+  "Haldi ceremonies",
+  "Mehendi events",
+  "Welcome baby celebrations",
+  "Romantic proposals",
+  "Family functions",
+];
+
+/* =========================================================
    BREADCRUMBS
 ========================================================= */
 
@@ -210,7 +377,8 @@ const BREADCRUMBS = [
 
 function Breadcrumbs({ items }) {
   return (
-<nav aria-label="Breadcrumb" className="sticky top-0 z-20 bg-white border-b border-slate-100">
+<nav aria-label="Breadcrumb" 
+      className="sticky top-[72px] z-40 bg-white border-b border-slate-100">
         <div className="container mx-auto px-3 sm:px-6 max-w-6xl py-2 sm:py-3">
         <ol className="flex items-center flex-wrap gap-1 text-[11px] sm:text-sm">
           {items.map((item, index) => {
@@ -366,6 +534,61 @@ function CityCard({ name, logo, proCount }) {
 }
 
 /* =========================================================
+   FAQ ACCORDION ITEM
+========================================================= */
+
+function FaqAccordionItem({ question, answer, isOpen, onToggle }) {
+  return (
+    <div
+      className={`bg-white rounded-xl border transition-all duration-300 ${
+        isOpen ? "border-indigo-200 shadow-md" : "border-slate-100 shadow-sm"
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        className="w-full flex items-start justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5 text-left"
+      >
+        <span
+          className={`text-xs sm:text-base font-semibold leading-relaxed ${
+            isOpen ? "text-slate-900" : "text-slate-800"
+          }`}
+        >
+          {question}
+        </span>
+
+        <span
+          className={`flex-shrink-0 w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-transform duration-300 ${
+            isOpen ? "bg-indigo-600 rotate-180" : "bg-slate-100"
+          }`}
+        >
+          <ChevronDown
+            className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
+              isOpen ? "text-white" : "text-slate-500"
+            }`}
+          />
+        </span>
+      </button>
+
+      <div
+        className={`grid transition-all duration-300 ${
+          isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="px-4 sm:px-5 pb-5">
+            <div className="h-px bg-slate-100 mb-4" />
+            <p className="text-xs sm:text-sm leading-6 text-slate-600">
+              {answer}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
    MAIN PAGE
 ========================================================= */
 
@@ -373,6 +596,7 @@ export default function PlanHubPage() {
   const [cities, setCities] = useState([]);
   const [isLeadFormOpen, setIsLeadFormOpen] = useState(false);
   const [prefillService, setPrefillService] = useState("");
+  const [openFaqIndex, setOpenFaqIndex] = useState(null);
 
   useEffect(() => {
     let mounted = true;
@@ -621,6 +845,342 @@ export default function PlanHubPage() {
             </div>
           </section>
         )}
+
+        {/* FAQS */}
+        <section className="py-12 sm:py-16 md:py-20 bg-slate-50">
+          <div className="container mx-auto px-4 sm:px-6 max-w-3xl">
+            <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10 md:mb-14">
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900">
+                Frequently Asked Questions
+              </h2>
+
+              <p className="mt-2 sm:mt-3 text-xs sm:text-sm md:text-base text-slate-500">
+                Everything you need to know about planning with Phozt.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {FAQ_ITEMS.map((faq, index) => (
+                <FaqAccordionItem
+                  key={faq.question}
+                  question={faq.question}
+                  answer={faq.answer}
+                  isOpen={openFaqIndex === index}
+                  onToggle={() =>
+                    setOpenFaqIndex(openFaqIndex === index ? null : index)
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* =================================================
+            SEO INTRO
+        ================================================= */}
+
+        <section className="py-10 sm:py-16 bg-white">
+          <div className="container mx-auto px-4 sm:px-6 max-w-4xl">
+            <p className="text-lg sm:text-xl md:text-3xl font-semibold text-black">
+              Plan Your Event. Handle the Details.
+            </p>
+
+            <p className="mt-4 sm:mt-5 text-sm sm:text-base text-black leading-6 sm:leading-7">
+              Planning an event involves more than choosing a venue and sending
+              invitations. You may need photographers, decorators, makeup
+              artists, entertainment, catering and many other professionals to
+              make the day run smoothly.
+            </p>
+
+            <p className="mt-3 sm:mt-4 text-sm sm:text-base text-slate-600 leading-6 sm:leading-7">
+              Phozt Plan Hub helps you discover and coordinate the
+              professionals you need for your event, all in one place.
+            </p>
+
+            <p className="mt-3 sm:mt-4 text-sm sm:text-base text-slate-600 leading-6 sm:leading-7">
+              Whether you are planning a wedding, birthday party, engagement,
+              baby shower, corporate event, housewarming or a traditional
+              family ceremony, you can share your requirements with Phozt and
+              get help finding suitable event professionals.
+            </p>
+
+            <p className="mt-3 sm:mt-4 text-sm sm:text-base text-slate-600 leading-6 sm:leading-7">
+              Plan your event with Phozt and spend less time managing vendors
+              and more time enjoying your celebration.
+            </p>
+          </div>
+        </section>
+
+        {/* =================================================
+            EVENT MANAGEMENT SERVICES
+        ================================================= */}
+
+        <section className="py-10 sm:py-16 md:py-20 bg-slate-50">
+          <div className="container mx-auto px-4 sm:px-6 max-w-4xl">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900">
+              Event Management Services
+            </h2>
+
+            <p className="mt-3 sm:mt-4 text-sm sm:text-base text-slate-600 leading-6 sm:leading-7">
+              Planning an event in Bangalore can involve coordinating several
+              different vendors. Phozt Plan Hub brings key event services
+              together so you can manage your requirements through one
+              planning journey.
+            </p>
+
+            <div className="mt-8 sm:mt-10 space-y-4 sm:space-y-5">
+              {EVENT_MANAGEMENT_CATEGORIES.map((category) => (
+                <div
+                  key={category.title}
+                  className="bg-white rounded-xl border border-slate-100 shadow-sm p-4 sm:p-6"
+                >
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                    {category.title}
+                  </h3>
+                  <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-slate-600 leading-5 sm:leading-6">
+                    {category.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 sm:mt-8 bg-white rounded-xl border border-slate-100 shadow-sm p-4 sm:p-6">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                Traditional & Family Ceremonies
+              </h3>
+
+              <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-slate-600 leading-5 sm:leading-6">
+                Phozt can also help with ceremonies such as:
+              </p>
+
+              <div className="mt-3 sm:mt-4 flex flex-wrap gap-2 sm:gap-2.5">
+                {TRADITIONAL_CEREMONIES.map((item) => (
+                  <span
+                    key={item}
+                    className="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] sm:text-xs font-semibold"
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+{/* =================================================
+    PHOTOGRAPHY / DECORATION / MAKEUP DETAIL
+================================================= */}
+
+<section className="py-10 sm:py-16 md:py-20 bg-white">
+  <div className="container mx-auto px-4 sm:px-6 max-w-4xl space-y-10 sm:space-y-12 md:space-y-14">
+    {/* Photography */}
+    <div>
+      <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900">
+        Photography — We Help You Hire
+      </h2>
+
+      <p className="mt-1 text-xs sm:text-sm font-semibold text-sky-600">
+        Find the Right Photographer for Your Event
+      </p>
+
+      <p className="mt-2 sm:mt-3 text-xs sm:text-sm md:text-base text-slate-600 leading-5 sm:leading-7">
+        If you need photography only, you can use Phozt to find a
+        suitable photographer for your event. Different events need
+        different photography styles. A wedding may require candid
+        photography, traditional photography and cinematic video,
+        while a birthday or family ceremony may need a smaller
+        photography team.
+      </p>
+
+      <p className="mt-2 sm:mt-3 text-xs sm:text-sm md:text-base text-slate-600 leading-5 sm:leading-7">
+        Photography services can include:
+      </p>
+
+      <ul className="mt-3 sm:mt-4 space-y-1.5 sm:space-y-2 list-disc list-inside">
+        {PHOTOGRAPHY_LIST.map((item) => (
+          <li key={item} className="text-xs sm:text-sm text-slate-700">
+            {item}
+          </li>
+        ))}
+      </ul>
+
+      <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-slate-500 leading-5 sm:leading-6">
+        When selecting a photographer, consider the event type,
+        photography style, coverage duration, deliverables, location
+        and budget.
+      </p>
+    </div>
+
+    {/* Decoration */}
+    <div>
+      <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900">
+        Decoration — We Help You Hire
+      </h2>
+
+      <p className="mt-1 text-xs sm:text-sm font-semibold text-rose-600">
+        Find the Right Decorator for Your Event
+      </p>
+
+      <p className="mt-2 sm:mt-3 text-xs sm:text-sm md:text-base text-slate-600 leading-5 sm:leading-7">
+        Event decoration creates the visual setting for your
+        celebration. Whether you want a simple family setup or a more
+        elaborate themed design, choosing the right decorator is
+        important.
+      </p>
+
+      <p className="mt-2 sm:mt-3 text-xs sm:text-sm md:text-base text-slate-600 leading-5 sm:leading-7">
+        Depending on your event, decoration services may include:
+      </p>
+
+      <ul className="mt-3 sm:mt-4 space-y-1.5 sm:space-y-2 list-disc list-inside">
+        {DECORATION_LIST.map((item) => (
+          <li key={item} className="text-xs sm:text-sm text-slate-700">
+            {item}
+          </li>
+        ))}
+      </ul>
+
+      <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-slate-500 leading-5 sm:leading-6">
+        You can share your event type, preferred theme, venue and
+        budget so the decoration requirement can be better understood
+        before selecting a professional.
+      </p>
+    </div>
+
+    {/* Makeup */}
+    <div>
+      <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900">
+        Makeup Artist — We Help You Hire
+      </h2>
+
+      <p className="mt-1 text-xs sm:text-sm font-semibold text-violet-600">
+        Find the Right Makeup Artist for Your Event
+      </p>
+
+      <p className="mt-2 sm:mt-3 text-xs sm:text-sm md:text-base text-slate-600 leading-5 sm:leading-7">
+        The right makeup artist can help you feel comfortable and
+        confident during an important celebration. Phozt helps you
+        find makeup professionals for different event requirements,
+        including:
+      </p>
+
+      <ul className="mt-3 sm:mt-4 space-y-1.5 sm:space-y-2 list-disc list-inside">
+        {MAKEUP_LIST.map((item) => (
+          <li key={item} className="text-xs sm:text-sm text-slate-700">
+            {item}
+          </li>
+        ))}
+      </ul>
+
+      <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-slate-500 leading-5 sm:leading-6">
+        When choosing a makeup artist, consider their portfolio,
+        experience, makeup style, products used, availability and the
+        number of people who require makeup.
+      </p>
+    </div>
+  </div>
+</section>
+
+        {/* =================================================
+            EVENT PROFESSIONALS NEAR YOU
+        ================================================= */}
+
+        <section className="py-10 sm:py-16 md:py-20 bg-slate-50">
+          <div className="container mx-auto px-4 sm:px-6 max-w-4xl">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900">
+              Find Event Professionals Near You
+            </h2>
+
+            <p className="mt-3 sm:mt-4 text-sm sm:text-base text-slate-600 leading-6 sm:leading-7">
+              Phozt helps connect customers with event professionals across
+              Bangalore and other cities. Depending on your event
+              requirements, you can look for:
+            </p>
+
+            <div className="mt-4 sm:mt-5 flex flex-wrap gap-2 sm:gap-2.5">
+              {EVENT_PROFESSIONAL_TYPES.map((type) => (
+                <span
+                  key={type}
+                  className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-semibold"
+                >
+                  {type}
+                </span>
+              ))}
+            </div>
+
+            <p className="mt-5 sm:mt-6 text-xs sm:text-sm text-slate-500 leading-5 sm:leading-6">
+              Popular Bangalore areas include {BANGALORE_AREAS}
+            </p>
+          </div>
+        </section>
+
+        {/* =================================================
+            WHY USE PHOZT PLAN HUB
+        ================================================= */}
+
+        <section className="py-10 sm:py-16 md:py-20 bg-white">
+          <div className="container mx-auto px-4 sm:px-6 max-w-4xl">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 text-center">
+              Why Use Phozt Plan Hub?
+            </h2>
+
+            <p className="mt-3 text-sm sm:text-base text-slate-500 text-center max-w-2xl mx-auto">
+              Planning everything independently can mean searching Google,
+              calling different vendors, comparing portfolios, checking
+              availability and coordinating each service separately. Phozt
+              Plan Hub is designed to make this process more organized.
+            </p>
+
+            <div className="mt-8 sm:mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+              {WHY_PLAN_HUB.map((item) => (
+                <div
+                  key={item.title}
+                  className="bg-slate-50 rounded-xl border border-slate-100 shadow-sm p-4 sm:p-5"
+                >
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-600 leading-5 sm:leading-6">
+                    {item.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* =================================================
+            EVENTS YOU CAN PLAN WITH PHOZT
+        ================================================= */}
+
+        <section className="py-10 sm:py-16 md:py-20 bg-slate-50">
+          <div className="container mx-auto px-4 sm:px-6 max-w-5xl">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 text-center">
+              Events You Can Plan With Phozt
+            </h2>
+
+            <p className="mt-3 text-sm sm:text-base text-slate-500 text-center max-w-2xl mx-auto">
+              Phozt Plan Hub can be used for a wide range of celebrations and
+              events, including:
+            </p>
+
+            <div className="mt-6 sm:mt-8 flex flex-wrap justify-center gap-2 sm:gap-3">
+              {EVENTS_YOU_CAN_PLAN.map((event) => (
+                <span
+                  key={event}
+                  className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold"
+                >
+                  {event}
+                </span>
+              ))}
+            </div>
+
+            <p className="mt-6 sm:mt-8 text-xs sm:text-sm text-slate-500 text-center max-w-2xl mx-auto">
+              If your event type is not listed, you can still share your
+              requirements with the Phozt team.
+            </p>
+          </div>
+        </section>
       </main>
 
       <LeadFormModal
