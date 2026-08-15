@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -28,8 +27,8 @@ const FindUsInCity = () => {
 
   if (loading) {
     return (
-      <section className="py-10 bg-white">
-        <div className="container mx-auto px-4 text-center">
+      <section className="relative overflow-hidden py-10 bg-gradient-to-b from-[#2F3AF0] to-[#151C9C] text-white">
+        <div className="container mx-auto px-4 text-center relative">
           Loading cities...
         </div>
       </section>
@@ -38,13 +37,13 @@ const FindUsInCity = () => {
 
   if (!cities.length) {
     return (
-      <section className="py-10 bg-white">
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="text-2xl font-bold text-gray-900">
+      <section className="relative overflow-hidden py-10 bg-gradient-to-b from-[#2F3AF0] to-[#151C9C] text-white">
+        <div className="container mx-auto px-4 text-center relative">
+          <h2 className="text-2xl font-bold text-white">
             Find Us In Your City
           </h2>
 
-          <p className="mt-3 text-gray-500">
+          <p className="mt-3 text-white/60">
             No cities available.
           </p>
         </div>
@@ -53,9 +52,19 @@ const FindUsInCity = () => {
   }
 
   return (
-    <section className="py-10 bg-white">
-      <div className="container mx-auto px-4">
-        <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 text-center mb-10">
+    <section className="relative overflow-hidden py-14 bg-gradient-to-b from-[#2F3AF0] to-[#151C9C] text-white">
+      {/* Soft warm accent blobs — purely decorative, sit behind the grid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -left-20 w-72 h-72 rounded-full bg-[#FF9500]/15 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -right-16 w-80 h-80 rounded-full bg-[#C6A15B]/15 blur-3xl"
+      />
+
+      <div className="container mx-auto px-4 relative">
+        <h2 className="text-2xl sm:text-3xl font-bold text-white text-center mb-10">
           Find Us In Your City
         </h2>
 
@@ -72,7 +81,7 @@ const FindUsInCity = () => {
 const CityCard = ({ city }) => {
   return (
     <div className="flex flex-col items-center">
-      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-gray-100 flex items-center justify-center">
+      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-white/10 ring-1 ring-[#FF9500]/50 flex items-center justify-center">
         {city.cityImage ? (
           <img
             src={city.cityImage}
@@ -80,17 +89,17 @@ const CityCard = ({ city }) => {
             className="w-full h-full object-cover"
           />
         ) : (
-          <span className="text-2xl font-bold text-gray-500">
+          <span className="text-2xl font-bold text-white/80">
             {city.cityName?.charAt(0)}
           </span>
         )}
       </div>
 
-      <div className="mt-3 text-sm sm:text-base font-bold text-gray-900 text-center">
+      <div className="mt-3 text-sm sm:text-base font-bold text-white text-center">
         {city.cityName}
       </div>
 
-      <div className="mt-1 text-xs sm:text-sm text-gray-500 text-center">
+      <div className="mt-1 text-xs sm:text-sm text-white/60 text-center">
         {(city.proCount || 0).toLocaleString()} Pros
       </div>
     </div>
@@ -98,4 +107,3 @@ const CityCard = ({ city }) => {
 };
 
 export default FindUsInCity;
-

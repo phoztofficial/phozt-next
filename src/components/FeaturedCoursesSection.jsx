@@ -34,14 +34,14 @@ function getInitials(mentor) {
 
 
 function CourseCard({ course, onEnquire }) {  return (
-    <div className="border border-gray-300 rounded-xl p-5 flex flex-col bg-white text-black">
-      <div className="flex items-start justify-between mb-4 bg-gray">
-        <div className="w-11 h-11 rounded-lg border border-gray-300 flex items-center justify-center bg-gray-200">
-          <Camera size={28} />
+    <div className="border border-[#1A237E] rounded-xl p-5 flex flex-col bg-gradient-to-b from-[#2F3AF0] to-[#151C9C] text-white">
+      <div className="flex items-start justify-between mb-4">
+        <div className="w-11 h-11 rounded-lg border border-white/20 flex items-center justify-center bg-white/10">
+          <Camera size={28} className="text-[#FF9500]" />
         </div>
 
         {course.featured ? (
-          <span className="flex items-center gap-1 bg-gray-900 text-white text-xs px-3 py-1 rounded-full">
+          <span className="flex items-center gap-1 bg-[#FF9500] text-[#141C50] text-xs font-bold px-3 py-1 rounded-full">
             <Flame size={11} />
             Featured
           </span>
@@ -49,28 +49,28 @@ function CourseCard({ course, onEnquire }) {  return (
       </div>
 
       <h3 className="text-lg font-bold mb-1">{course.title}</h3>
-      <div className="w-10 h-0.5 bg-gray-900 mb-3" />
+      <div className="w-10 h-0.5 bg-[#FF9500] mb-3" />
 
       {course.description ? (
-        <p className="text-gray-600 text-sm mb-3">{course.description}</p>
+        <p className="text-white/70 text-sm mb-3">{course.description}</p>
       ) : null}
 
       {course.rating > 0 ? (
-        <div className="flex items-center gap-1.5 text-sm mb-4 pb-4 border-b border-gray-100">
-          <Star size={15} fill="currentColor" />
+        <div className="flex items-center gap-1.5 text-sm mb-4 pb-4 border-b border-white/15">
+          <Star size={15} fill="currentColor" className="text-[#FF9500]" />
           <span className="font-medium">{course.rating}</span>
-          <span className="text-gray-400">({course.reviewCount} reviews)</span>
+          <span className="text-white/50">({course.reviewCount} reviews)</span>
         </div>
       ) : null}
 
       <div className="flex flex-col gap-2.5 mb-5">
         <div className="flex items-center gap-2 text-sm font-medium">
-          <Clock size={15} />
+          <Clock size={15} className="text-[#FF9500]" />
           {course.durationWeeks} Weeks
         </div>
 
         <div className="flex items-center gap-2 text-sm font-medium ">
-          <Monitor size={15} />
+          <Monitor size={15} className="text-[#FF9500]" />
           {course.mode}
         </div>
 
@@ -81,7 +81,7 @@ function CourseCard({ course, onEnquire }) {  return (
               key={feature}
               className="flex items-center gap-2 text-sm font-medium"
             >
-              <Icon size={15} />
+              <Icon size={15} className="text-[#FF9500]" />
               {feature}
             </div>
           );
@@ -91,14 +91,14 @@ function CourseCard({ course, onEnquire }) {  return (
       <div className="flex flex-col sm:flex-row gap-3 mt-auto">
         <button
   onClick={onEnquire}
-  className="flex-1 text-center border border-black rounded-full py-2 text-sm font-semibold hover:bg-black hover:text-white transition bg-blue-800 text-white"
+  className="flex-1 text-center border border-[#FF9500] rounded-full py-2 text-sm font-semibold hover:bg-[#FFA733] hover:text-[#141C50] transition bg-[#FF9500] text-[#141C50]"
 >
   Enquire Now
 </button>
 
-        <a
+       <a 
           href={course.detailsLink || '#'}
-          className="flex-1 text-center border border-black rounded-full py-2 text-sm font-semibold hover:bg-black hover:text-white transition"
+          className="flex-1 text-center border border-white/40 rounded-full py-2 text-sm font-semibold hover:bg-white hover:text-[#141C50] transition"
         >
           View Details
         </a>

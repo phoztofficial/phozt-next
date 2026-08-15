@@ -24,7 +24,7 @@ export default function MentorsSection({ mentors = [] }) {
           <Users size={26} />
         </div>
 
-        <h2 className="text-2xl font-bold mb-4 text-black">
+        <h2 className="text-2xl font-bold mb-4 bg-black text-white">
           1-on-1 with working professionals
         </h2>
 
