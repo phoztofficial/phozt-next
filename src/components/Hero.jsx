@@ -70,7 +70,7 @@ const TRUST_STATS = [
 // =====================================================
 
 const FALLBACK_CITIES = [
-  "Bangaluru",
+  "Bengaluru",
   "Mumbai",
   "Delhi",
   "Hyderabad",
