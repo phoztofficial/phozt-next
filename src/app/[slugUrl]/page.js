@@ -744,6 +744,7 @@ export async function generateMetadata({ params }) {
 
   if (packageData) {
     const title =
+      packageData?.seo?.metaTitle ||
       packageData?.basicInfo?.pageTitle ||
       packageData?.basicInfo?.h1 ||
       packageData?.title ||
@@ -761,13 +762,13 @@ export async function generateMetadata({ params }) {
     const canonical = packageData?.seo?.canonicalUrl || buildFullUrl(slugUrl);
 
     return {
-      title: `${title} | Phozt`,
+      title,
       description,
       alternates: {
         canonical,
       },
       openGraph: {
-        title: `${title} | Phozt`,
+        title,
         description,
         url: canonical,
         images: packageData?.seo?.ogImage
@@ -790,14 +791,17 @@ export async function generateMetadata({ params }) {
 
     const canonical = data?.seo?.canonicalUrl || buildFullUrl(slugUrl);
 
+    const title =
+      data?.seo?.metaTitle || data?.basicInfo?.pageTitle || "Phozt";
+
     return {
-      title: data?.seo?.metaTitle || data?.basicInfo?.pageTitle || "Phozt",
+      title,
       description: data?.seo?.metaDescription || DEFAULT_DESCRIPTION,
       alternates: {
         canonical,
       },
       openGraph: {
-        title: data?.seo?.metaTitle || data?.basicInfo?.pageTitle || "Phozt",
+        title,
         description: data?.seo?.metaDescription || DEFAULT_DESCRIPTION,
         url: canonical,
         images: data?.seo?.ogImage ? [data.seo.ogImage] : [],

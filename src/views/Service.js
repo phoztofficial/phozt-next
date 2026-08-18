@@ -347,7 +347,7 @@ export default function ServiceDynamic({
         description: metaDescription,
         url: canonicalUrl,
         businessName: 'Phozt',
-        areaServed: 'Bangalore',
+        areaServed: 'Bengaluru',
       });
     } catch (err) {
       console.error('Error generating Rating Schema:', err);
