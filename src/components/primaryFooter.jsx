@@ -9,11 +9,9 @@ import {
   FaYoutube,
   FaLinkedinIn,
 } from 'react-icons/fa6';
-import {
-  apiGetPublicPrimaryFooter,
-} from '../helper/api';
+import { apiGetPublicPrimaryFooter } from '../helper/api';
 import Link from 'next/link';
-import LeadFormModal from "./LeadFormModal";
+import LeadFormModal from './LeadFormModal';
 
 const Footer = forwardRef((props, ref) => {
   const [footerData, setFooterData] = useState(null);
@@ -58,47 +56,49 @@ const Footer = forwardRef((props, ref) => {
     return icons[platform] || null;
   };
 
-  const handleNavigation = (link, e) => {
-    e.preventDefault();
-    window.open(link, '_blank');
-  };
-
-  const socialLinks = footerData?.socialLinks;
+  const socialLinks = footerData?.socialLinks || [];
 
   return (
     <footer
       ref={ref}
-      className="w-full bg-black py-12 px-4 border-t border-white/10"
+      className="w-full bg-black px-4 py-12 border-t border-white/10"
     >
       <div className="max-w-6xl mx-auto">
 
+        {/* =========================================================
+            MAIN FOOTER CONTENT
+        ========================================================= */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
 
-          {/* ================= KNOW US ================= */}
-
+          {/* =======================================================
+              COLUMN 1: KNOW US
+          ======================================================= */}
           <div>
-
             <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
               Know Us
             </h3>
 
             <ul className="space-y-3 mt-4">
 
+              {/* Contact Us */}
               <li>
-              <button
-  onClick={() => setIsLeadModalOpen(true)}
-  className="text-gray-300 hover:text-white transition-colors"
->
-  Contact Us
-</button>
-
-
+                <button
+                  type="button"
+                  onClick={() => setIsLeadModalOpen(true)}
+                  className="text-gray-300 hover:text-white transition-colors"
+                >
+                  Contact Us
+                </button>
               </li>
 
-               <li className="text-gray-300">
-                 Career
+              {/* Career */}
+              <li>
+                <span className="text-gray-300">
+                  Career
+                </span>
               </li>
 
+              {/* About Us */}
               <li>
                 <Link
                   href="/about-us"
@@ -108,96 +108,109 @@ const Footer = forwardRef((props, ref) => {
                 </Link>
               </li>
 
-
-              
-                <li className="text-gray-300 hover:text-white transition-colors">
+              {/* Privacy Policy */}
+              <li>
+                <span className="text-gray-300">
                   Privacy Policy
+                </span>
               </li>
 
-              <li className="text-gray-300">
-                 Sitemap
+              {/* Sitemap */}
+              <li>
+                <span className="text-gray-300">
+                  Sitemap
+                </span>
               </li>
 
             </ul>
-
           </div>
 
-{/* ================= OUR SERVICES ================= */}
+          {/* =======================================================
+              COLUMN 2: OUR SERVICES
+          ======================================================= */}
+          <div>
+            <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
+              Our Services
+            </h3>
 
-<div>
+            <ul className="space-y-3 mt-4">
 
-  <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
-    Our Services
-  </h3>
+              {/* Photography */}
+              <li>
+                <Link
+                  href="https://phozt.com/photography"
+                  className="text-gray-300 hover:text-white transition-colors"
+                >
+                  Photography Services
+                </Link>
+              </li>
 
-  <ul className="space-y-3 mt-4">
+              {/* Decoration */}
+              <li>
+                <Link
+                  href="https://phozt.com/decoration"
+                  className="text-gray-300 hover:text-white transition-colors"
+                >
+                  Decoration Services
+                </Link>
+              </li>
 
-    <li>
-      <Link
-        href="https://phozt.com/photography"
-        className="text-gray-300 hover:text-white transition-colors"
-      >
-        Photography Services
-      </Link>
-    </li>
+              {/* Makeup */}
+              <li>
+                <Link
+                  href="https://phozt.com/make-up"
+                  className="text-gray-300 hover:text-white transition-colors"
+                >
+                  Makeup Artist Services
+                </Link>
+              </li>
 
-    <li>
-      <Link
-        href="https://phozt.com/decoration"
-        className="text-gray-300 hover:text-white transition-colors"
-      >
-        Decoration Services
-      </Link>
-    </li>
+              {/* Event Management */}
+              <li>
+                <Link
+                  href="https://phozt.com/event-management"
+                  className="text-gray-300 hover:text-white transition-colors"
+                >
+                  Event Management Services
+                </Link>
+              </li>
 
-    <li>
-      <Link
-        href="https://phozt.com/make-up"
-        className="text-gray-300 hover:text-white transition-colors"
-      >
-        Makeup Artist Services
-      </Link>
-    </li>
+            </ul>
+          </div>
 
-    <li>
-      <Link
-        href="https://phozt.com/event-management"
-        className="text-gray-300 hover:text-white transition-colors"
-      >
-        Event Management Services
-      </Link>
-    </li>
-
-  </ul>
-
-</div>
-                    {/* Column 3: For Professionals */}
+          {/* =======================================================
+              COLUMN 3: FOR PROFESSIONALS
+          ======================================================= */}
           <div>
             <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
               For Professionals
             </h3>
 
             <ul className="space-y-3 mt-4">
-          
 
-
-              {/* Join As Professional (Plain Text) */}
               <li>
                 <span className="text-gray-300">
                   Join As Professional
                 </span>
               </li>
+
             </ul>
           </div>
 
-          {/* Column 4: Stay Connected */}
+          {/* =======================================================
+              COLUMN 4: STAY CONNECTED
+          ======================================================= */}
           <div>
             <h3 className="font-bold text-white text-lg mb-4 pb-2 border-b border-white/20 inline-block">
               Stay Connected
             </h3>
 
+            {/* Phone */}
             <div className="flex items-center gap-2 mb-5 mt-4">
-              <Phone size={16} className="text-white flex-shrink-0" />
+              <Phone
+                size={16}
+                className="text-white flex-shrink-0"
+              />
 
               <a
                 href="tel:+919148721299"
@@ -207,11 +220,16 @@ const Footer = forwardRef((props, ref) => {
               </a>
             </div>
 
+            {/* Social Icons */}
             <div className="flex gap-3">
-              {socialLinks?.map((social, index) => {
+              {socialLinks.map((social, index) => {
                 const IconComponent = getSocialIcon(social.platform);
 
-                return IconComponent ? (
+                if (!IconComponent) {
+                  return null;
+                }
+
+                return (
                   <a
                     key={social._id || index}
                     href={social.url}
@@ -222,22 +240,45 @@ const Footer = forwardRef((props, ref) => {
                   >
                     <IconComponent size={16} />
                   </a>
-                ) : null;
+                );
               })}
-              <LeadFormModal
-  isOpen={isLeadModalOpen}
-  onClose={() => setIsLeadModalOpen(false)}
-/>
             </div>
           </div>
         </div>
+
+        {/* =========================================================
+            COPYRIGHT SECTION
+        ========================================================= */}
+        <div className="mt-12 border-t border-white/10 pt-4 text-center text-sm text-[#9aa3b2]">
+          <span>
+            © 2026 Phozt. All Rights Reserved. Phozt Design &amp;
+            Developed by{' '}
+          </span>
+
+          <a
+            href="https://seekneo.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline transition-colors hover:text-white"
+          >
+            Seekneo
+          </a>
+        </div>
+
       </div>
 
-      <div className="h-1 w-full bg-black mt-12 -mb-12" />
+      {/* =========================================================
+          LEAD FORM MODAL
+      ========================================================= */}
+      <LeadFormModal
+        isOpen={isLeadModalOpen}
+        onClose={() => setIsLeadModalOpen(false)}
+      />
+
     </footer>
   );
 });
 
-Footer.displayName = "Footer";
+Footer.displayName = 'Footer';
 
 export default Footer;
