@@ -8,10 +8,15 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
-import Breadcrumbs from "@/components/Breadcrumbs";
-
-import { buildHeroHeadline } from "@/utils/heroHeadline";
 import dynamic from "next/dynamic";
+
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+
+import { apiCreatePublicLead } from "@/helper/api";
+import { buildHeroHeadline } from "@/utils/heroHeadline";
+import SeamlessProcess from "@/components/SeamlessProcess";
+import GallerySection from "@/components/GallerySection";
 
 const ReviewsSlider = dynamic(
   () => import("@/components/ReviewsSlider"),
@@ -26,15 +31,13 @@ const ReviewsSlider = dynamic(
   }
 );
 
-import SeamlessProcess from "@/components/SeamlessProcess";
-import GallerySection from "@/components/GallerySection";
-
 /* =========================================================
    API BASE URL
 ========================================================= */
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "https://phozt.com/api";
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://phozt.com/api";
 
 /* =========================================================
    PACKAGE DETAIL PAGE
@@ -72,12 +75,15 @@ export default function PackageDetailPage({
     data?.subServiceDescription ||
     "";
 
-  // FIX #2: Reordered so the specific package/sub-service name wins
-  // over generic category fields like "General" coming from the API.
+  /* =========================================================
+     SERVICE NAME
+  ========================================================= */
+
   const serviceName =
     data?.subServiceName ||
-    title ||
     data?.serviceName ||
+    data?.name ||
+    title ||
     data?.category ||
     data?.navigationService?.name ||
     data?.parentService?.name ||
@@ -86,8 +92,18 @@ export default function PackageDetailPage({
   const heroHeadline = buildHeroHeadline(title);
 
   /* =========================================================
-     SUBSERVICE ID
+     ADMIN-CREATED SUBSERVICE IDENTIFIERS
   ========================================================= */
+
+  const serviceSlug =
+    basicInfo?.slugUrl ||
+    data?.slugUrl ||
+    data?.slug ||
+    data?.subServiceSlug ||
+    data?.subserviceSlug ||
+    data?.subService?.slugUrl ||
+    data?.subService?.slug ||
+    "";
 
   const subServiceId =
     data?._id ||
@@ -96,6 +112,18 @@ export default function PackageDetailPage({
     data?.subService?._id ||
     data?.subService?.id ||
     null;
+
+  const resolvedServiceSlug =
+    serviceSlug ||
+    basicInfo?.slugUrl ||
+    "";
+
+  const resolvedServiceName =
+    data?.subServiceName ||
+    data?.serviceName ||
+    data?.name ||
+    serviceName ||
+    title;
 
   /* =========================================================
      ADMIN PANEL SECTIONS
@@ -269,13 +297,13 @@ export default function PackageDetailPage({
           article?.featuredImage ||
           "";
 
-        const title =
+        const articleTitle =
           article?.title ||
           article?.articleTitle ||
           article?.name ||
           "";
 
-        const description =
+        const articleDescription =
           article?.excerpt ||
           article?.description ||
           article?.shortDescription ||
@@ -295,21 +323,20 @@ export default function PackageDetailPage({
           "ARTICLE";
 
         const formattedDate = article?.createdAt
-          ? new Date(article.createdAt).toLocaleDateString(
-              "en-US",
-              {
-                month: "short",
-                day: "2-digit",
-                year: "numeric",
-              }
-            )
+          ? new Date(
+              article.createdAt
+            ).toLocaleDateString("en-US", {
+              month: "short",
+              day: "2-digit",
+              year: "numeric",
+            })
           : "";
 
         return {
           ...article,
           _id: articleId,
-          title,
-          description,
+          title: articleTitle,
+          description: articleDescription,
           image,
           href,
           author,
@@ -453,15 +480,15 @@ export default function PackageDetailPage({
     phone: "",
     email: "",
     location: "",
-
-    // FIX: previously defaulted to `serviceName`, which falls back
-    // to the page's H1 `title` when there's no real subServiceName.
-    // Because this input is controlled (value={form.service}), that
-    // heading text filled the box and the placeholder never showed.
-    // Left empty so the "Your Requirement" placeholder is visible
-    // until the visitor actually types something.
     service: "",
   });
+
+  const [formLoading, setFormLoading] =
+    useState(false);
+
+  /* =========================================================
+     FORM CHANGE
+  ========================================================= */
 
   const handleChange = (e) => {
     const {
@@ -469,32 +496,393 @@ export default function PackageDetailPage({
       value,
     } = e.target;
 
+    if (name === "phone") {
+      setForm((prev) => ({
+        ...prev,
+        phone: value
+          .replace(/\D/g, "")
+          .slice(0, 10),
+      }));
+
+      return;
+    }
+
     setForm((prev) => ({
       ...prev,
       [name]: value,
     }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  /* =========================================================
+     RESET FORM
+  ========================================================= */
 
-    console.log(
-      "Package enquiry:",
+  const resetForm = () => {
+    setForm({
+      name: "",
+      countryCode: "+91",
+      phone: "",
+      email: "",
+      location: "",
+      service: "",
+    });
+  };
+// =========================================================
+// FORM SUBMIT
+// =========================================================
+//
+// FLOW:
+//
+// User
+//   ↓
+// apiCreatePublicLead()
+//   ↓
+// Backend
+//   ↓
+// PublicLead.save()
+//   ↓
+// Meta WhatsApp notification
+//
+// IMPORTANT:
+//
+// leadSaved === true
+// means the enquiry was successfully submitted.
+//
+// WhatsApp notification is only an internal notification.
+// If WhatsApp fails, the customer should STILL see success.
+//
+// =========================================================
+
+const handleSubmit = async e => {
+  e.preventDefault();
+
+  // -------------------------------------------------------
+  // VALIDATION
+  // -------------------------------------------------------
+
+  const name = form.name.trim();
+  const phone = form.phone.trim();
+  const email = form.email.trim();
+  const location = form.location.trim();
+  const requirement = form.service.trim();
+
+  if (!name) {
+    toast.error("Please enter your name.");
+    return;
+  }
+
+  if (!/^\d{10}$/.test(phone)) {
+    toast.error(
+      "Please enter a valid 10-digit mobile number."
+    );
+    return;
+  }
+
+  if (!location) {
+    toast.error("Please enter your location.");
+    return;
+  }
+
+  if (!resolvedServiceSlug) {
+    console.error(
+      "Subservice lead submission stopped: slug is missing.",
       {
-        ...form,
-
-        // Fall back to the detected serviceName on submit only
-        // (not as the visible field value) so a real service is
-        // still captured even if the visitor left the field blank.
-        service: form.service || serviceName,
-
-        package: title,
-        slug:
-          basicInfo?.slugUrl ||
-          "",
+        packageData,
+        data,
+        basicInfo,
       }
     );
+
+    toast.error(
+      "Unable to identify this service. Please try again."
+    );
+
+    return;
+  }
+
+  // -------------------------------------------------------
+  // BUILD PAYLOAD
+  // -------------------------------------------------------
+
+  const payload = {
+    name,
+
+    contact: phone,
+
+    email,
+
+    address: location,
+
+    requirementDetails:
+      requirement ||
+      `Interested in ${resolvedServiceName}`,
+
+    eventBudget: "",
+
+    serviceSlug: resolvedServiceSlug,
+
+    serviceName:
+      requirement ||
+      resolvedServiceName,
+
+    ...(subServiceId
+      ? {
+          subServiceId,
+        }
+      : {}),
+
+    countryCode: form.countryCode,
+
+    // Backend PublicLead source enum.
+    source: "service_page",
   };
+
+  // -------------------------------------------------------
+  // DEBUG
+  // -------------------------------------------------------
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+    "SUBSERVICE LEAD SUBMISSION"
+  );
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+    "Subservice slug:",
+    resolvedServiceSlug
+  );
+
+  console.log(
+    "Subservice ID:",
+    subServiceId
+  );
+
+  console.log(
+    "Subservice name:",
+    resolvedServiceName
+  );
+
+  console.log(
+    "Lead payload:",
+    payload
+  );
+
+  console.log(
+    "========================================"
+  );
+
+  // -------------------------------------------------------
+  // START LOADING
+  // -------------------------------------------------------
+
+  setFormLoading(true);
+
+  try {
+    // -----------------------------------------------------
+    // CALL BACKEND
+    // -----------------------------------------------------
+
+    const response =
+      await apiCreatePublicLead(payload);
+
+    console.log(
+      "========================================"
+    );
+
+    console.log(
+      "PUBLIC LEAD API RESPONSE"
+    );
+
+    console.log(
+      response
+    );
+
+    console.log(
+      "========================================"
+    );
+
+    // -----------------------------------------------------
+    // Axios response handling
+    //
+    // apiCreatePublicLead() may return:
+    //
+    // response.data
+    //
+    // or
+    //
+    // response
+    //
+    // So support both.
+    // -----------------------------------------------------
+
+    const responseData =
+      response?.data || response || {};
+
+    console.log(
+      "Public lead response data:",
+      responseData
+    );
+
+    // -----------------------------------------------------
+    // SUCCESS
+    //
+    // Lead saved = successful form submission.
+    //
+    // WhatsApp status does NOT affect customer success.
+    // -----------------------------------------------------
+
+    if (
+      responseData?.leadSaved === true
+    ) {
+      toast.success(
+        "Query Form Submitted Successfully",
+        {
+          position: "top-right",
+          autoClose: 3000,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+        }
+      );
+
+      // ---------------------------------------------------
+      // RESET FORM
+      // ---------------------------------------------------
+
+      resetForm();
+
+      // ---------------------------------------------------
+      // WhatsApp failure is only logged.
+      //
+      // The customer has already successfully submitted
+      // their enquiry.
+      // ---------------------------------------------------
+
+      if (
+        responseData?.whatsappSent === false
+      ) {
+        console.warn(
+          "Lead saved successfully, but Meta WhatsApp notification failed:",
+          responseData?.whatsappError
+        );
+      }
+
+      return;
+    }
+
+    // -----------------------------------------------------
+    // LEAD WAS NOT SAVED
+    // -----------------------------------------------------
+
+    toast.error(
+      responseData?.message ||
+        "Unable to submit your query. Please try again.",
+      {
+        position: "top-right",
+        autoClose: 4000,
+      }
+    );
+  } catch (error) {
+    console.error(
+      "========================================"
+    );
+
+    console.error(
+      "SUBSERVICE LEAD SUBMISSION ERROR"
+    );
+
+    console.error(
+      error
+    );
+
+    console.error(
+      "========================================"
+    );
+
+    // -----------------------------------------------------
+    // BACKEND ERROR RESPONSE
+    // -----------------------------------------------------
+
+    const errorData =
+      error?.response?.data || {};
+
+    console.error(
+      "Backend error response:",
+      errorData
+    );
+
+    // -----------------------------------------------------
+    // IMPORTANT FALLBACK
+    //
+    // In case an older backend is still running and
+    // returns an error status even though the lead was
+    // already saved, still treat leadSaved=true as success.
+    // -----------------------------------------------------
+
+    if (
+      errorData?.leadSaved === true
+    ) {
+      toast.success(
+        "Query Form Submitted Successfully",
+        {
+          position: "top-right",
+          autoClose: 3000,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+        }
+      );
+
+      resetForm();
+
+      console.warn(
+        "Lead was saved successfully. WhatsApp notification status:",
+        errorData?.whatsappSent
+      );
+
+      if (
+        errorData?.whatsappSent === false
+      ) {
+        console.warn(
+          "Meta WhatsApp notification failed:",
+          errorData?.whatsappError
+        );
+      }
+
+      return;
+    }
+
+    // -----------------------------------------------------
+    // REAL FAILURE
+    //
+    // leadSaved is not true.
+    // -----------------------------------------------------
+
+    toast.error(
+      errorData?.message ||
+        error?.message ||
+        "Something went wrong. Please try again.",
+      {
+        position: "top-right",
+        autoClose: 4000,
+      }
+    );
+  } finally {
+    setFormLoading(false);
+  }
+};
+
+  /* =========================================================
+     INPUT CLASS
+  ========================================================= */
 
   const underlineInputClass =
     "w-full bg-transparent border-0 border-b border-gray-300 px-0 py-2 sm:py-2.5 text-xs sm:text-sm text-black placeholder:text-gray-400 outline-none focus:border-blue-800 transition-colors";
@@ -522,7 +910,6 @@ export default function PackageDetailPage({
 
   return (
     <main>
-      
 
       {/* =====================================================
           1. HERO
@@ -567,8 +954,6 @@ export default function PackageDetailPage({
 
           <div className="w-full max-w-[380px] mx-auto lg:mx-0 lg:ml-auto">
 
-            {/* BOOKING FORM CARD */}
-
             <div className="rounded-2xl bg-white p-4 sm:p-7 shadow-[0_-8px_24px_-4px_rgba(30,64,175,0.25),0_8px_24px_-4px_rgba(30,64,175,0.25)]">
 
               <p className="text-sm sm:text-lg font-bold text-black mb-4 sm:mb-6">
@@ -580,6 +965,8 @@ export default function PackageDetailPage({
                 className="space-y-4 sm:space-y-6"
               >
 
+                {/* NAME */}
+
                 <input
                   type="text"
                   name="name"
@@ -587,8 +974,15 @@ export default function PackageDetailPage({
                   onChange={handleChange}
                   placeholder="Your Name"
                   required
-                  className={underlineInputClass}
+                  disabled={formLoading}
+                  className={`${underlineInputClass} ${
+                    formLoading
+                      ? "opacity-60 cursor-not-allowed"
+                      : ""
+                  }`}
                 />
+
+                {/* PHONE */}
 
                 <div className="flex gap-2 items-end">
 
@@ -596,6 +990,7 @@ export default function PackageDetailPage({
                     name="countryCode"
                     value={form.countryCode}
                     onChange={handleChange}
+                    disabled={formLoading}
                     className="bg-transparent border-0 border-b border-gray-300 pb-2 sm:pb-2.5 text-xs sm:text-sm text-black outline-none focus:border-blue-800 transition-colors w-[60px] sm:w-[72px] shrink-0"
                   >
                     <option value="+91">
@@ -622,10 +1017,19 @@ export default function PackageDetailPage({
                     onChange={handleChange}
                     placeholder="Mobile Number"
                     required
-                    className={underlineInputClass}
+                    disabled={formLoading}
+                    inputMode="numeric"
+                    maxLength={10}
+                    className={`${underlineInputClass} ${
+                      formLoading
+                        ? "opacity-60 cursor-not-allowed"
+                        : ""
+                    }`}
                   />
 
                 </div>
+
+                {/* EMAIL */}
 
                 <input
                   type="email"
@@ -633,8 +1037,15 @@ export default function PackageDetailPage({
                   value={form.email}
                   onChange={handleChange}
                   placeholder="Email"
-                  className={underlineInputClass}
+                  disabled={formLoading}
+                  className={`${underlineInputClass} ${
+                    formLoading
+                      ? "opacity-60 cursor-not-allowed"
+                      : ""
+                  }`}
                 />
+
+                {/* LOCATION */}
 
                 <input
                   type="text"
@@ -643,8 +1054,15 @@ export default function PackageDetailPage({
                   onChange={handleChange}
                   placeholder="Your Location"
                   required
-                  className={underlineInputClass}
+                  disabled={formLoading}
+                  className={`${underlineInputClass} ${
+                    formLoading
+                      ? "opacity-60 cursor-not-allowed"
+                      : ""
+                  }`}
                 />
+
+                {/* REQUIREMENT */}
 
                 <input
                   type="text"
@@ -652,14 +1070,24 @@ export default function PackageDetailPage({
                   value={form.service}
                   onChange={handleChange}
                   placeholder="Your Requirement"
-                  className={underlineInputClass}
+                  disabled={formLoading}
+                  className={`${underlineInputClass} ${
+                    formLoading
+                      ? "opacity-60 cursor-not-allowed"
+                      : ""
+                  }`}
                 />
+
+                {/* SUBMIT */}
 
                 <button
                   type="submit"
-                  className="w-full h-10 sm:h-12 rounded-lg bg-blue-800 hover:bg-gray-800 text-white font-bold text-xs sm:text-sm uppercase tracking-wide shadow-lg shadow-blue-400/50 transition"
+                  disabled={formLoading}
+                  className="w-full h-10 sm:h-12 rounded-lg bg-blue-800 hover:bg-gray-800 text-white font-bold text-xs sm:text-sm uppercase tracking-wide shadow-lg shadow-blue-400/50 transition disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Submit
+                  {formLoading
+                    ? "Submitting..."
+                    : "Submit"}
                 </button>
 
               </form>
@@ -696,6 +1124,7 @@ export default function PackageDetailPage({
       {(pricingTitle ||
         pricingDescription ||
         packages.length > 0) && (
+
         <section className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-12 py-8 sm:py-14 bg-gray-50">
 
           {pricingTitle && (
@@ -747,7 +1176,9 @@ export default function PackageDetailPage({
                       (max, row) => {
 
                         const values =
-                          Array.isArray(row?.values)
+                          Array.isArray(
+                            row?.values
+                          )
                             ? row.values
                             : [];
 
@@ -760,7 +1191,9 @@ export default function PackageDetailPage({
                     );
 
                   const rawPackageColumns =
-                    Array.isArray(pkg?.columns)
+                    Array.isArray(
+                      pkg?.columns
+                    )
                       ? pkg.columns
                       : Array.from(
                           {
@@ -812,6 +1245,7 @@ export default function PackageDetailPage({
                               <tr>
 
                                 {packageColumns.length > 0 ? (
+
                                   packageColumns.map(
                                     (
                                       column,
@@ -827,6 +1261,7 @@ export default function PackageDetailPage({
                                       </th>
                                     )
                                   )
+
                                 ) : (
                                   <>
                                     <th className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3" />
@@ -861,10 +1296,8 @@ export default function PackageDetailPage({
                                     >
 
                                       <td className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3 font-bold text-gray-900 align-middle">
-                                        {
-                                          row?.label ||
-                                          ""
-                                        }
+                                        {row?.label ||
+                                          ""}
                                       </td>
 
                                       {packageColumns.map(
@@ -878,12 +1311,9 @@ export default function PackageDetailPage({
                                             }
                                             className="border border-gray-900 px-1.5 py-2 sm:px-3 sm:py-3 text-center font-semibold text-gray-900 align-middle"
                                           >
-                                            {
-                                              values[
-                                                columnIndex
-                                              ] ||
-                                              ""
-                                            }
+                                            {values[
+                                              columnIndex
+                                            ] || ""}
                                           </td>
                                         )
                                       )}
@@ -925,6 +1355,7 @@ export default function PackageDetailPage({
       ===================================================== */}
 
       {validInternalLinks.length > 0 && (
+
         <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-10 sm:py-14">
 
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900">
@@ -978,6 +1409,7 @@ export default function PackageDetailPage({
       {!articlesLoading &&
         !articlesError &&
         articles.length > 0 && (
+
           <section className="bg-white py-10 sm:py-14 lg:py-16">
 
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -1006,7 +1438,9 @@ export default function PackageDetailPage({
 
                           {article.image ? (
                             <img
-                              src={article.image}
+                              src={
+                                article.image
+                              }
                               alt={
                                 article.title ||
                                 "Article image"
@@ -1061,7 +1495,9 @@ export default function PackageDetailPage({
 
                             {article.formattedDate && (
                               <p className="text-[10px] sm:text-sm text-gray-500">
-                                {article.formattedDate}
+                                {
+                                  article.formattedDate
+                                }
                               </p>
                             )}
 
@@ -1096,7 +1532,9 @@ export default function PackageDetailPage({
 
                         {article?.href ? (
                           <Link
-                            href={article.href}
+                            href={
+                              article.href
+                            }
                             className="flex flex-1"
                           >
                             {cardInner}
@@ -1122,6 +1560,7 @@ export default function PackageDetailPage({
       ===================================================== */}
 
       {articlesLoading && (
+
         <section className="bg-white py-10 sm:py-14">
 
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -1138,6 +1577,7 @@ export default function PackageDetailPage({
 
               {[1, 2, 3].map(
                 (item) => (
+
                   <div
                     key={item}
                     className="overflow-hidden rounded-xl border border-gray-200"
@@ -1156,6 +1596,7 @@ export default function PackageDetailPage({
                     </div>
 
                   </div>
+
                 )
               )}
 
@@ -1171,6 +1612,7 @@ export default function PackageDetailPage({
       ===================================================== */}
 
       {visibleFaqs.length > 0 && (
+
         <section className="w-full bg-gray-50 py-12 sm:py-16 lg:py-20">
 
           <div className="max-w-[1000px] mx-auto px-5 sm:px-8">
@@ -1318,24 +1760,21 @@ export default function PackageDetailPage({
         content?.mainDescription ||
         content?.subDescription ||
         contentSections.length > 0) && (
+
         <section className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-20">
 
           {(contentTitle ||
             content?.mainHeading) && (
+
             <div className="text-left">
 
               <p className="text-sm sm:text-base font-semibold text-gray-500 uppercase tracking-wide">
-                {
-                  content?.eyebrow ||
-                  " "
-                }
+                {content?.eyebrow || " "}
               </p>
 
               <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">
-                {
-                  contentTitle ||
-                  content.mainHeading
-                }
+                {contentTitle ||
+                  content.mainHeading}
               </h2>
 
             </div>
@@ -1368,6 +1807,7 @@ export default function PackageDetailPage({
           )}
 
           {contentSections.length > 0 && (
+
             <div className="mt-12 space-y-10">
 
               {contentSections.map(
@@ -1375,6 +1815,7 @@ export default function PackageDetailPage({
                   section,
                   index
                 ) => (
+
                   <article
                     key={
                       section?._id ||
@@ -1412,7 +1853,9 @@ export default function PackageDetailPage({
                     {Array.isArray(
                       section?.points
                     ) &&
-                      section.points.length > 0 && (
+                      section.points.length >
+                        0 && (
+
                         <ul className="mt-6 space-y-3">
 
                           {section.points.map(
@@ -1420,6 +1863,7 @@ export default function PackageDetailPage({
                               point,
                               pointIndex
                             ) => (
+
                               <li
                                 key={
                                   pointIndex
@@ -1469,46 +1913,68 @@ export default function PackageDetailPage({
 
       {/* =====================================================
           FLOATING WHATSAPP BUTTON
-          - Fixed to viewport, stays in place while scrolling
-          - Bottom-right corner on all screen sizes
+
+          This is only for direct user chat.
+
+          Lead notification is handled by backend.
       ===================================================== */}
 
       <a
-   // [FRONTEND] src/components/PackageDetailPage.jsx
+        href={`https://wa.me/919148721299?text=${encodeURIComponent(
+          `Hi! I'm interested in the ${title} package. Could you please share more details?`
+        )}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with us on WhatsApp"
+        className="
+          fixed
+          bottom-5
+          right-5
+          sm:bottom-6
+          sm:right-6
+          z-50
+          w-12
+          h-12
+          sm:w-14
+          sm:h-14
+          rounded-full
+          bg-[#25d366]
+          hover:bg-[#1ebe5d]
+          text-white
+          flex
+          items-center
+          justify-center
+          shadow-lg
+          hover:scale-110
+          transition-all
+          duration-300
+        "
+      >
+        <FaWhatsapp className="w-7 h-7 sm:w-8 sm:h-8" />
+      </a>
 
-  href={`https://wa.me/919148721299?text=${encodeURIComponent(
-    `Hi! I'm interested in the ${title} package. Could you please share more details?`
-  )}`}
-  target="_blank"
-  rel="noopener noreferrer"
-  aria-label="Chat with us on WhatsApp"
-  className="
-    fixed
-    bottom-5
-    right-5
-    sm:bottom-6
-    sm:right-6
-    z-50
-    w-12
-    h-12
-    sm:w-14
-    sm:h-14
-    rounded-full
-    bg-[#25d366]
-    hover:bg-[#1ebe5d]
-    text-white
-    flex
-    items-center
-    justify-center
-    shadow-lg
-    hover:scale-110
-    transition-all
-    duration-300
-  "
->
-  <FaWhatsapp className="w-7 h-7 sm:w-8 sm:h-8" />
-</a>
-      
+      {/* =====================================================
+          TOASTER
+
+          Success:
+          "Query Form Submitted Successfully"
+
+          Error:
+          Actual submission failure only.
+      ===================================================== */}
+
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+      />
 
     </main>
   );
