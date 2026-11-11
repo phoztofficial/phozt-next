@@ -1,32 +1,122 @@
-name: Deploy Website
+
+name: Deploy Website Production
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phozt-website-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
 
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Build Website ARM64 image
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$NEXT_PUBLIC_API_URL"
+          test "$(uname -m)" = "aarch64"
+
+          docker build \
+            --platform linux/arm64 \
+            --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" \
+            -t "phozt-website:${GITHUB_SHA}" .
+
+      - name: Save Docker image
+        run: |
+          set -euo pipefail
+          docker save "phozt-website:${GITHUB_SHA}" |
+            gzip -1 > website-image.tar.gz
+
+      - name: Transfer image to EC2
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+          USER: ${{ secrets.EC2_USER }}
+        run: |
+          scp -i ~/.ssh/id_deploy \
+            -o StrictHostKeyChecking=yes \
+            website-image.tar.gz \
+            "$USER@$HOST:/tmp/phozt-website-${GITHUB_SHA}.tar.gz"
+
       - name: Deploy Website
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            cd /opt/phozt/website
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+          USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -i ~/.ssh/id_deploy \
+            -o StrictHostKeyChecking=yes \
+            "$USER@$HOST" \
+            "bash -s -- '${GITHUB_SHA}'" <<'REMOTE'
+          set -euo pipefail
 
-            git fetch origin
-            git reset --hard origin/main
+          SHA="$1"
+          cd /opt/phozt/infra
 
-            cat > .env.production << EOF
-            NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
-            EOF
+          IMAGE="/tmp/phozt-website-${SHA}.tar.gz"
 
-            cd /opt/phozt/infra
+          test -s "$IMAGE"
+          gzip -dc "$IMAGE" | docker load
+          docker image inspect "phozt-website:$SHA" >/dev/null
 
-            docker compose build website
-            docker compose up -d website
+          OLD_TAG=$(sed -n 's/^WEBSITE_TAG=//p' .env)
+          OLD_TAG="${OLD_TAG:-initial}"
+
+          cp -p .env .env.website.rollback
+
+          rollback() {
+            cp .env.website.rollback .env
+            if [ "$OLD_TAG" != "initial" ]; then
+              docker compose up -d --no-deps website
+            fi
+          }
+
+          trap rollback ERR
+
+          sed -i \
+            "s/^WEBSITE_TAG=.*/WEBSITE_TAG=$SHA/" .env
+
+          docker compose up -d --no-deps website
+
+          sleep 10
+
+          CONTAINER_ID=$(docker compose ps -q website)
+          test -n "$CONTAINER_ID"
+
+          test "$(docker inspect \
+            -f '{{.State.Running}}' "$CONTAINER_ID")" = "true"
+
+          trap - ERR
+
+          rm -f "$IMAGE" .env.website.rollback
+          echo "Website deployment successful"
+          REMOTE
+
+      - name: Cleanup
+        if: always()
+        run: |
+          rm -f website-image.tar.gz ~/.ssh/id_deploy
