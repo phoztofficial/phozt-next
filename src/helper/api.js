@@ -23,6 +23,8 @@ const UserAPI = axios.create({
   withCredentials: false,
 });
 
+const PUBLIC_READ_TIMEOUT_MS = 8000;
+
 /* =========================================================
    DEBUG
 ========================================================= */
@@ -42,6 +44,10 @@ if (process.env.NODE_ENV === "development") {
 
 UserAPI.interceptors.request.use(
   (config) => {
+    if (config.method === "get" && !config.timeout) {
+      config.timeout = PUBLIC_READ_TIMEOUT_MS;
+    }
+
     if (process.env.NODE_ENV === "development") {
       console.log(
         `➡️ ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`
@@ -100,8 +106,8 @@ UserAPI.interceptors.response.use(
     );
 
     console.error(
-      "DATA:",
-      error?.response?.data
+      "CODE:",
+      error?.code
     );
 
     return Promise.reject(error);

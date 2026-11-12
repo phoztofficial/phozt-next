@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ChevronRight, Home as HomeIcon, MapPin } from "lucide-react";
 import { apiGetPublicActiveCities } from "@/helper/api";
 
+export const dynamic = "force-dynamic";
+
 const BREADCRUMBS = [
   { label: "Home", href: "/" },
   { label: "Locations", href: "/locations" },
@@ -82,9 +84,12 @@ async function getCities() {
   try {
     const res = await apiGetPublicActiveCities();
     const body = res?.data ?? res;
+    if (body?.success === false) {
+      throw new Error("Active cities request was unsuccessful");
+    }
     const list = Array.isArray(body?.data) ? body.data : Array.isArray(body) ? body : [];
 
-    return list.map((city) => ({
+    return list.filter((city) => city?._id && city.cityName).map((city) => ({
       id: city._id,
       name: city.cityName,
       logo: city.cityImage || null,
@@ -92,8 +97,8 @@ async function getCities() {
       totalLocalAreas: city.totalLocalAreas || 0,
     }));
   } catch (err) {
-    console.error("Failed to load active cities:", err);
-    return [];
+    console.error("Failed to load active cities:", err?.message);
+    return null;
   }
 }
 
@@ -132,7 +137,7 @@ export default async function LocationsPage() {
       ================================================= */}
       <section className="py-16 sm:py-20 bg-slate-50">
         <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
-          {cities.length > 0 ? (
+          {cities?.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10">
               {cities.map((city) => (
                 <CityCard
@@ -147,7 +152,9 @@ export default async function LocationsPage() {
           ) : (
             <div className="text-center py-16">
               <p className="text-slate-500 text-sm sm:text-base">
-                No cities are available right now — check back soon.
+                {cities === null
+                  ? "We couldn’t load locations right now. Please check back soon."
+                  : "No cities are available right now — check back soon."}
               </p>
             </div>
           )}

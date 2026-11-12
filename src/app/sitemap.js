@@ -1,6 +1,8 @@
 import UserAPI from "@/helper/api";
 import { SITE_URL } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap() {
   try {
     const response = await UserAPI.get("/sitemap");

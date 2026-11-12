@@ -1,3 +1,4 @@
+import { cache } from "react";
 import UserAPI from "@/helper/api";
 
 // =====================================================
@@ -108,16 +109,16 @@ export const createMetadata = ({
 /**
  * Fetches default city homepage data with fallback slug fetching
  */
-export const fetchHomePageForDefaultCity = async () => {
+export const fetchHomePageForDefaultCity = cache(async () => {
+  let city = null;
   try {
     const citiesResponse = await UserAPI.get("/cities/active-cities");
     const citiesData = unwrapData(citiesResponse);
 
-    const cities = Array.isArray(citiesData)
-      ? citiesData
-      : citiesData?.cities || [];
+    const list = citiesData?.cities ?? citiesData;
+    const cities = Array.isArray(list) ? list.filter(Boolean) : [];
 
-    const city = cities.find((item) => item?.active !== false) || cities[0] || null;
+    city = cities.find((item) => item.active !== false) || cities[0] || null;
 
     // 1. Try location-based homepage first
     if (city?._id || city?.id) {
@@ -129,8 +130,8 @@ export const fetchHomePageForDefaultCity = async () => {
         if (homeData && homeData.hasHomepage !== false && homeData.basicInfo) {
           return { city, data: homeData };
         }
-      } catch (cityError) {
-        // Fallback silently to default homepage endpoint
+      } catch {
+        // The API client logs the failure. Continue to the default homepage.
       }
     }
 
@@ -152,7 +153,7 @@ export const fetchHomePageForDefaultCity = async () => {
         const fullHomeResponse = await UserAPI.get(`/pages/slug/${slug}`);
         const fullData = unwrapData(fullHomeResponse);
 
-        if (fullData) {
+        if (fullData?.basicInfo) {
           return { city, data: fullData };
         }
       } catch (fullFetchError) {
@@ -163,16 +164,16 @@ export const fetchHomePageForDefaultCity = async () => {
       }
     }
 
-    return { city, data: homepageSummary };
+    return { city, data: homepageSummary?.basicInfo ? homepageSummary : null };
   } catch (error) {
     console.error("Homepage fetch failed:", {
       message: error?.message,
       status: error?.response?.status,
       url: `${error?.config?.baseURL || ""}${error?.config?.url || ""}`,
     });
-    throw error;
+    return { city, data: null };
   }
-};
+});
 
 /**
  * Fetches Service Page content by Slug

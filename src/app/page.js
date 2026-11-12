@@ -8,7 +8,7 @@ import {
 // Define the base site URL directly here
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://phozt.com";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const { city, data } = await fetchHomePageForDefaultCity();
@@ -41,13 +41,6 @@ export async function generateMetadata() {
 
 export default async function Page() {
   const { city, data } = await fetchHomePageForDefaultCity();
-
-  console.log(
-    "SSR DATA:",
-    data?.reviews?.length,
-    data?.faqs?.length,
-    data?.basicInfo?.pageTitle
-  );
 
   return <Home initialCity={city} initialData={data} />;
 }

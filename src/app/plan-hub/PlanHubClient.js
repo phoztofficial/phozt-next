@@ -594,6 +594,7 @@ function FaqAccordionItem({ question, answer, isOpen, onToggle }) {
 
 export default function PlanHubClient() {
   const [cities, setCities] = useState([]);
+  const [cityStatus, setCityStatus] = useState("loading");
   const [isLeadFormOpen, setIsLeadFormOpen] = useState(false);
   const [prefillService, setPrefillService] = useState("");
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
@@ -605,6 +606,9 @@ export default function PlanHubClient() {
       try {
         const res = await apiGetPublicActiveCities();
         const body = res?.data ?? res;
+        if (body?.success === false) {
+          throw new Error("Active cities request was unsuccessful");
+        }
 
         const list = Array.isArray(body?.data)
           ? body.data
@@ -612,7 +616,7 @@ export default function PlanHubClient() {
           ? body
           : [];
 
-        const formattedCities = list.map((city) => ({
+        const formattedCities = list.filter((city) => city?._id && city.cityName).map((city) => ({
           id: city._id,
           name: city.cityName,
           logo: city.cityImage || null,
@@ -622,11 +626,12 @@ export default function PlanHubClient() {
 
         if (mounted) {
           setCities(formattedCities);
+          setCityStatus("loaded");
         }
       } catch (err) {
-        console.error("Failed to load active cities:", err);
+        console.error("Failed to load active cities:", err?.message);
         if (mounted) {
-          setCities([]);
+          setCityStatus("unavailable");
         }
       }
     };
@@ -844,6 +849,13 @@ export default function PlanHubClient() {
               </div>
             </div>
           </section>
+        )}
+        {visibleCities.length === 0 && (
+          <p role="status" className="px-4 py-8 text-center text-sm text-slate-500">
+            {cityStatus === "loading" && "Loading cities…"}
+            {cityStatus === "unavailable" && "We couldn’t load cities right now. Please check back soon."}
+            {cityStatus === "loaded" && "No cities are available right now."}
+          </p>
         )}
 
         {/* FAQS */}

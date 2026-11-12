@@ -1,6 +1,6 @@
 # Phozt Next Project Context
 
-Last updated: 2026-06-08
+Last updated: 2026-11-12
 
 This file is the durable working map for Codex and future contributors. Read it before making changes, then update it whenever code changes alter routes, data flow, APIs, UI structure, conventions, or build behavior.
 
@@ -31,6 +31,8 @@ Scripts:
 - `npm run start` starts the production server
 - `npm run lint` runs ESLint
 
+Production prerendering does not query the Phozt API. The homepage, locations, sitemap, and site icon resolve API data at request time. Plan Hub prerenders its shell and fetches cities in the browser.
+
 Docker:
 
 - Multi-stage Node 22 Alpine build in `Dockerfile`
@@ -46,6 +48,7 @@ Root layout: `src/app/layout.js`
 - Renders `PrimaryFooter` below page content
 - `SecondaryFooter` is imported but currently commented out
 - Exports default site metadata through `createMetadata`
+- References `/site-icon` for the configured favicon. The route falls back to the bundled logo during outages and retries on later requests.
 
 Providers: `src/components/Providers.jsx`
 
@@ -96,7 +99,7 @@ Special routes:
 
 ### API Wrapper
 
-All public API helpers live in `src/helper/api.js`. The file exports many narrow helpers plus the default `UserAPI` Axios instance.
+All public API helpers live in `src/helper/api.js`. The file exports many narrow helpers plus the default `UserAPI` Axios instance. GET requests default to an eight-second timeout.
 
 Important endpoint groups:
 
@@ -176,6 +179,7 @@ Files:
 Behavior:
 
 - Server fetches default active city and initial homepage data for metadata and first render
+- Metadata and the page share a request-scoped homepage lookup. If data is unavailable, metadata uses its existing defaults and the homepage shows an availability message.
 - Client listens to selected city changes through `CityContext`
 - Fetches `apiGetHomePageByLocation(effectiveCity._id)` when needed
 - Shows an LCP logo preloader on first load, with a 4 second safety timer
@@ -334,7 +338,6 @@ Favicons and web manifest assets also exist under `src/app`.
 - Homepage and service pages use initial server data but can refetch on the client.
 - Lead/OTP code is duplicated across multiple components.
 - Some placeholders are present but inactive, such as filters in `Service.js`, `HydrationManager.js`, and `LazyLoader.js`.
-- `src/lib/seo.js` currently logs `homePayload` during homepage SEO fetch.
 - Article content is rendered as HTML, so backend content sanitation matters.
 - The route `/{slugUrl}` is broad and can catch many paths; static routes under `src/app` take priority, but new top-level route names should be chosen carefully.
 

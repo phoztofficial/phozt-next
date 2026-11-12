@@ -23,12 +23,6 @@ const inter = Inter({
   adjustFontFallback: true,
 });
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  "https://phozt.com/api";
-
-const FALLBACK_ICON = "/logo.png";
-
 export const viewport = {
   width: "device-width",
   initialScale: 1,
@@ -37,121 +31,70 @@ export const viewport = {
   colorScheme: "light",
 };
 
-async function getSiteIcon() {
-  try {
-    const res = await fetch(
-      `${API_BASE_URL}/header/header`,
-      {
-        next: {
-          revalidate: 3600,
-        },
-      }
-    );
-
-    if (!res.ok) {
-      return {
-        siteIcon: FALLBACK_ICON,
-        version: "",
-      };
-    }
-
-    const json = await res.json();
-
-    return {
-      siteIcon:
-        json?.data?.logoSettings?.siteIcon ||
-        FALLBACK_ICON,
-
-      version:
-        json?.data?.updatedAt || "",
-    };
-  } catch (error) {
-    if (process.env.NODE_ENV === "development") {
-      console.error(error);
-    }
-
-    return {
-      siteIcon: FALLBACK_ICON,
-      version: "",
-    };
-  }
-}
-
-export async function generateMetadata() {
-  const { siteIcon, version } =
-    await getSiteIcon();
-
-  return {
-    ...createMetadata({
-      title: {
-        default: DEFAULT_TITLE,
-        template: `%s | ${SITE_NAME}`,
-      },
-
-      description: DEFAULT_DESCRIPTION,
-
-      keywords: DEFAULT_KEYWORDS,
-
-      path: "/",
-    }),
-
-    applicationName: SITE_NAME,
-
-    creator: SITE_NAME,
-
-    publisher: SITE_NAME,
-
-    category: "Photography Services",
-
-    metadataBase: new URL(SITE_URL),
-
-    alternates: {
-      canonical: SITE_URL,
+export const metadata = {
+  ...createMetadata({
+    title: {
+      default: DEFAULT_TITLE,
+      template: `%s | ${SITE_NAME}`,
     },
 
-    authors: [
+    description: DEFAULT_DESCRIPTION,
+
+    keywords: DEFAULT_KEYWORDS,
+
+    path: "/",
+  }),
+
+  applicationName: SITE_NAME,
+
+  creator: SITE_NAME,
+
+  publisher: SITE_NAME,
+
+  category: "Photography Services",
+
+  metadataBase: new URL(SITE_URL),
+
+  alternates: {
+    canonical: SITE_URL,
+  },
+
+  authors: [
+    {
+      name: SITE_NAME,
+      url: SITE_URL,
+    },
+  ],
+
+  verification: {
+    other: {
+      "msvalidate.01":
+        "8F204515093CA110A416E68A551D1CE7",
+    },
+  },
+
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+    },
+  },
+
+  icons: {
+    icon: [
       {
-        name: SITE_NAME,
-        url: SITE_URL,
+        url: "/site-icon",
+        type: "image/png",
       },
     ],
 
-    verification: {
-      other: {
-        "msvalidate.01":
-          "8F204515093CA110A416E68A551D1CE7",
-      },
-    },
+    shortcut: "/site-icon",
 
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-      },
-    },
-
-    icons: {
-      icon: [
-        {
-          url: `${siteIcon}?v=${encodeURIComponent(
-            version
-          )}`,
-          type: "image/png",
-        },
-      ],
-
-      shortcut: `${siteIcon}?v=${encodeURIComponent(
-        version
-      )}`,
-
-      apple: `${siteIcon}?v=${encodeURIComponent(
-        version
-      )}`,
-    },
-  };
-}
+    apple: "/site-icon",
+  },
+};
 
 export default function RootLayout({
   children,
