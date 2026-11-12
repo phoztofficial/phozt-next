@@ -417,7 +417,7 @@ function Home({
           metaDescription,
 
         url:
-          'https://phozt.com',
+          'https://www.phozt.com',
 
         defaultType:
           'LocalBusiness',

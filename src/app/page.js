@@ -3,10 +3,8 @@ import {
   createMetadata,
   fetchHomePageForDefaultCity,
   DEFAULT_DESCRIPTION,
+  SITE_URL,
 } from "@/lib/seo";
-
-// Define the base site URL directly here
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://phozt.com";
 
 export const dynamic = "force-dynamic";
 

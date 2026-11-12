@@ -5,7 +5,7 @@ export const metadata = {
   description:
     "Learn photography, videography, editing, makeup, event management and decoration with Phozt. Get practical training, industry mentors and course certificates.",
   alternates: {
-    canonical: "https://phozt.com/learn",
+    canonical: "/learn",
   },
 };
 

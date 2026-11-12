@@ -43,19 +43,7 @@ const Breadcrumbs = ({
     return null;
   }
 
-  /* =========================================================
-     SITE URL
-     
-     Canonical domain:
-     https://phozt.com
-
-     Environment variable can override it, but the fallback
-     is always phozt.com — NOT www.phozt.com.
-  ========================================================= */
-
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "https://phozt.com";
+  const siteUrl = "https://www.phozt.com";
 
   /* =========================================================
      BUILD BREADCRUMB TRAIL

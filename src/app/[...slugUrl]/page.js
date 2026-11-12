@@ -10,14 +10,12 @@ import {
   apiGetPublicActiveCities,
 } from "@/helper/api";
 
+import { SITE_URL } from "@/lib/seo";
 import Service from "@/views/Service";
 import PackageDetailPage from "@/components/PackageDetailPage";
 import Breadcrumbs from "@/components/Breadcrumbs";
 
 export const revalidate = 60;
-
-const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://phozt.com";
 
 const DEFAULT_DESCRIPTION =
   "Create memories that last a lifetime with Phozt. Explore professional event planning, photography, videography, decoration, and other services.";
@@ -98,10 +96,19 @@ function buildFullUrl(url) {
   const normalized = normalizeLinkedUrl(url);
 
   if (!normalized) {
-    return BASE_URL;
+    return SITE_URL;
   }
 
-  return `${BASE_URL}/${normalized}`;
+  return `${SITE_URL}/${normalized}`;
+}
+
+function resolveCanonicalUrl(canonicalUrl, slugUrl) {
+  if (!canonicalUrl) return buildFullUrl(slugUrl);
+
+  return canonicalUrl.replace(
+    /^https?:\/\/(?:www\.)?phozt\.com(?=[:/?#]|$)(?::\d+)?/i,
+    SITE_URL
+  );
 }
 
 /* =========================================================
@@ -759,7 +766,7 @@ export async function generateMetadata({ params }) {
       packageData?.subServiceDescription ||
       "";
 
-    const canonical = packageData?.seo?.canonicalUrl || buildFullUrl(slugUrl);
+    const canonical = resolveCanonicalUrl(packageData?.seo?.canonicalUrl, slugUrl);
 
     return {
       title,
@@ -789,7 +796,7 @@ export async function generateMetadata({ params }) {
       return {};
     }
 
-    const canonical = data?.seo?.canonicalUrl || buildFullUrl(slugUrl);
+    const canonical = resolveCanonicalUrl(data?.seo?.canonicalUrl, slugUrl);
 
     const title =
       data?.seo?.metaTitle || data?.basicInfo?.pageTitle || "Phozt";

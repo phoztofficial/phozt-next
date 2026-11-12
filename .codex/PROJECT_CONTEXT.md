@@ -120,7 +120,8 @@ Important endpoint groups:
 
 SEO helpers live in `src/lib/seo.js`.
 
-- `SITE_URL`: `https://phozt.com`
+- `SITE_URL`: `https://www.phozt.com` for metadata, robots.txt, and sitemap URLs
+- Nginx redirects the apex domain to www with HTTP 301
 - `SITE_NAME`: `Phozt`
 - `createMetadata` builds canonical, robots, Open Graph, and Twitter metadata
 - `fetchHomePageForDefaultCity` fetches active cities, chooses the first active city, then fetches the homepage by location

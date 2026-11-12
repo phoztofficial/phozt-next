@@ -312,7 +312,7 @@ export default function ServiceDynamic({
     [dedupedPackages, selectedCity]
   );
 
-  const canonicalUrl = `https://phozt.com/${basicInfo?.slugUrl || slugUrl || ''}`;
+  const canonicalUrl = `https://www.phozt.com/${basicInfo?.slugUrl || slugUrl || ''}`;
   const metaDescription = seo?.metaDescription || `Find the best ${basicInfo?.pageTitle || 'Service'}`;
 
   const showSubServiceHero = useMemo(
