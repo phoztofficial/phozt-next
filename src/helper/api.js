@@ -7,7 +7,7 @@ import axios from "axios";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ||
-  "https://phozt.com/api";
+  "https://backend.phozt.com";
 
 /* =========================================================
    AXIOS INSTANCE
@@ -37,6 +37,7 @@ if (process.env.NODE_ENV === "development") {
     process.env.NEXT_PUBLIC_API_URL
   );
 }
+
 
 /* =========================================================
    REQUEST LOGGER
