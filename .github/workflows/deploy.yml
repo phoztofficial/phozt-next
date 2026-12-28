@@ -40,9 +40,18 @@ jobs:
           NEXT_PUBLIC_IMAGE_BASE_URL: ${{ secrets.NEXT_PUBLIC_IMAGE_BASE_URL }}
         run: |
           set -euo pipefail
-          test -n "$NEXT_PUBLIC_API_URL"
-          test -n "$NEXT_PUBLIC_IMAGE_BASE_URL"
-          test "$(uname -m)" = "aarch64"
+          if [ -z "$NEXT_PUBLIC_API_URL" ]; then
+            echo "::error::Repository secret NEXT_PUBLIC_API_URL is missing or empty (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          if [ -z "$NEXT_PUBLIC_IMAGE_BASE_URL" ]; then
+            echo "::error::Repository secret NEXT_PUBLIC_IMAGE_BASE_URL is missing or empty (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          if [ "$(uname -m)" != "aarch64" ]; then
+            echo "::error::This job must run on an ARM64 runner (ubuntu-24.04-arm), got $(uname -m)."
+            exit 1
+          fi
 
           docker build \
             --platform linux/arm64 \
