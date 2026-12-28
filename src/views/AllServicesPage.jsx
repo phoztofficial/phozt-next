@@ -1,4 +1,5 @@
 'use client';
+import { resolveImageUrl } from "../helper/imageUrl";
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -88,7 +89,7 @@ const AllServicesPage = () => {
      
       <section className="relative w-full h-[50vh] md:h-[60vh] lg:h-[85vh] xl:h-[95vh]">
         <img
-          src={heroImage}
+          src={resolveImageUrl(heroImage)}
           alt={service.title}
           loading="eager"
           fetchPriority="high"
@@ -122,7 +123,7 @@ const AllServicesPage = () => {
               >
                 <div className="overflow-hidden">
                   <img
-                    src={subService.image}
+                    src={resolveImageUrl(subService.image)}
                     alt={subService.title}
                     loading="lazy"
                     decoding="async"

@@ -1,4 +1,5 @@
 'use client';
+import { resolveImageUrl } from "../helper/imageUrl";
 
 import React, { memo } from 'react';
 import Image from 'next/image';
@@ -33,7 +34,7 @@ function OtherServices() {
             >
               <div className="relative w-7 h-7 sm:w-16 sm:h-16 mb-1.5 sm:mb-6">
                 <Image
-                  src={service.image}
+                  src={resolveImageUrl(service.image)}
                   alt={`${service.name} icon`}
                   fill
                   sizes="(max-width: 640px) 28px, 64px"

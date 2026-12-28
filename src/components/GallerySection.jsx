@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../helper/imageUrl";
 // src/components/GallerySection.jsx
 "use client";
 
@@ -155,7 +156,7 @@ export default function GallerySection({
                   */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={imageUrl}
+                    src={resolveImageUrl(imageUrl)}
                     alt={altText}
                     loading="lazy"
                     decoding="async"

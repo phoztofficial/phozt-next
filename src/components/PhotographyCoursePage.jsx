@@ -1,4 +1,5 @@
 "use client";
+import { resolveImageUrl } from "../helper/imageUrl";
 
 import React, { useState } from "react";
 import Image from "next/image";
@@ -56,7 +57,7 @@ function SoftwareBadges() {
           className="group relative flex items-center justify-center flex-shrink-0"
         >
           <Image
-            src={software.src}
+            src={resolveImageUrl(software.src)}
             alt={software.name}
             width={software.width}
             height={software.height}

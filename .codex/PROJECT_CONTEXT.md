@@ -10,7 +10,7 @@ Phozt is a public-facing photography services marketplace built with Next.js App
 
 The site is frontend-only in this repository and depends on the Phozt API. The main API base URL is configured in `src/helper/api.js`:
 
-- `NEXT_PUBLIC_API_URL`, falling back to `https://phozt.com/api`
+- `NEXT_PUBLIC_API_URL`, falling back to `https://backend.phozt.com`
 - API calls are made through a shared Axios instance named `UserAPI`
 
 ## Tech Stack

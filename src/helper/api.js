@@ -370,10 +370,10 @@ export const apiGetSubservicesByService = (
 
 /*
   Backend:
-  app.use("/api/servicepages", servicePageRoutes)
+  app.use("/servicepages", servicePageRoutes)
 
   Example:
-  GET /api/servicepages/slug/event-management
+  GET /servicepages/slug/event-management
 */
 
 export const apiGetServicePageBySlugUrl = (
@@ -528,11 +528,11 @@ export const apiGetSubServicesByNavigation = (
 
   This endpoint assumes the backend has a public route:
 
-  GET /api/subservices/slug/:slugUrl
+  GET /subservices/slug/:slugUrl
 
   Example:
 
-  GET /api/subservices/slug/premium-wedding-photography
+  GET /subservices/slug/premium-wedding-photography
 
   The backend should search by:
 
@@ -703,7 +703,7 @@ export const apiResolveSubServiceBySlug =
 /*
   NOTE:
   Keep these APIs only if your backend actually has
-  /api/packages routes.
+  /packages routes.
 */
 
 export const apiGetPackageBySlugUrl = (

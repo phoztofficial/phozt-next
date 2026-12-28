@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../../helper/imageUrl";
 // [FRONTEND] phozt-next/src/app/locations/page.js
 
 import Link from "next/link";
@@ -54,7 +55,7 @@ function CityCard({ name, logo, proCount, totalLocalAreas }) {
       <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full border border-slate-200 shadow-sm overflow-hidden bg-slate-50 flex items-center justify-center">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={logo} alt={name} className="w-full h-full object-cover" loading="lazy" />
+          <img src={resolveImageUrl(logo)} alt={name} className="w-full h-full object-cover" loading="lazy" />
         ) : (
           <span className="text-xl sm:text-2xl font-bold text-slate-300">{initial}</span>
         )}

@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../helper/imageUrl";
 import React from "react";
 import { useSlug } from "../context/SlugContext";
 
@@ -35,7 +36,7 @@ const PopularEvents = ({ blocks = [] }) => {
               {/* Image */}
               <div className="relative overflow-hidden h-64">
                 <img
-                  src={block.imageUrl}
+                  src={resolveImageUrl(block.imageUrl)}
                   alt={block.serviceName}
                   loading="lazy"
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"

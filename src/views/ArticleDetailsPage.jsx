@@ -1,4 +1,5 @@
 'use client';
+import { resolveImageUrl } from "../helper/imageUrl";
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -129,7 +130,7 @@ return (
       {article.featuredImages?.length > 0 && (
         <div className="overflow-hidden rounded-xl sm:rounded-2xl shadow-lg mb-6 sm:mb-10">
           <img
-            src={optimizedImageUrl(article.featuredImages[0], 900)}
+            src={resolveImageUrl(optimizedImageUrl(article.featuredImages[0], 900))}
             srcSet={`
               ${optimizedImageUrl(article.featuredImages[0], 500)} 500w,
               ${optimizedImageUrl(article.featuredImages[0], 900)} 900w,

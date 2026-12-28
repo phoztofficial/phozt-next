@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../../../helper/imageUrl";
 import { createMetadata, fetchArticle } from "@/lib/seo";
 import { Calendar, Eye, Tag, ArrowLeft, MapPin } from "lucide-react";
 import Link from "next/link";
@@ -72,7 +73,7 @@ export default async function Page({ params }) {
         {heroImage && (
           <div className="mb-6 sm:mb-10 overflow-hidden rounded-xl sm:rounded-2xl shadow">
             <img
-              src={optimizedImageUrl(heroImage, 900)}
+              src={resolveImageUrl(optimizedImageUrl(heroImage, 900))}
               srcSet={`
                 ${optimizedImageUrl(heroImage, 500)} 500w,
                 ${optimizedImageUrl(heroImage, 900)} 900w,

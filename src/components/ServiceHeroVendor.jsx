@@ -1,4 +1,5 @@
 "use client";
+import { resolveImageUrl } from "../helper/imageUrl";
 
 import React, { useState, useEffect } from "react";
 import { useRouter, useParams } from 'next/navigation';
@@ -232,7 +233,7 @@ export default function VendorDetailPage({ vendorSlug: propVendorSlug, initialDa
             {vendor.portfolioImages && vendor.portfolioImages.length > 0 ? (
               <>
                 <img
-                  src={currentImage}
+                  src={resolveImageUrl(currentImage)}
                   alt={`${vendor.studioName} - Image ${currentImageIndex + 1}`}
                   loading="eager"
                   fetchPriority="high"
@@ -305,7 +306,7 @@ export default function VendorDetailPage({ vendorSlug: propVendorSlug, initialDa
                     }`}
                 >
                   <img
-                    src={image}
+                    src={resolveImageUrl(image)}
                     alt={`Thumbnail ${index + 1}`}
                     loading="lazy"
                     decoding="async"
@@ -494,7 +495,7 @@ export default function VendorDetailPage({ vendorSlug: propVendorSlug, initialDa
                       <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 bg-gray-200">
                         {relatedVendor.portfolioImages && relatedVendor.portfolioImages.length > 0 ? (
                           <img
-                            src={relatedVendor.portfolioImages[0]}
+                            src={resolveImageUrl(relatedVendor.portfolioImages[0])}
                             alt={relatedVendor.studioName}
                             loading="lazy"
                             decoding="async"

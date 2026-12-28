@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../helper/imageUrl";
 import Link from "next/link";
 
 export default function EventPlanningSolutions({
@@ -73,7 +74,7 @@ export default function EventPlanningSolutions({
                   {s.icon ? (
                     typeof s.icon === 'string' && (
                       <img
-                        src={s.icon}
+                        src={resolveImageUrl(s.icon)}
                         alt={s.title || 'Icon'}
                         className="w-10 h-10 object-contain"
                       />

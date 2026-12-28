@@ -1,4 +1,5 @@
 'use client';
+import { resolveImageUrl } from "../helper/imageUrl";
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import Image from 'next/image';
@@ -119,7 +120,7 @@ const title = "Planning Tips, Inspiration & Expert Guides";
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
                   <Image
-                    src={article.imageUrl}
+                    src={resolveImageUrl(article.imageUrl)}
                     alt={article.title || 'Article image'}
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

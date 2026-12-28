@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../../../../helper/imageUrl";
 import React from 'react';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
@@ -6,7 +7,7 @@ import { notFound } from 'next/navigation';
 async function getServicePageData(vendorSlug) {
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080'}/api/pages/service-page?slug=${vendorSlug}`,
+      `${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080'}/pages/service-page?slug=${vendorSlug}`,
       { cache: 'no-store' } // Ensure fresh data on request
     );
 
@@ -53,7 +54,7 @@ export default async function VendorServicePage({ params }) {
           {basicInfo.bannerImage && (
             <div className="relative w-full md:w-80 h-48 rounded-xl overflow-hidden shadow-lg border border-slate-700">
               <Image
-                src={basicInfo.bannerImage}
+                src={resolveImageUrl(basicInfo.bannerImage)}
                 alt={basicInfo.pageTitle || 'Vendor Banner'}
                 fill
                 className="object-cover"

@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../helper/imageUrl";
 import React, { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -241,10 +242,10 @@ useEffect(() => {
                       {vendorImage ? (
                         <>
                           <img
-                            src={optimizedImageUrl(
+                            src={resolveImageUrl(optimizedImageUrl(
                               vendorImage,
                               sectionIndex === 0 && vendorIndex === 0 ? 720 : 560,
-                            )}
+                            ))}
                             alt={vendor.name}
                             loading={sectionIndex === 0 && vendorIndex === 0 ? "eager" : "lazy"}
                             fetchPriority={sectionIndex === 0 && vendorIndex === 0 ? "high" : "low"}

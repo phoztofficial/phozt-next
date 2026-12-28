@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../helper/imageUrl";
 // [CLIENT] /Users/personal/Desktop/phozt-next/phozt-next/src/components/MentorsSection.jsx
 'use client';
 
@@ -50,7 +51,7 @@ export default function MentorsSection({ mentors = [] }) {
             <div key={mentor._id} className="flex items-start gap-4">
               {mentor.avatarUrl ? (
                 <img
-                  src={mentor.avatarUrl}
+                  src={resolveImageUrl(mentor.avatarUrl)}
                   alt={mentor.name}
                   className="w-14 h-14 rounded-full object-cover flex-shrink-0"
                 />

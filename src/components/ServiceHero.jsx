@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../helper/imageUrl";
 /* eslint-disable @next/next/no-img-element -- The service hero uses an explicit Cloudinary srcset. */
 import React, { useState, useRef, useEffect } from 'react';
 import { toast } from 'react-toastify';
@@ -336,7 +337,7 @@ const ServiceHero = ({ serviceData }) => {
         {basicInfo?.bannerImage ? (
           <div className="absolute inset-0">
             <img
-              src={heroImageSrc}
+              src={resolveImageUrl(heroImageSrc)}
               srcSet={heroImageSrcSet}
               sizes="100vw"
               alt=""

@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../helper/imageUrl";
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast, ToastContainer } from 'react-toastify';
@@ -492,7 +493,7 @@ const FinestVendors = ({ vendors }) => {
                       {vendorImage ? (
                         <>
                           <img
-                            src={vendorImage}
+                            src={resolveImageUrl(vendorImage)}
                             alt={vendor.name}
                             loading="lazy"
                             decoding="async"

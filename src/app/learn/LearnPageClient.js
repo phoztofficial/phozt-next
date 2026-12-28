@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../../helper/imageUrl";
 // [FRONTEND] phozt-next/src/app/learn/LearnPageClient.js
 
 "use client";
@@ -525,7 +526,7 @@ function CategoryTile({ icon: Icon, label, image, gradient, offset }) {
     <div className={`flex flex-col items-center text-center ${offset}`}>
       {image ? (
         <div className="w-16 h-16 xs:w-20 xs:h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-xl sm:rounded-2xl overflow-hidden shadow-lg shadow-black/10 relative">
-          <Image src={image} alt={label} fill className="object-cover" />
+          <Image src={resolveImageUrl(image)} alt={label} fill className="object-cover" />
         </div>
       ) : (
         <div
@@ -550,7 +551,7 @@ function WhyLearnCard({ image, title, description }) {
   return (
     <div className="w-full bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-8 text-center">
       <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-white flex items-center justify-center mx-auto relative overflow-hidden">
-        <Image src={image} alt={title} fill className="object-contain p-2" />
+        <Image src={resolveImageUrl(image)} alt={title} fill className="object-contain p-2" />
       </div>
 
       <h3 className="mt-4 sm:mt-5 font-bold text-slate-900 text-base sm:text-lg">

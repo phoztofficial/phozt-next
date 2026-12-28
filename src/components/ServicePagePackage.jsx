@@ -11,8 +11,8 @@ export default function ServicePagePackages({ slugUrl, selectedCityId }) {
 
   useEffect(() => {
     const url = selectedCityId
-      ? `/api/servicepages/slug/${slugUrl}?cityId=${selectedCityId}`
-      : `/api/servicepages/slug/${slugUrl}`;
+      ? `/servicepages/slug/${slugUrl}?cityId=${selectedCityId}`
+      : `/servicepages/slug/${slugUrl}`;
 
     axios.get(url).then((res) => setPageData(res.data?.data));
   }, [slugUrl, selectedCityId]); // re-fetch (re-resolve URLs) whenever city changes

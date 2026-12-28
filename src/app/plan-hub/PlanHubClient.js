@@ -1,4 +1,5 @@
 "use client";
+import { resolveImageUrl } from "../../helper/imageUrl";
 
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
@@ -512,7 +513,7 @@ function CityCard({ name, logo, proCount }) {
       <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-28 md:h-28 rounded-full border border-slate-200 shadow-sm overflow-hidden bg-slate-50 flex items-center justify-center">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={logo} alt={name} className="w-full h-full object-cover" loading="lazy" />
+          <img src={resolveImageUrl(logo)} alt={name} className="w-full h-full object-cover" loading="lazy" />
         ) : (
           <span className="text-lg sm:text-xl md:text-2xl font-bold text-slate-300">
             {initial}

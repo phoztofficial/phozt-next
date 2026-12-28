@@ -1,3 +1,4 @@
+import { resolveImageUrl } from "../helper/imageUrl";
 // [CLIENT] /phozt-next/src/views/Home.js
 
 'use client';
@@ -512,9 +513,9 @@ function Home({
                 >
                   {block.imageUrl && (
                     <Image
-                      src={
+                      src={resolveImageUrl(
                         block.imageUrl
-                      }
+                      )}
                       alt={
                         block.serviceName ||
                         'Service'

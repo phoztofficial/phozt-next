@@ -1,4 +1,5 @@
 "use client";
+import { resolveImageUrl } from "../helper/imageUrl";
 
 import React, { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
@@ -37,7 +38,7 @@ const ReviewsSlider = dynamic(
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ||
-  "https://phozt.com/api";
+  "https://backend.phozt.com";
 
 /* =========================================================
    PACKAGE DETAIL PAGE
@@ -925,7 +926,7 @@ const handleSubmit = async e => {
 
             {basicInfo?.bannerImage && (
               <img
-                src={basicInfo.bannerImage}
+                src={resolveImageUrl(basicInfo.bannerImage)}
                 alt={title}
                 className="w-full h-56 sm:h-72 md:h-80 object-cover rounded-2xl mb-6"
               />
@@ -1438,9 +1439,9 @@ const handleSubmit = async e => {
 
                           {article.image ? (
                             <img
-                              src={
+                              src={resolveImageUrl(
                                 article.image
-                              }
+                              )}
                               alt={
                                 article.title ||
                                 "Article image"
@@ -1888,9 +1889,9 @@ const handleSubmit = async e => {
                       <div className="mt-6">
 
                         <img
-                          src={
+                          src={resolveImageUrl(
                             section.image
-                          }
+                          )}
                           alt={
                             section?.heading ||
                             title

@@ -1,4 +1,5 @@
 'use client';
+import { resolveImageUrl } from "../../helper/imageUrl";
 
 import React, { useEffect, useState } from 'react';
 import { apiGetPublicActiveCities } from '../../helper/api';
@@ -84,7 +85,7 @@ const CityCard = ({ city }) => {
       <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-white/10 ring-1 ring-[#FF9500]/50 flex items-center justify-center">
         {city.cityImage ? (
           <img
-            src={city.cityImage}
+            src={resolveImageUrl(city.cityImage)}
             alt={city.cityName || 'City'}
             className="w-full h-full object-cover"
           />

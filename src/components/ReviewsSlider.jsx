@@ -1,4 +1,5 @@
 'use client';
+import { resolveImageUrl } from "../helper/imageUrl";
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import './ReviewsSlider.css';
@@ -10,7 +11,7 @@ const AvatarCircle = ({ name, imageUrl }) => {
   if (imageUrl) {
     return (
       <img
-        src={imageUrl}
+        src={resolveImageUrl(imageUrl)}
         alt={name || 'User'}
         className="avatar-image"
       />

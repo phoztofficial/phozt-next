@@ -1,4 +1,5 @@
 'use client';
+import { resolveImageUrl } from "../helper/imageUrl";
 
 import React, { useState } from 'react';
 import Image from 'next/image';
@@ -112,12 +113,12 @@ export default function EventSubServices({
 
                       <div className="relative w-10 h-10 sm:w-12 sm:h-12 shrink-0">
                         <Image
-                          src={
+                          src={resolveImageUrl(
                             service.icon ||
                             service.image ||
                             service.subServiceImage ||
                             DEFAULT_ICON
-                          }
+                          )}
                           alt={serviceLabel}
                           fill
                           className="object-contain"

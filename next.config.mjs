@@ -1,4 +1,23 @@
 // [FRONTEND] next.config.mjs
+// Allows next/image to load from the host in NEXT_PUBLIC_IMAGE_BASE_URL.
+function imageBaseRemotePatterns() {
+  const base = process.env.NEXT_PUBLIC_IMAGE_BASE_URL;
+  if (!base) return [];
+
+  try {
+    const url = new URL(base);
+    return [
+      {
+        protocol: url.protocol.replace(":", ""),
+        hostname: url.hostname,
+      },
+    ];
+  } catch {
+    console.warn("NEXT_PUBLIC_IMAGE_BASE_URL is not a valid URL:", base);
+    return [];
+  }
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactCompiler: true,
@@ -46,10 +65,13 @@ const nextConfig = {
     ],
 
     remotePatterns: [
+      // Legacy images still served from Cloudinary.
       {
         protocol: "https",
         hostname: "res.cloudinary.com",
       },
+      // Current images: the S3 bucket / CDN host from NEXT_PUBLIC_IMAGE_BASE_URL.
+      ...imageBaseRemotePatterns(),
     ],
   },
 
