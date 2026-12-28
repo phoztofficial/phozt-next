@@ -1,68 +1,80 @@
+// [FRONTEND] src/components/headerTwo.jsx
 "use client";
-import { resolveImageUrl } from "../helper/imageUrl";
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { apiGetPublicHeader } from "../helper/api";
 
-// Dynamic import — same pattern as ServicePackages, keeps modal JS out of initial bundle
+// Keeps modal JS out of the initial bundle
 const LeadFormModal = dynamic(() => import("./LeadFormModal"), {
   ssr: false,
 });
 
-const DEFAULT_NAV_LINKS = [
-  { label: "Event Management", href: "/event-management", active: true },
-  { label: "Photography", href: "/photography", active: true },
-  { label: "Makeup Artist", href: "/make-up", active: true },
-  { label: "Decoration", href: "/decoration", active: true },
-  { label: "Plan Hub", href: "/plan-hub", active: true },
-  { label: "Learn", href: "/learn", active: true },
+const NAV_LINKS = [
+  { label: "Premium-Wedding", href: "/event-management" },
+  { label: "Photography", href: "/photography" },
+  { label: "Makeup", href: "/make-up" },
+  { label: "Decoration", href: "/decoration" },
+  { label: "Learn", href: "/learn" },
 ];
 
+const FALLBACK_LOGO = "/phozticon.webp";
+
+const MEDIA_BASE = (
+  process.env.NEXT_PUBLIC_MEDIA_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  ""
+).replace(/\/$/, "");
+
+// Turns "header/logo/abc.png" from the admin into a full URL
+const getLogoUrl = (path) => {
+  if (!path) return FALLBACK_LOGO;
+  if (/^(https?:|data:|blob:)/.test(path)) return path;
+  return `${MEDIA_BASE}/${path.replace(/^\//, "")}`;
+};
+
+// Clear "liquid" glass: the photo shows through, with a bright top edge
+const GLASS =
+  "border border-white/30 backdrop-blur-2xl backdrop-saturate-150 " +
+  "bg-[linear-gradient(180deg,rgba(255,255,255,0.20),rgba(255,255,255,0.05)_45%,rgba(255,255,255,0.10)),linear-gradient(rgba(34,20,16,0.38),rgba(34,20,16,0.38))] " +
+  "shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-1px_0_rgba(255,255,255,0.15),0_18px_45px_rgba(20,8,5,0.28)]";
+
+// Warm ivory for the buttons
+const IVORY = "bg-[#fbf6ee] text-[#221410]";
+
 const HeaderTwo = () => {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+
   const [headerData, setHeaderData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [failedLogo, setFailedLogo] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isLeadFormOpen, setIsLeadFormOpen] = useState(false);
 
-  const startupRef = useRef(null);
-
   useEffect(() => {
-    const run = () => fetchHeader();
+    const fetchHeader = async () => {
+      try {
+        const res = await apiGetPublicHeader();
+        setHeaderData(res.data?.data || res.data || null);
+      } catch (err) {
+        console.error("Header fetch error:", err);
+      }
+    };
 
-    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      startupRef.current = window.requestIdleCallback(run, { timeout: 1200 });
-    } else {
-      startupRef.current = setTimeout(run, 150);
-    }
+    const hasIdle = "requestIdleCallback" in window;
+    const id = hasIdle
+      ? window.requestIdleCallback(fetchHeader, { timeout: 1200 })
+      : window.setTimeout(fetchHeader, 150);
 
     return () => {
-      if (startupRef.current) {
-        if (typeof window !== "undefined" && "cancelIdleCallback" in window) {
-          window.cancelIdleCallback(startupRef.current);
-        } else {
-          clearTimeout(startupRef.current);
-        }
-      }
+      if (hasIdle) window.cancelIdleCallback(id);
+      else window.clearTimeout(id);
     };
   }, []);
 
-  const fetchHeader = async () => {
-    try {
-      setLoading(true);
-      const res = await apiGetPublicHeader();
-      setHeaderData(res.data?.data || res.data || null);
-    } catch (err) {
-      console.error("Header fetch error:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Same handler shape as ServicePackages' handleOpenLeadForm/handleCloseLeadForm.
-  // No package context here, so packageData stays null.
   const handleOpenLeadForm = useCallback(() => {
     setMobileOpen(false);
     setIsLeadFormOpen(true);
@@ -72,111 +84,106 @@ const HeaderTwo = () => {
     setIsLeadFormOpen(false);
   }, []);
 
-  const fallbackLogo = "/phozticon.webp";
-  const logoSrc = headerData?.logoSettings?.siteLogo || fallbackLogo;
+  const logoUrl = getLogoUrl(headerData?.logoSettings?.siteLogo);
+  const logoSrc = logoUrl === failedLogo ? FALLBACK_LOGO : logoUrl;
   const logoAlt = headerData?.logoSettings?.siteTitle || "Phozt";
-  const navLinks = DEFAULT_NAV_LINKS;
 
   return (
     <>
-      <header className="bg-black border-b border-white/10 sticky top-0 z-50">
-        <div className="container mx-auto px-4 md:px-6 h-[72px] flex items-center justify-between gap-4">
-          {/* Logo */}
-          <Link href="/" className="flex items-center group flex-shrink-0">
-            <Image
-              src={resolveImageUrl(logoSrc)}
-              alt={logoAlt}
-              width={150}
-              height={40}
-              priority
-              className="h-10 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90 bg-black rounded-xl"
-            />
-          </Link>
+      {/* Home: floats over the hero. Other pages: sits on a dark cocoa band. */}
+      <header
+        className={`sticky top-0 z-50 px-3 py-3 md:px-6 md:py-4 ${
+          isHome ? "h-[84px] md:h-[104px] -mb-[84px] md:-mb-[104px]" : "bg-[#1c110e]"
+        }`}
+      >
+        <div className="relative mx-auto max-w-[1330px]">
+          <div
+            className={`flex h-[60px] md:h-[72px] items-center justify-between gap-4 rounded-full px-2 md:px-2.5 ${GLASS}`}
+          >
+            <Link
+              href="/"
+              aria-label={`${logoAlt} home`}
+              className="relative h-11 w-11 md:h-[52px] md:w-[52px] flex-shrink-0 overflow-hidden rounded-full border border-white/60 bg-[#fbf6ee]"
+            >
+              <Image
+                src={logoSrc}
+                alt={logoAlt}
+                fill
+                sizes="52px"
+                priority
+                unoptimized
+                onError={() => setFailedLogo(logoUrl)}
+                className="object-contain p-1"
+              />
+            </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1 bg-white/5 border border-white/15 rounded-full px-2 py-[6px]">
-            {navLinks.map((link, idx) =>
-              link.active ? (
+            <nav className="hidden lg:flex items-center gap-2 xl:gap-5">
+              {NAV_LINKS.map((link) => (
                 <Link
-                  key={idx}
+                  key={link.href}
                   href={link.href}
-                  className="text-white/80 hover:text-white hover:bg-white/10 text-sm font-normal px-4 py-2 rounded-full transition-all duration-200 whitespace-nowrap"
+                  aria-current={pathname === link.href ? "page" : undefined}
+                  className="whitespace-nowrap rounded-full px-3 py-2 text-[15px] font-medium tracking-wide text-white/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.35)] transition duration-300 hover:bg-white/15 hover:text-white aria-[current=page]:bg-white/20 aria-[current=page]:text-white"
                 >
                   {link.label}
                 </Link>
-              ) : (
-                <span
-                  key={idx}
-                  className="text-white/80 cursor-default text-sm font-normal px-4 py-2 rounded-full whitespace-nowrap opacity-100"
-                >
-                  {link.label}
+              ))}
+            </nav>
+
+            <div className="flex items-center gap-2 md:gap-3">
+              <button
+                type="button"
+                onClick={handleOpenLeadForm}
+                className={`group hidden sm:inline-flex h-11 md:h-[52px] items-center gap-4 rounded-full pl-6 pr-1.5 text-sm font-semibold shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${IVORY}`}
+              >
+                Contact
+                <span className="flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full bg-[#221410] text-[#fbf6ee] transition-transform duration-300 group-hover:rotate-45">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 17L17 7M8 7h9v9" />
+                  </svg>
                 </span>
-              )
-            )}
-          </nav>
+              </button>
 
-          {/* Right Side */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleOpenLeadForm}
-              className="hidden lg:inline-flex items-center bg-white text-black text-sm font-semibold px-5 py-2.5 rounded-lg hover:bg-gray-100 transition"
-            >
-              Contact Us
-            </button>
-
-            {/* Mobile Button */}
-            <button
-              aria-label={mobileOpen ? "Close menu" : "Open menu"}
-              className="lg:hidden p-[7px] border border-white/20 rounded-lg text-white/70 hover:bg-white/10 transition"
-              onClick={() => setMobileOpen(!mobileOpen)}
-            >
-              {mobileOpen ? (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M18 6L6 18M6 6l12 12" />
+              <button
+                type="button"
+                aria-label={mobileOpen ? "Close menu" : "Open menu"}
+                aria-expanded={mobileOpen}
+                onClick={() => setMobileOpen((open) => !open)}
+                className={`lg:hidden flex h-11 w-11 md:h-[52px] md:w-[52px] items-center justify-center rounded-full shadow-lg ${IVORY}`}
+              >
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" viewBox="0 0 24 24">
+                  <path d={mobileOpen ? "M18 6L6 18M6 6l12 12" : "M4 9h16M4 15h16"} />
                 </svg>
-              ) : (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              )}
-            </button>
+              </button>
+            </div>
           </div>
-        </div>
 
-        {/* Mobile Menu */}
-        {mobileOpen && (
-          <div className="lg:hidden bg-black border-t border-white/10 px-5 pb-6 pt-3">
-            {navLinks.map((link, idx) =>
-              link.active ? (
+          {mobileOpen && (
+            <nav
+              className={`absolute left-0 right-0 top-full mt-2 max-h-[calc(100dvh-110px)] overflow-y-auto rounded-3xl px-5 pb-5 pt-2 lg:hidden ${GLASS}`}
+            >
+              {NAV_LINKS.map((link) => (
                 <Link
-                  key={idx}
+                  key={link.href}
                   href={link.href}
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-between py-3 text-white/80 text-[15px] border-b border-white/10 hover:text-white"
+                  className="block border-b border-white/20 py-3 text-[15px] font-medium text-white"
                 >
                   {link.label}
                 </Link>
-              ) : (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between py-3 text-white/80 text-[15px] border-b border-white/10 cursor-default"
-                >
-                  {link.label}
-                </div>
-              )
-            )}
-
-            <button
-              onClick={handleOpenLeadForm}
-              className="inline-flex items-center mt-5 bg-white text-black text-sm font-semibold px-5 py-2.5 rounded-lg"
-            >
-              Contact Us
-            </button>
-          </div>
-        )}
+              ))}
+              <button
+                type="button"
+                onClick={handleOpenLeadForm}
+                className={`mt-4 w-full rounded-full py-3 text-sm font-semibold sm:hidden ${IVORY}`}
+              >
+                Contact
+              </button>
+            </nav>
+          )}
+        </div>
       </header>
 
-      {/* Same "always mounted, isOpen controls visibility" pattern as ServicePackages */}
       <LeadFormModal
         isOpen={isLeadFormOpen}
         onClose={handleCloseLeadForm}

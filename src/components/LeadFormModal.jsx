@@ -15,45 +15,27 @@ import {
 
 import "react-toastify/dist/ReactToastify.css";
 
-// =====================================================
-// LEAD FORM MODAL
-// =====================================================
+const EMPTY_FORM = {
+  name: "",
+  contact: "",
+  email: "",
+  address: "",
+  requirementDetails: "",
+  eventBudget: "",
+};
 
-const LeadFormModal = ({
-  isOpen,
-  onClose,
-  prefillService,
-}) => {
+const EMPTY_OTP = ["", "", "", "", "", ""];
+
+const LeadFormModal = ({ isOpen, onClose, prefillService }) => {
   const router = useRouter();
 
-  const [formData, setFormData] = useState({
-    name: "",
-    contact: "",
-    email: "",
-    address: "",
-    requirementDetails: "",
-    eventBudget: "",
-  });
-
+  const [formData, setFormData] = useState(EMPTY_FORM);
   const [loading, setLoading] = useState(false);
-
   const [otpLoading, setOtpLoading] = useState(false);
-
   const [showOtpDialog, setShowOtpDialog] = useState(false);
-
-  const [otpValues, setOtpValues] = useState([
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-  ]);
-
+  const [otpValues, setOtpValues] = useState(EMPTY_OTP);
   const [otpTimer, setOtpTimer] = useState(0);
-
   const [canResend, setCanResend] = useState(false);
-
   const [otpPhoneNumber, setOtpPhoneNumber] = useState("");
 
   const inputRefs = [
@@ -65,25 +47,18 @@ const LeadFormModal = ({
     useRef(null),
   ];
 
-  // =====================================================
-  // PREFILL SERVICE FROM SEARCH
-  // =====================================================
-
+  // Prefill service from search
   useEffect(() => {
     if (isOpen && prefillService) {
       setFormData((prev) => ({
         ...prev,
         requirementDetails:
-          prev.requirementDetails ||
-          "Looking for: " + prefillService,
+          prev.requirementDetails || "Looking for: " + prefillService,
       }));
     }
   }, [isOpen, prefillService]);
 
-  // =====================================================
-  // OTP TIMER
-  // =====================================================
-
+  // OTP timer
   useEffect(() => {
     let interval;
 
@@ -94,7 +69,6 @@ const LeadFormModal = ({
             setCanResend(true);
             return 0;
           }
-
           return prev - 1;
         });
       }, 1000);
@@ -103,14 +77,10 @@ const LeadFormModal = ({
     return () => clearInterval(interval);
   }, [otpTimer]);
 
-  // =====================================================
-  // LOCK BACKGROUND SCROLL WHILE MODAL IS OPEN
-  // =====================================================
-
+  // Lock background scroll while modal is open
   useEffect(() => {
     if (isOpen) {
       const originalOverflow = document.body.style.overflow;
-
       document.body.style.overflow = "hidden";
 
       return () => {
@@ -123,30 +93,15 @@ const LeadFormModal = ({
     return null;
   }
 
-  // =====================================================
-  // FORM CHANGE
-  // =====================================================
-
   const handleChange = (e) => {
-    setFormData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  // =====================================================
-  // OTP CHANGE
-  // =====================================================
-
   const handleOtpChange = (index, value) => {
-    if (value && !/^\d+$/.test(value)) {
-      return;
-    }
+    if (value && !/^\d+$/.test(value)) return;
 
     const updated = [...otpValues];
-
     updated[index] = value;
-
     setOtpValues(updated);
 
     if (value && index < 5) {
@@ -154,23 +109,11 @@ const LeadFormModal = ({
     }
   };
 
-  // =====================================================
-  // OTP KEY DOWN
-  // =====================================================
-
   const handleOtpKeyDown = (index, e) => {
-    if (
-      e.key === "Backspace" &&
-      !otpValues[index] &&
-      index > 0
-    ) {
+    if (e.key === "Backspace" && !otpValues[index] && index > 0) {
       inputRefs[index - 1].current?.focus();
     }
   };
-
-  // =====================================================
-  // OTP PASTE
-  // =====================================================
 
   const handleOtpPaste = (e) => {
     e.preventDefault();
@@ -182,302 +125,146 @@ const LeadFormModal = ({
 
     if (pasted) {
       const updated = [...otpValues];
-
       pasted.split("").forEach((digit, index) => {
         updated[index] = digit;
       });
-
       setOtpValues(updated);
-
-      const nextIndex = Math.min(
-        pasted.length,
-        5
-      );
-
-      inputRefs[nextIndex]?.current?.focus();
+      inputRefs[Math.min(pasted.length, 5)]?.current?.focus();
     }
   };
 
-  // =====================================================
-  // RESET OTP DIALOG
-  // =====================================================
-
   const resetOtpDialog = () => {
-    setOtpValues([
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-    ]);
-
+    setOtpValues(EMPTY_OTP);
     setOtpTimer(0);
-
     setCanResend(false);
-
     setOtpPhoneNumber("");
   };
-
-  // =====================================================
-  // SEND OTP
-  // =====================================================
 
   const handleSendOTP = async (phoneNumber) => {
     try {
       setOtpLoading(true);
-
-      const response =
-        await apiSendOTP(phoneNumber);
+      const response = await apiSendOTP(phoneNumber);
 
       if (response?.data?.success) {
-        toast.success(
-          "OTP sent successfully!"
-        );
-
+        toast.success("OTP sent successfully!");
         setOtpTimer(60);
-
         setCanResend(false);
 
         if (
           process.env.NODE_ENV === "development" &&
           response.data.data?.otp
         ) {
-          toast.info(
-            "Dev OTP: " +
-              response.data.data.otp,
-            {
-              autoClose: 10000,
-            }
-          );
+          toast.info("Dev OTP: " + response.data.data.otp, {
+            autoClose: 10000,
+          });
         }
       } else {
-        toast.error(
-          response?.data?.message ||
-            "Failed to send OTP"
-        );
+        toast.error(response?.data?.message || "Failed to send OTP");
       }
     } catch (error) {
-      toast.error(
-        error?.response?.data?.message ||
-          "Failed to send OTP"
-      );
+      toast.error(error?.response?.data?.message || "Failed to send OTP");
     } finally {
       setOtpLoading(false);
     }
   };
-
-  // =====================================================
-  // RESEND OTP
-  // =====================================================
 
   const handleResendOTP = async () => {
-    if (!canResend) {
-      return;
-    }
+    if (!canResend) return;
 
     try {
       setOtpLoading(true);
-
-      const response =
-        await apiResendOTP(
-          otpPhoneNumber
-        );
+      const response = await apiResendOTP(otpPhoneNumber);
 
       if (response?.data?.success) {
-        toast.success(
-          "OTP resent successfully!"
-        );
-
+        toast.success("OTP resent successfully!");
         setOtpTimer(60);
-
         setCanResend(false);
-
-        setOtpValues([
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-        ]);
+        setOtpValues(EMPTY_OTP);
 
         setTimeout(() => {
-          inputRefs[0]
-            ?.current
-            ?.focus();
+          inputRefs[0]?.current?.focus();
         }, 100);
       } else {
-        toast.error(
-          response?.data?.message ||
-            "Failed to resend OTP"
-        );
+        toast.error(response?.data?.message || "Failed to resend OTP");
       }
     } catch (error) {
-      toast.error(
-        error?.response?.data?.message ||
-          "Failed to resend OTP"
-      );
+      toast.error(error?.response?.data?.message || "Failed to resend OTP");
     } finally {
       setOtpLoading(false);
     }
   };
 
-  // =====================================================
-  // VERIFY OTP
-  // =====================================================
-
   const handleOtpSubmit = async () => {
-    const enteredOtp =
-      otpValues.join("");
+    const enteredOtp = otpValues.join("");
 
     if (enteredOtp.length !== 6) {
-      toast.error(
-        "Please enter complete 6-digit OTP"
-      );
-
+      toast.error("Please enter complete 6-digit OTP");
       return;
     }
 
     try {
       setOtpLoading(true);
-
-      const response =
-        await apiVerifyOTP(
-          otpPhoneNumber,
-          enteredOtp
-        );
+      const response = await apiVerifyOTP(otpPhoneNumber, enteredOtp);
 
       if (response?.data?.success) {
-        toast.success(
-          "OTP verified successfully!"
-        );
-
+        toast.success("OTP verified successfully!");
         setShowOtpDialog(false);
-
         resetOtpDialog();
-
         onClose();
-
-        router.push(
-          "/thank-you"
-        );
+        router.push("/thank-you");
       } else {
-        toast.error(
-          response?.data?.message ||
-            "Invalid OTP"
-        );
-
-        setOtpValues([
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-        ]);
+        toast.error(response?.data?.message || "Invalid OTP");
+        setOtpValues(EMPTY_OTP);
       }
     } catch (error) {
       toast.error(
-        error?.response?.data?.message ||
-          "OTP verification failed"
+        error?.response?.data?.message || "OTP verification failed"
       );
     } finally {
       setOtpLoading(false);
     }
   };
-
-  // =====================================================
-  // SUBMIT LEAD
-  // =====================================================
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!/^\d{10}$/.test(formData.contact)) {
-      toast.error(
-        "Please enter valid 10-digit WhatsApp number"
-      );
-
+      toast.error("Please enter valid 10-digit WhatsApp number");
       return;
     }
 
     setLoading(true);
 
     try {
-      const payload = {
+      const response = await apiCreatePublicLead({
         ...formData,
         serviceSlug: "home-page",
-      };
+      });
 
-      const response =
-        await apiCreatePublicLead(
-          payload
-        );
-
-      // =================================================
-      // IMPORTANT:
-      // SUCCESS TOAST WILL APPEAR ONLY WHEN:
-      //
-      // 1. Lead is saved in Admin Portal/database
-      // 2. WhatsApp notification is successfully sent
-      // =================================================
-
+      // Success only when the lead is saved AND WhatsApp is sent
       if (
         response?.data?.success &&
         response?.data?.leadSaved === true &&
         response?.data?.whatsappSent === true
       ) {
-        toast.success(
-          "Query Form Submitted Successfully"
-        );
-
-        setOtpPhoneNumber(
-          formData.contact
-        );
-
-        await handleSendOTP(
-          formData.contact
-        );
-
+        toast.success("Query Form Submitted Successfully");
+        setOtpPhoneNumber(formData.contact);
+        await handleSendOTP(formData.contact);
         setShowOtpDialog(true);
-
-        setFormData({
-          name: "",
-          contact: "",
-          email: "",
-          address: "",
-          requirementDetails: "",
-          eventBudget: "",
-        });
+        setFormData(EMPTY_FORM);
+      } else if (
+        response?.data?.leadSaved === true &&
+        response?.data?.whatsappSent === false
+      ) {
+        toast.error(
+          "Query was saved, but WhatsApp notification could not be sent. Please try again."
+        );
       } else {
-        // Do NOT show the success toaster if
-        // WhatsApp was not successfully sent.
-
-        if (
-          response?.data?.leadSaved === true &&
-          response?.data?.whatsappSent === false
-        ) {
-          toast.error(
-            "Query was saved, but WhatsApp notification could not be sent. Please try again."
-          );
-        } else {
-          toast.error(
-            response?.data?.message ||
-              "Submission failed"
-          );
-        }
+        toast.error(response?.data?.message || "Submission failed");
       }
     } catch (error) {
-      console.error(
-        "Lead submission error:",
-        error
-      );
-
-      toast.error(
-        error?.response?.data?.message ||
-          "Something went wrong"
-      );
+      console.error("Lead submission error:", error);
+      toast.error(error?.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -487,347 +274,131 @@ const LeadFormModal = ({
   // UI
   // =====================================================
 
+  const field = `
+    w-full rounded-lg border border-[#A8843F]/70 bg-[#FFFCF5]
+    px-4 text-sm sm:text-base text-black placeholder:text-black/60
+    outline-none transition [color-scheme:light]
+    focus:border-[#C9A45C] focus:ring-1 focus:ring-[#C9A45C]/60
+  `;
+  const input = `${field} h-11 sm:h-12`;
+
+  const goldButton = `
+    w-full h-11 sm:h-12 rounded-lg
+    bg-gradient-to-r from-[#A8843F] via-[#E6CC8A] to-[#A8843F]
+    text-black text-sm sm:text-base font-semibold tracking-wide
+    flex items-center justify-center gap-2
+    transition hover:brightness-110 disabled:opacity-60
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black
+  `;
+
+  const panel = `
+    w-full rounded-2xl sm:rounded-3xl bg-[#F7F1E3]
+    border border-[#A8843F]/70
+    shadow-[0_25px_80px_-10px_rgba(201,164,92,0.25)]
+  `;
+
   return createPortal(
     <>
-      {/* =====================================================
-          LEAD FORM MODAL
-      ===================================================== */}
-
+      {/* LEAD FORM MODAL */}
       <div
-        className="
-          fixed inset-0
-          z-50
-          flex
-          items-center
-          justify-center
-          bg-black/60
-          backdrop-blur-sm
-          p-3
-          sm:p-4
-        "
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-4"
         onClick={onClose}
       >
         <div
-          className="
-            relative
-            w-full
-            max-w-sm
-            sm:max-w-md
-            max-h-[85vh]
-            sm:max-h-[90vh]
-            overflow-y-auto
-            rounded-2xl
-            sm:rounded-3xl
-            bg-white
-            shadow-2xl
-          "
-          onClick={(e) =>
-            e.stopPropagation()
-          }
+          className={`${panel} relative max-w-sm sm:max-w-md max-h-[85vh] sm:max-h-[90vh] overflow-y-auto`}
+          onClick={(e) => e.stopPropagation()}
         >
-          {/* =====================================================
-              HEADER
-          ===================================================== */}
-
-          <div
-            className="
-              bg-gradient-to-r
-              from-[#0b0609]
-              to-[#070707]
-              px-4
-              py-4
-              sm:px-6
-              sm:py-6
-              text-white
-            "
-          >
+          <div className="px-5 pt-6 pb-4 sm:px-7 sm:pt-8 text-center border-b border-[#A8843F]/70">
             <button
+              type="button"
               onClick={onClose}
-              className="
-                absolute
-                right-3
-                top-3
-                sm:right-4
-                sm:top-4
-                h-7
-                w-7
-                sm:h-9
-                sm:w-9
-                rounded-full
-                bg-white/20
-                hover:bg-white/30
-                flex
-                items-center
-                justify-center
-              "
+              aria-label="Close"
+              className="absolute right-3 top-3 h-8 w-8 rounded-full border border-[#A8843F]/70 text-black hover:bg-[#C9A45C]/15 flex items-center justify-center"
             >
-              <X
-                size={15}
-                className="sm:hidden"
-              />
-
-              <X
-                size={18}
-                className="hidden sm:block"
-              />
+              <X size={16} />
             </button>
 
-            <h2
-              className="
-                text-lg
-                sm:text-2xl
-                font-bold
-                pr-8
-              "
-            >
+            <h2 className="font-serif text-2xl sm:text-3xl text-black px-6">
               Get Free Quotes
             </h2>
-
-            <p
-              className="
-                text-xs
-                sm:text-sm
-                mt-1
-                text-white/90
-              "
-            >
+            <p className="text-xs sm:text-sm mt-2 text-black">
               Tell us your requirements. Our experts will contact you.
             </p>
           </div>
 
-          {/* =====================================================
-              FORM
-          ===================================================== */}
-
-          <div className="p-4 sm:p-6">
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-3 sm:space-y-4"
-            >
-              {/* NAME */}
-
+          <div className="p-5 sm:p-7">
+            <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
               <input
                 name="name"
                 placeholder="Full Name *"
                 value={formData.name}
                 onChange={handleChange}
                 required
-                className="
-                  w-full
-                  h-10
-                  sm:h-12
-                  rounded-lg
-                  sm:rounded-xl
-                  border
-                  border-gray-200
-                  px-3
-                  sm:px-4
-                  text-sm
-                  sm:text-base
-                  text-black
-                  outline-none
-                  focus:border-[#060305]
-                "
+                className={input}
               />
-
-              {/* CONTACT */}
 
               <input
                 name="contact"
+                type="tel"
+                inputMode="numeric"
                 placeholder="WhatsApp Number *"
                 value={formData.contact}
                 maxLength={10}
                 onChange={(e) =>
                   setFormData((prev) => ({
                     ...prev,
-                    contact:
-                      e.target.value.replace(
-                        /\D/g,
-                        ""
-                      ),
+                    contact: e.target.value.replace(/\D/g, ""),
                   }))
                 }
                 required
-                className="
-                  w-full
-                  h-10
-                  sm:h-12
-                  rounded-lg
-                  sm:rounded-xl
-                  border
-                  border-gray-200
-                  px-3
-                  sm:px-4
-                  text-sm
-                  sm:text-base
-                  text-black
-                  outline-none
-                  focus:border-[#180d12]
-                "
+                className={input}
               />
-
-              {/* EMAIL */}
 
               <input
                 name="email"
+                type="email"
                 placeholder="Email Address"
                 value={formData.email}
                 onChange={handleChange}
-                className="
-                  w-full
-                  h-10
-                  sm:h-12
-                  rounded-lg
-                  sm:rounded-xl
-                  border
-                  border-gray-200
-                  px-3
-                  sm:px-4
-                  text-sm
-                  sm:text-base
-                  text-black
-                  outline-none
-                  focus:border-[#170f13]
-                "
+                className={input}
               />
-
-              {/* REQUIREMENT */}
 
               <textarea
                 name="requirementDetails"
                 placeholder="Requirement Details"
-                value={
-                  formData.requirementDetails
-                }
+                value={formData.requirementDetails}
                 onChange={handleChange}
                 rows={2}
-                className="
-                  w-full
-                  rounded-lg
-                  sm:rounded-xl
-                  border
-                  border-gray-200
-                  px-3
-                  sm:px-4
-                  py-2
-                  sm:py-3
-                  text-sm
-                  sm:text-base
-                  text-black
-                  resize-none
-                  outline-none
-                  focus:border-[#140e11]
-                "
+                className={`${field} py-3 resize-none`}
               />
-
-              {/* ADDRESS */}
 
               <input
                 name="address"
                 placeholder="Address"
                 value={formData.address}
                 onChange={handleChange}
-                className="
-                  w-full
-                  h-10
-                  sm:h-12
-                  rounded-lg
-                  sm:rounded-xl
-                  border
-                  border-gray-200
-                  px-3
-                  sm:px-4
-                  text-sm
-                  sm:text-base
-                  text-black
-                  outline-none
-                  focus:border-[#100c0e]
-                "
+                className={input}
               />
-
-              {/* BUDGET */}
 
               <select
                 name="eventBudget"
-                value={
-                  formData.eventBudget
-                }
+                value={formData.eventBudget}
                 onChange={handleChange}
-                className="
-                  w-full
-                  h-10
-                  sm:h-12
-                  rounded-lg
-                  sm:rounded-xl
-                  border
-                  border-gray-200
-                  px-3
-                  sm:px-4
-                  text-sm
-                  sm:text-base
-                  text-black
-                  outline-none
-                  focus:border-[#0e0a0c]
-                "
+                className={input}
               >
-                <option value="">
-                  Select Budget Range
-                </option>
-
-                <option value="0-5000">
-                  ₹0 - ₹5,000
-                </option>
-
-                <option value="50000-100000">
-                  ₹50,000 - ₹1 Lac
-                </option>
-
-                <option value="100000-500000">
-                  ₹1 Lac - ₹5 Lac
-                </option>
-
-                <option value="500000+">
-                  ₹5 Lac+
-                </option>
+                <option value="">Select Budget Range</option>
+                <option value="0-5000">₹0 - ₹5,000</option>
+                <option value="50000-100000">₹50,000 - ₹1 Lac</option>
+                <option value="100000-500000">₹1 Lac - ₹5 Lac</option>
+                <option value="500000+">₹5 Lac+</option>
               </select>
 
-              {/* SUBMIT BUTTON */}
-
-              <button
-                disabled={loading}
-                className="
-                  w-full
-                  h-10
-                  sm:h-12
-                  rounded-lg
-                  sm:rounded-xl
-                  bg-[#1e1519]
-                  hover:bg-[#0e0a0c]
-                  text-white
-                  text-sm
-                  sm:text-base
-                  font-semibold
-                  flex
-                  items-center
-                  justify-center
-                  gap-2
-                  transition
-                "
-              >
+              <button type="submit" disabled={loading} className={goldButton}>
                 {loading ? (
                   "Submitting..."
                 ) : (
                   <>
-                    <Send
-                      size={15}
-                      className="sm:hidden"
-                    />
-
-                    <Send
-                      size={17}
-                      className="hidden sm:block"
-                    />
-
+                    <Send size={16} />
                     Get Free Quotes
                   </>
                 )}
@@ -837,168 +408,56 @@ const LeadFormModal = ({
         </div>
       </div>
 
-      {/* =====================================================
-          OTP MODAL
-      ===================================================== */}
-
+      {/* OTP MODAL */}
       {showOtpDialog && (
-        <div
-          className="
-            fixed inset-0
-            z-[60]
-            flex
-            items-center
-            justify-center
-            bg-black/60
-            backdrop-blur-sm
-            p-4
-          "
-        >
-          <div
-            className="
-              bg-white
-              rounded-2xl
-              sm:rounded-3xl
-              w-full
-              max-w-xs
-              sm:max-w-sm
-              p-5
-              sm:p-7
-              shadow-2xl
-            "
-          >
-            {/* OTP TITLE */}
-
-            <h3
-              className="
-                text-lg
-                sm:text-2xl
-                font-bold
-                text-center
-                text-black
-              "
-            >
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+          <div className={`${panel} max-w-xs sm:max-w-sm p-5 sm:p-7`}>
+            <h3 className="font-serif text-2xl sm:text-3xl text-center text-black">
               Verify OTP
             </h3>
-
-            {/* OTP DESCRIPTION */}
-
-            <p
-              className="
-                text-center
-                text-xs
-                sm:text-base
-                text-gray-500
-                mt-2
-              "
-            >
+            <p className="text-center text-xs sm:text-sm text-black mt-2">
               OTP sent to {otpPhoneNumber}
             </p>
 
-            {/* OTP INPUTS */}
-
             <div
-              className="
-                flex
-                justify-center
-                gap-1.5
-                sm:gap-2
-                mt-4
-                sm:mt-6
-              "
+              className="flex justify-center gap-1.5 sm:gap-2 mt-5 sm:mt-6"
               onPaste={handleOtpPaste}
             >
-              {otpValues.map(
-                (value, index) => (
-                  <input
-                    key={index}
-                    ref={inputRefs[index]}
-                    value={value}
-                    maxLength={1}
-                    onChange={(e) =>
-                      handleOtpChange(
-                        index,
-                        e.target.value
-                      )
-                    }
-                    onKeyDown={(e) =>
-                      handleOtpKeyDown(
-                        index,
-                        e
-                      )
-                    }
-                    className="
-                      w-9
-                      h-10
-                      sm:w-11
-                      sm:h-12
-                      rounded-lg
-                      sm:rounded-xl
-                      border
-                      text-center
-                      text-black
-                      text-base
-                      sm:text-lg
-                      font-semibold
-                      focus:border-[#DF0E77]
-                      outline-none
-                    "
-                  />
-                )
-              )}
+              {otpValues.map((value, index) => (
+                <input
+                  key={index}
+                  ref={inputRefs[index]}
+                  value={value}
+                  maxLength={1}
+                  inputMode="numeric"
+                  aria-label={`OTP digit ${index + 1}`}
+                  onChange={(e) => handleOtpChange(index, e.target.value)}
+                  onKeyDown={(e) => handleOtpKeyDown(index, e)}
+                  className="w-9 h-11 sm:w-11 sm:h-12 rounded-lg border border-[#A8843F]/70 bg-[#FFFCF5] text-center text-black text-lg font-semibold outline-none focus:border-[#C9A45C] focus:ring-1 focus:ring-[#C9A45C]/60"
+                />
+              ))}
             </div>
-
-            {/* VERIFY OTP */}
 
             <button
               onClick={handleOtpSubmit}
               disabled={otpLoading}
-              className="
-                mt-4
-                sm:mt-6
-                w-full
-                h-10
-                sm:h-12
-                rounded-lg
-                sm:rounded-xl
-                bg-[#DF0E77]
-                text-white
-                text-sm
-                sm:text-base
-                font-semibold
-                disabled:opacity-60
-              "
+              className={`${goldButton} mt-5 sm:mt-6`}
             >
-              {otpLoading
-                ? "Verifying..."
-                : "Verify OTP"}
+              {otpLoading ? "Verifying..." : "Verify OTP"}
             </button>
 
-            {/* RESEND OTP */}
-
             <button
-              disabled={
-                !canResend ||
-                otpLoading
-              }
+              disabled={!canResend || otpLoading}
               onClick={handleResendOTP}
-              className="
-                mt-4
-                w-full
-                text-sm
-                text-gray-500
-                disabled:opacity-50
-              "
+              className="mt-4 w-full text-sm text-black disabled:opacity-50"
             >
-              {canResend
-                ? "Resend OTP"
-                : `Resend OTP in ${otpTimer}s`}
+              {canResend ? "Resend OTP" : `Resend OTP in ${otpTimer}s`}
             </button>
           </div>
         </div>
       )}
 
-      <ToastContainer />
+      <ToastContainer theme="light" />
     </>,
     document.body
   );

@@ -6,6 +6,7 @@ import { Inter } from "next/font/google";
 
 import Providers from "@/components/Providers";
 import LayoutWrapper from "@/components/LayoutWrapper";
+import WhatsAppButton from "@/components/WhatsAppButton";
 
 import {
   createMetadata,
@@ -195,6 +196,8 @@ export default function RootLayout({
             {children}
           </LayoutWrapper>
         </Providers>
+
+        <WhatsAppButton />
       </body>
     </html>
   );

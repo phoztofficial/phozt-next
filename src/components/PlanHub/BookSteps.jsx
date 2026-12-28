@@ -1,62 +1,72 @@
 import React from "react";
-import { BOOK_STEPS } from "./data";
-import { ArrowRight } from "lucide-react";
+import { Cormorant_Garamond, Jost } from "next/font/google";
+
+const serif = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  style: ["normal", "italic"],
+});
+
+const sans = Jost({ subsets: ["latin"] });
+
+const STEPS = [
+  {
+    title: "Share your details",
+    description: "Event type, date, venue and what you need.",
+  },
+  {
+    title: "Get a quotation",
+    description: "Coverage, team and deliverables, clearly listed.",
+  },
+  {
+    title: "Confirm your date",
+    description: "Availability and booking terms agreed in writing.",
+  },
+  {
+    title: "Celebrate, then receive",
+    description: "Your photos and films, delivered on the agreed schedule.",
+  },
+];
 
 const BookSteps = () => {
   return (
-    <section className="w-full py-8 sm:py-10 lg:py-14">
-      {/* Header */}
-      <div className="text-center mb-10 sm:mb-14 lg:mb-16 px-4">
-        <h2 className="text-2xl sm:text-3xl lg:text-5xl font-bold text-gray-900 leading-tight">
-          Book Your Event in 4 Simple Steps
+    <section
+      className={`${sans.className} ml-[calc(50%-50vw)] w-screen bg-[#F5EDE0] px-5 py-12 sm:px-8 lg:pb-16 lg:pt-12`}
+    >
+      <div className="mx-auto max-w-6xl">
+        {/* Header */}
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-[#B07A22] sm:text-[13px]">
+          How it works
+        </p>
+
+        <h2
+          className={`${serif.className} mt-3 text-4xl font-medium leading-tight text-[#14100C] sm:text-5xl lg:text-[64px]`}
+        >
+          Booking in <em className="text-[#B07A22]">four steps</em>
         </h2>
 
-        <p className="mt-4 sm:mt-5 max-w-3xl mx-auto text-sm sm:text-base lg:text-lg leading-6 sm:leading-7 text-gray-500">
-          From finding trusted professionals to coordinating your event,
-          Phozt makes planning simple and stress-free.
-        </p>
-      </div>
+        {/* Steps */}
+        <ol className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4 lg:gap-7">
+          {STEPS.map((step, index) => (
+            <li key={step.title} className="border-t border-[#B07A22] pt-6 lg:pt-7">
+              <span
+                className={`${serif.className} block text-3xl font-medium italic leading-none text-[#B07A22]`}
+              >
+                {String(index + 1).padStart(2, "0")}
+              </span>
 
-      {/* Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 lg:gap-8 xl:gap-12">
-        {BOOK_STEPS.map((step, index) => {
-          const Icon = step.icon;
+              <h3
+                className={`${serif.className} mt-4 text-[26px] font-semibold leading-tight text-[#14100C]`}
+              >
+                {step.title}
+              </h3>
 
-          return (
-            <div key={step.id} className="relative">
-              {/* Arrow (Desktop Only) */}
-              {index !== BOOK_STEPS.length - 1 && (
-                <div className="hidden xl:flex absolute top-1/2 -right-8 2xl:-right-10 -translate-y-1/2 z-20">
-                  <ArrowRight
-                    className="w-7 h-7 text-gray-300"
-                    strokeWidth={2}
-                  />
-                </div>
-              )}
-
-              {/* Card */}
-              <div className="text-[#F8F5EC] bg-[#0B0B1A] border border-[#D4AF37] rounded-2xl p-6 sm:p-7 flex flex-col items-center text-center min-h-[220px] sm:min-h-[240px] transition-all duration-300 hover:shadow-xl hover:shadow-blue-200 hover:-translate-y-1 ">
-                {/* Icon */}
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-blue-800 flex  items-center justify-center">
-  <Icon
-    className="w-7 h-7 sm:w-8 sm:h-8 text-white"
-    strokeWidth={2.5}
-  />
-  </div>
-
-                {/* Title */}
-                <h3 className="text-white mt-5 text-lg sm:text-xl font-bold text-gray-900">
-                  {step.title}
-                </h3>
-
-                {/* Description */}
-                <p className="mt-3 text-sm sm:text-base leading-6 text-gray-300">
-                  {step.description}
-                </p>
-              </div>
-            </div>
-          );
-        })}
+              <p className="mt-2 text-[15px] font-light leading-7 text-[#5C544A]">
+                {step.description}
+              </p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

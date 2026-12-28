@@ -1,142 +1,170 @@
 "use client";
 
-// components/HeaderOne.js
-import React, { useState, useEffect } from "react";
-import { apiGetPublicActiveCities } from "../helper/api";
-import { useCity } from "../context/CityContext";
-import { MapPin, ChevronDown } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import dynamic from "next/dynamic";
+import React, { useState, useEffect, useCallback } from "react";
+import { apiGetPublicHeader } from "../helper/api";
 
-const HeaderOne = () => {
-  const [loadingCities, setLoadingCities] = useState(true);
-  const [error, setError] = useState(null);
-  const startupTaskRef = React.useRef(null);
+// Keeps modal JS out of the initial bundle
+const LeadFormModal = dynamic(() => import("./LeadFormModal"), {
+  ssr: false,
+});
 
-  const { selectedCity, cities, updateCity, updateCitiesList } = useCity();
+const NAV_LINKS = [
+  { label: "Premium-Wedding", href: "/event-management" },
+  { label: "Photography", href: "/photography" },
+  { label: "Makeup", href: "/make-up" },
+  { label: "Decoration", href: "/decoration" },
+  { label: "Learn", href: "/learn" },
+];
 
+const FALLBACK_LOGO = "/phozticon.webp";
+
+// Clear "liquid" glass: the photo shows through, with a bright top edge
+const GLASS =
+  "border border-white/30 backdrop-blur-2xl backdrop-saturate-150 " +
+  "bg-[linear-gradient(180deg,rgba(255,255,255,0.20),rgba(255,255,255,0.05)_45%,rgba(255,255,255,0.10)),linear-gradient(rgba(34,20,16,0.38),rgba(34,20,16,0.38))] " +
+  "shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-1px_0_rgba(255,255,255,0.15),0_18px_45px_rgba(20,8,5,0.28)]";
+
+// Warm ivory for the buttons
+const IVORY = "bg-[#fbf6ee] text-[#221410]";
+
+const HeaderTwo = () => {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+
+  const [headerData, setHeaderData] = useState(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [isLeadFormOpen, setIsLeadFormOpen] = useState(false);
   useEffect(() => {
-    const startFetch = () => fetchCities();
-    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      startupTaskRef.current = window.requestIdleCallback(startFetch, {
-        timeout: 1200,
-      });
-    } else {
-      startupTaskRef.current = window.setTimeout(startFetch, 150);
-    }
+    const fetchHeader = async () => {
+      try {
+        const res = await apiGetPublicHeader();
+        setHeaderData(res.data?.data || res.data || null);
+      } catch (err) {
+        console.error("Header fetch error:", err);
+      }
+    };
+
+    const hasIdle = "requestIdleCallback" in window;
+    const id = hasIdle
+      ? window.requestIdleCallback(fetchHeader, { timeout: 1200 })
+      : window.setTimeout(fetchHeader, 150);
 
     return () => {
-      if (startupTaskRef.current) {
-        if (typeof window !== "undefined" && "cancelIdleCallback" in window) {
-          window.cancelIdleCallback(startupTaskRef.current);
-        } else {
-          clearTimeout(startupTaskRef.current);
-        }
-      }
+      if (hasIdle) window.cancelIdleCallback(id);
+      else window.clearTimeout(id);
     };
   }, []);
 
-  const fetchCities = async () => {
-    try {
-      setLoadingCities(true);
-      setError(null);
-      const response = await apiGetPublicActiveCities();
+  const handleOpenLeadForm = useCallback(() => {
+    setMobileOpen(false);
+    setIsLeadFormOpen(true);
+  }, []);
 
-      let citiesArray = [];
+  const handleCloseLeadForm = useCallback(() => {
+    setIsLeadFormOpen(false);
+  }, []);
 
-      if (response.data && Array.isArray(response.data.data)) {
-        citiesArray = response.data.data;
-      } else if (Array.isArray(response.data)) {
-        citiesArray = response.data;
-      }
-
-      const activeCities = citiesArray.filter((city) => {
-        if (!city || typeof city !== "object") return false;
-        const hasValidId = city._id || city.id;
-        const hasValidName = city.cityName || city.name;
-        return hasValidId && hasValidName;
-      });
-
-      updateCitiesList(activeCities);
-
-      if (!selectedCity && activeCities.length > 0) {
-        updateCity(activeCities[0]);
-      }
-    } catch (error) {
-      console.error("Error fetching cities:", error);
-      setError("Failed to load cities. Please refresh the page.");
-      updateCitiesList([]);
-    } finally {
-      setLoadingCities(false);
-    }
-  };
-
-  const handleCityChange = (e) => {
-    const newCityId = e.target.value;
-    const city = cities.find((c) => (c._id || c.id) === newCityId);
-
-    if (!city) return;
-
-    updateCity(city);
-  };
-
-  const getCityDisplayName = (city) => {
-    if (!city) return "Unknown City";
-    return city.cityName || city.name || "Unnamed City";
-  };
+  const logoSrc = headerData?.logoSettings?.siteLogo || FALLBACK_LOGO;
+  const logoAlt = headerData?.logoSettings?.siteTitle || "Phozt";
 
   return (
-    <div className="bg-white text-gray-700 py-2 px-4 border-b border-gray-200">
-      <div className="container mx-auto flex flex-col sm:flex-row items-center justify-between space-y-2 sm:space-y-0">
-        <p className="text-xs sm:text-sm font-medium text-gray-500">
-          Discover India's Ultimate Event Planning Platform
-        </p>
+    <>
+      {/* Home: floats over the hero. Other pages: sits on a dark cocoa band. */}
+      <header
+        className={`sticky top-0 z-50 px-3 py-3 md:px-6 md:py-4 ${
+          isHome ? "h-[84px] md:h-[104px] -mb-[84px] md:-mb-[104px]" : "bg-[#1c110e]"
+        }`}
+      >
+        <div className="relative mx-auto max-w-[1330px]">
+          <div
+            className={`flex h-[60px] md:h-[72px] items-center justify-between gap-4 rounded-full px-2 md:px-2.5 ${GLASS}`}
+          >
+            <Link
+              href="/"
+              aria-label={`${logoAlt} home`}
+              className="relative h-11 w-11 md:h-[52px] md:w-[52px] flex-shrink-0 overflow-hidden rounded-full border border-white/60 bg-[#fbf6ee]"
+            >
+              <Image src={logoSrc} alt={logoAlt} fill sizes="52px" priority className="object-contain p-1" />
+            </Link>
 
-        <div className="relative">
-          {loadingCities ? (
-            <div className="border border-gray-200 rounded-full px-4 py-1 text-sm bg-gray-50 text-gray-400 min-w-[160px] text-center">
-              Loading cities...
-            </div>
-          ) : error ? (
-            <div className="border border-red-200 rounded-full px-4 py-1 text-sm bg-red-50 text-red-600 min-w-[160px] text-center">
-              {error}
+            <nav className="hidden lg:flex items-center gap-2 xl:gap-5">
+              {NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={pathname === link.href ? "page" : undefined}
+                  className="whitespace-nowrap rounded-full px-3 py-2 text-[15px] font-medium tracking-wide text-white/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.35)] transition duration-300 hover:bg-white/15 hover:text-white aria-[current=page]:bg-white/20 aria-[current=page]:text-white"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="flex items-center gap-2 md:gap-3">
               <button
-                onClick={fetchCities}
-                className="ml-2 text-[#DF0E77] hover:underline"
+                type="button"
+                onClick={handleOpenLeadForm}
+                className={`group hidden sm:inline-flex h-11 md:h-[52px] items-center gap-4 rounded-full pl-6 pr-1.5 text-sm font-semibold shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${IVORY}`}
               >
-                Retry
+                Contact
+                <span className="flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full bg-[#221410] text-[#fbf6ee] transition-transform duration-300 group-hover:rotate-45">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 17L17 7M8 7h9v9" />
+                  </svg>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                aria-label={mobileOpen ? "Close menu" : "Open menu"}
+                aria-expanded={mobileOpen}
+                onClick={() => setMobileOpen((open) => !open)}
+                className={`lg:hidden flex h-11 w-11 md:h-[52px] md:w-[52px] items-center justify-center rounded-full shadow-lg ${IVORY}`}
+              >
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" viewBox="0 0 24 24">
+                  <path d={mobileOpen ? "M18 6L6 18M6 6l12 12" : "M4 9h16M4 15h16"} />
+                </svg>
               </button>
             </div>
-          ) : cities.length === 0 ? (
-            <div className="border border-yellow-200 rounded-full px-4 py-1 text-sm bg-yellow-50 text-yellow-700 min-w-[160px] text-center">
-              No cities available
-            </div>
-          ) : (
-            <div className="relative flex items-center border border-gray-200 rounded-full pl-3 pr-2 py-1 bg-gray-50 hover:border-gray-300 transition-colors">
-              <MapPin className="w-3.5 h-3.5 text-gray-500 mr-1.5 flex-shrink-0" />
-              <select
-                className="appearance-none bg-transparent text-gray-800 text-sm min-w-[130px] pr-5 focus:outline-none cursor-pointer"
-                value={selectedCity ? selectedCity._id || selectedCity.id : ""}
-                onChange={handleCityChange}
-                title="Select your city"
-              >
-                <option value="">Select a City</option>
-                {cities.map((city) => {
-                  const cityId = city._id || city.id;
-                  const cityName = getCityDisplayName(city);
+          </div>
 
-                  return (
-                    <option key={cityId} value={cityId}>
-                      {cityName}
-                    </option>
-                  );
-                })}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2 pointer-events-none" />
-            </div>
+          {mobileOpen && (
+            <nav
+              className={`absolute left-0 right-0 top-full mt-2 max-h-[calc(100dvh-110px)] overflow-y-auto rounded-3xl px-5 pb-5 pt-2 lg:hidden ${GLASS}`}
+            >
+              {NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="block border-b border-white/20 py-3 text-[15px] font-medium text-white"
+                >
+                  {link.label}
+                </Link>
+              ))}
+              <button
+                type="button"
+                onClick={handleOpenLeadForm}
+                className={`mt-4 w-full rounded-full py-3 text-sm font-semibold sm:hidden ${IVORY}`}
+              >
+                Contact
+              </button>
+            </nav>
           )}
         </div>
-      </div>
-    </div>
+      </header>
+
+      <LeadFormModal
+        isOpen={isLeadFormOpen}
+        onClose={handleCloseLeadForm}
+        packageData={null}
+      />
+    </>
   );
 };
 
-export default HeaderOne;
+export default HeaderTwo;

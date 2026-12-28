@@ -2,7 +2,13 @@
 import { resolveImageUrl } from "../../helper/imageUrl";
 
 import React, { useEffect, useState } from 'react';
+import { Cormorant_Garamond } from 'next/font/google';
 import { apiGetPublicActiveCities } from '../../helper/api';
+
+const serif = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['500', '600'],
+});
 
 const FindUsInCity = () => {
   const [cities, setCities] = useState([]);
@@ -28,7 +34,7 @@ const FindUsInCity = () => {
 
   if (loading) {
     return (
-      <section className="relative overflow-hidden py-10 bg-gradient-to-b from-[#2F3AF0] to-[#151C9C] text-white">
+      <section className="relative overflow-hidden py-10 bg-[#100D0B] text-[#F3E6D0]">
         <div className="container mx-auto px-4 text-center relative">
           Loading cities...
         </div>
@@ -38,13 +44,13 @@ const FindUsInCity = () => {
 
   if (!cities.length) {
     return (
-      <section className="relative overflow-hidden py-10 bg-gradient-to-b from-[#2F3AF0] to-[#151C9C] text-white">
+      <section className="relative overflow-hidden py-10 bg-[#100D0B] text-[#F3E6D0]">
         <div className="container mx-auto px-4 text-center relative">
-          <h2 className="text-2xl font-bold text-white">
+          <h2 className={`${serif.className} text-3xl font-medium text-[#F3E6D0]`}>
             Find Us In Your City
           </h2>
 
-          <p className="mt-3 text-white/60">
+          <p className="mt-3 text-[#A89A86]">
             No cities available.
           </p>
         </div>
@@ -53,20 +59,10 @@ const FindUsInCity = () => {
   }
 
   return (
-    <section className="relative overflow-hidden py-14 bg-gradient-to-b from-[#2F3AF0] to-[#151C9C] text-white">
-      {/* Soft warm accent blobs — purely decorative, sit behind the grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-20 w-72 h-72 rounded-full bg-[#FF9500]/15 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 -right-16 w-80 h-80 rounded-full bg-[#C6A15B]/15 blur-3xl"
-      />
-
+    <section className="relative overflow-hidden py-14 bg-[#100D0B] text-[#F3E6D0]">
       <div className="container mx-auto px-4 relative">
-        <h2 className="text-2xl sm:text-3xl font-bold text-white text-center mb-10">
-          Find Us In Your City
+        <h2 className={`${serif.className} text-3xl sm:text-5xl font-medium text-[#F3E6D0] text-center mb-10`}>
+          Find Us In Your <em className="text-[#D2AC73]">City</em>
         </h2>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-10">
@@ -82,7 +78,7 @@ const FindUsInCity = () => {
 const CityCard = ({ city }) => {
   return (
     <div className="flex flex-col items-center">
-      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-white/10 ring-1 ring-[#FF9500]/50 flex items-center justify-center">
+      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-[#1C1815] ring-1 ring-[#D2AC73]/70 flex items-center justify-center">
         {city.cityImage ? (
           <img
             src={resolveImageUrl(city.cityImage)}
@@ -90,17 +86,17 @@ const CityCard = ({ city }) => {
             className="w-full h-full object-cover"
           />
         ) : (
-          <span className="text-2xl font-bold text-white/80">
+          <span className={`${serif.className} text-3xl font-semibold text-[#D2AC73]`}>
             {city.cityName?.charAt(0)}
           </span>
         )}
       </div>
 
-      <div className="mt-3 text-sm sm:text-base font-bold text-white text-center">
+      <div className={`${serif.className} mt-3 text-lg sm:text-xl font-semibold text-[#F3E6D0] text-center`}>
         {city.cityName}
       </div>
 
-      <div className="mt-1 text-xs sm:text-sm text-white/60 text-center">
+      <div className="mt-1 text-xs sm:text-sm text-[#A89A86] text-center">
         {(city.proCount || 0).toLocaleString()} Pros
       </div>
     </div>
