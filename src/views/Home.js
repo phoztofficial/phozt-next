@@ -1,7 +1,7 @@
+'use client';
+
 import { resolveImageUrl } from "../helper/imageUrl";
 // [CLIENT] /phozt-next/src/views/Home.js
-
-'use client';
 
 import React, {
   useState,

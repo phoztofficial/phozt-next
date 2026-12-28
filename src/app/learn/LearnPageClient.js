@@ -1,7 +1,7 @@
+"use client";
+
 import { resolveImageUrl } from "../../helper/imageUrl";
 // [FRONTEND] phozt-next/src/app/learn/LearnPageClient.js
-
-"use client";
 
 import React, { useState } from "react";
 import Link from "next/link";

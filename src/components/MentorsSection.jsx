@@ -1,6 +1,7 @@
+'use client';
+
 import { resolveImageUrl } from "../helper/imageUrl";
 // [CLIENT] /Users/personal/Desktop/phozt-next/phozt-next/src/components/MentorsSection.jsx
-'use client';
 
 import React from 'react';
 import { Users, Monitor, Sparkles, Award, Star } from 'lucide-react';

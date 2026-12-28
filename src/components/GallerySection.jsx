@@ -1,6 +1,7 @@
+"use client";
+
 import { resolveImageUrl } from "../helper/imageUrl";
 // src/components/GallerySection.jsx
-"use client";
 
 import React from "react";
 
