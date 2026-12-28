@@ -8,7 +8,10 @@
 //
 // NEXT_PUBLIC_ variables are inlined at build time, so the name must stay
 // written out in full like this.
-const IMAGE_BASE_URL = (process.env.NEXT_PUBLIC_IMAGE_BASE_URL || "").replace(/\/+$/, "");
+// Falls back to the public S3 bucket so images still load when a build was made
+// without NEXT_PUBLIC_IMAGE_BASE_URL (a bare key would otherwise resolve against this site's domain).
+const DEFAULT_IMAGE_BASE_URL = "https://phozt-bucket.s3.ap-south-1.amazonaws.com";
+const IMAGE_BASE_URL = (process.env.NEXT_PUBLIC_IMAGE_BASE_URL || DEFAULT_IMAGE_BASE_URL).replace(/\/+$/, "");
 
 export function resolveImageUrl(value) {
   if (typeof value !== "string") return undefined;
