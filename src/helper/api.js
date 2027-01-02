@@ -1,4 +1,3 @@
-
 import axios from "axios";
 
 /* =========================================================
@@ -526,13 +525,13 @@ export const apiGetSubServicesByNavigation = (
 
   IMPORTANT:
 
-  This endpoint assumes the backend has a public route:
+  This uses the backend public route:
 
-  GET /subservices/slug/:slugUrl
+  GET /navigation/subservice-by-slug/:slugUrl
 
   Example:
 
-  GET /subservices/slug/premium-wedding-photography
+  GET /navigation/subservice-by-slug/premium-wedding-photography
 
   The backend should search by:
 
@@ -551,7 +550,7 @@ export const apiGetSubServiceBySlug = (
   }
 
   return UserAPI.get(
-    `/subservices/slug/${encodeURIComponent(
+    `/navigation/subservice-by-slug/${encodeURIComponent(
       slugUrl
     )}`,
     {
@@ -567,8 +566,7 @@ export const apiGetSubServiceBySlug = (
   using basicInfo.slugUrl.
 
   This makes the frontend work even if the
-  dedicated /subservices/slug/:slugUrl endpoint
-  is not available yet.
+  dedicated slug endpoint is not available.
 */
 
 export const apiFindPublicSubServiceBySlug = async (
@@ -987,4 +985,3 @@ export const apiGetEventById = (
 ========================================================= */
 
 export default UserAPI;
-

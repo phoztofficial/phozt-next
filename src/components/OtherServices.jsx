@@ -3,6 +3,10 @@ import { resolveImageUrl } from "../helper/imageUrl";
 
 import React, { memo } from 'react';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
+
+// Section is hidden on photography, makeup and decoration pages
+const HIDDEN_ON = /photography|make-?up|decoration/i;
 
 const OTHER_SERVICES = [
   { id: 'videography', name: 'Videography', image: '/photo.png' },
@@ -19,6 +23,10 @@ const OTHER_SERVICES = [
 ];
 
 function OtherServices() {
+  const pathname = usePathname();
+
+  if (HIDDEN_ON.test(pathname)) return null;
+
   return (
     <section className="bg-gray-100 py-6 sm:py-12 md:py-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">

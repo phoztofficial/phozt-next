@@ -99,7 +99,7 @@ const title = "Planning Tips, Inspiration & Expert Guides";
   if (!displayArticles.length) return null;
 
   return (
-    <section className="bg-white py-6 sm:py-10">
+    <section className="py-6 sm:py-10">
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-4 sm:mb-8">
 
   <h2 className="text-center text-xl font-bold text-gray-900 sm:text-left sm:text-4xl lg:text-5xl">

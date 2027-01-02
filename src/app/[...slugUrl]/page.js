@@ -552,9 +552,9 @@ function extractCity(packageData, slugUrl, cityNames) {
 
 const SERVICE_CATEGORIES = [
   {
-    label: "Makeup Artist",
-    slug: "makeup-artist",
-    keywords: ["makeup"],
+    label: "Makeup",
+    slug: "make-up",
+    keywords: ["makeup", "make-up", "make up"],
   },
   {
     label: "Photography",
@@ -567,8 +567,8 @@ const SERVICE_CATEGORIES = [
     keywords: ["decoration", "decor"],
   },
   {
-    label: "Event Management",
-    slug: "event-management",
+    label: "Premium Wedding",
+    slug: "premium-wedding",
     keywords: [
       "event management",
       "event planner",
@@ -736,6 +736,72 @@ function buildBreadcrumbItems(
 }
 
 /* =========================================================
+   PARENT SERVICE OF A SUB-SERVICE PAGE
+
+   1. The service page whose cards link to this sub-service.
+   2. Otherwise, the keyword match on the page title / slug.
+========================================================= */
+
+const PARENT_SERVICES = [
+  { apiSlug: "make-up", label: "Makeup", href: "/make-up" },
+  { apiSlug: "photography", label: "Photography", href: "/photography" },
+  { apiSlug: "decoration", label: "Decoration", href: "/decoration" },
+  { apiSlug: "event-management", label: "Premium Wedding", href: "/premium-wedding" },
+];
+
+const toLinkKey = (value) =>
+  String(value || "")
+    .replace(/^https?:\/\/[^/]+/i, "")
+    .replace(/^\/+|\/+$/g, "")
+    .toLowerCase();
+
+function hasLink(value, target) {
+  if (typeof value === "string") return toLinkKey(value) === target;
+  if (value && typeof value === "object") {
+    return Object.values(value).some((child) => hasLink(child, target));
+  }
+  return false;
+}
+
+async function addParentService(items, slugUrl, title) {
+  const target = toLinkKey(slugUrl);
+  const isMainPage =
+    target === "premium-wedding" ||
+    PARENT_SERVICES.some((service) => service.apiSlug === target);
+
+  if (isMainPage || items.length === 0) return items;
+
+  const matches = await Promise.all(
+    PARENT_SERVICES.map(async (service) => {
+      try {
+        const res = await apiGetServicePageBySlugUrl(service.apiSlug);
+        const data = res?.data?.data;
+
+        return hasLink(
+          [data?.eventPackages?.packages, data?.packages, data?.pricing?.packages, data?.subServices],
+          target
+        );
+      } catch {
+        return false;
+      }
+    })
+  );
+
+  const found = PARENT_SERVICES[matches.indexOf(true)];
+  const parent = found
+    ? { label: found.label, href: found.href }
+    : findServiceInText(title || slugUrl);
+
+  if (!parent) return items;
+
+  // Replace any guessed service with the real one, just before the current page
+  const menuHrefs = PARENT_SERVICES.map((service) => service.href);
+  const before = items.slice(0, -1).filter((item) => !menuHrefs.includes(item.href));
+
+  return [...before, parent, items[items.length - 1]];
+}
+
+/* =========================================================
    METADATA
 ========================================================= */
 
@@ -849,6 +915,14 @@ export default async function ServicePage({ params }) {
   // same result generateMetadata() already fetched for this request.
   const packageData = await tryGetPackageData(slugUrl);
 
+  // TEMPORARY CHECK: remove once the update problem is solved
+  console.log("SUBSERVICE CHECK", {
+    slugUrl,
+    id: packageData?._id,
+    images: packageData?.gallery?.images?.length,
+    packages: JSON.stringify(packageData?.pricingPackages?.packages),
+  });
+
   if (packageData) {
     const lastLabel =
       packageData?.basicInfo?.pageTitle ||
@@ -859,11 +933,10 @@ export default async function ServicePage({ params }) {
 
     const cityNames = await getActiveCityNames();
 
-    const breadcrumbItems = buildBreadcrumbItems(
+    const breadcrumbItems = await addParentService(
+      buildBreadcrumbItems(slugUrl, packageData, lastLabel, cityNames),
       slugUrl,
-      packageData,
-      lastLabel,
-      cityNames
+      lastLabel
     );
 
     return (
@@ -906,11 +979,15 @@ export default async function ServicePage({ params }) {
   const initialData = initialDataResult || buildFallbackData(slugUrl);
   const subServices = subServicesResult || [];
 
-  const breadcrumbItems = buildBreadcrumbItems(
+  const breadcrumbItems = await addParentService(
+    buildBreadcrumbItems(
+      slugUrl,
+      null,
+      initialData?.basicInfo?.pageTitle,
+      cityNames
+    ),
     slugUrl,
-    null,
-    initialData?.basicInfo?.pageTitle,
-    cityNames
+    initialData?.basicInfo?.pageTitle
   );
 
   return (

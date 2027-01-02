@@ -9,10 +9,10 @@ const playfair = Playfair_Display({ subsets: ["latin"] });
 
 // PASTE YOUR VIDEO LINKS HERE (YouTube, Vimeo or a .mp4 file)
 const VIDEOS = [
-  { title: "Wedding stories", image: "/1.jpg", video: "" },
-  { title: "Celebration films", image: "/2.jpg", video: "" },
-  { title: "Couple stories", image: "/3.jpeg", video: "" },
-  { title: "Family moments", image: "/4.jpeg", video: "" },
+  { title: "Destination Weddings", image: "/1.jpg", video: "" },
+  { title: "Wedding Celebrations", image: "/2.jpg", video: "" },
+  { title: "Traditional Weddings", image: "/3.jpeg", video: "" },
+  { title: "Bridal Portraits", image: "/4.jpeg", video: "" },
 ];
 
 // Turns a normal YouTube or Vimeo link into a player link

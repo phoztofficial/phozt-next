@@ -1,295 +1,169 @@
-// [FRONTEND] src/context/CityContext.js
 "use client";
 
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-  useMemo,
-} from "react";
-
-import { apiDetectUserCity, apiSearchCities } from "@/helper/api";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { apiDetectUserCity, apiGetPublicActiveCities } from "@/helper/api";
 
 const CityContext = createContext(null);
+const STORAGE_KEY = "selectedCityData";
+const DEFAULT_CITY = { cityName: "Your City" };
+const ALL_CITIES = { cityName: "All Cities", isGeneric: true };
 
-const DEFAULT_CITY = {
-  cityName: "Your City",
+const ALIASES = {
+  bangalore: "bengaluru", mysore: "mysuru", mangalore: "mangaluru",
+  bombay: "mumbai", calcutta: "kolkata", madras: "chennai", gurgaon: "gurugram",
 };
 
-const ALL_CITIES = { cityName: "All Cities", isGeneric: true };
+const normalizeName = (name = "") => {
+  const clean = String(name).toLowerCase().replace(/\b(urban|rural|district|city)\b/g, "").trim();
+  return ALIASES[clean] || clean;
+};
 
 function normalizeCityData(data) {
   if (!data) return null;
   if (data.isGeneric) return data;
-
-  if (typeof data === "string") {
-    return {
-      cityName: data,
-    };
-  }
+  if (typeof data === "string") return { cityName: data };
 
   const info = data.cityInfo || data;
-
-  const cityName =
-    info.cityName ||
-    info.city ||
-    info.name;
-
-  const id =
-    info._id ||
-    info.id ||
-    data._id;
-
+  const cityName = info.cityName || info.city || info.name;
   if (!cityName) return null;
 
-  return {
-    ...info,
-    _id: id,
-    cityName,
-  };
+  return { ...info, _id: info._id || info.id || data._id, cityName };
 }
 
-/**
- * Resolves a city that only has a `cityName` (no `_id`) against
- * the actual City collection, so it can be matched later against
- * cityLinks[].cityId (e.g. in ServicePackages' getPackageSlug).
- *
- * This matters specifically for cities detected via the ipapi.co
- * IP-geolocation fallback below, which only ever returns a name —
- * without this resolution step, anyone whose city was auto-detected
- * (rather than manually picked from the dropdown) would never match
- * an admin-saved city-specific URL, even if one exists for their city.
- */
-async function resolveCityId(city) {
-  if (!city?.cityName || city._id || city.isGeneric) {
-    return city;
-  }
+// Matches a detected or saved city to your own city list. Never guesses.
+function matchCity(city, list) {
+  if (!city || city.isGeneric) return city;
+  const names = [city.cityName, ...(city.alternatives || [])].map(normalizeName);
 
+  for (const name of names) {
+    const found = list.find((c) => normalizeName(c.cityName) === name);
+    if (found) return normalizeCityData(found);
+  }
+  // Not one of your cities: keep the name, with no id
+  return { cityName: city.cityName };
+}
+
+const getPosition = () =>
+  new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error("Geolocation not supported"));
+    navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000, maximumAge: 600000 });
+  });
+
+async function detectFromBrowser() {
+  const { coords } = await getPosition();
+  const res = await fetch(
+    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=en`
+  );
+  if (!res.ok) return null;
+  const data = await res.json();
+  const names = [
+    data.city,
+    data.locality,
+    ...(data.localityInfo?.administrative || []).map((a) => a.name),
+  ].filter(Boolean);
+
+  return names.length ? { cityName: names[0], alternatives: names } : null;
+}
+
+// Browser location first, then the two IP-based fallbacks
+async function detectCity() {
+  const sources = [
+    detectFromBrowser,
+    async () => {
+      const res = await apiDetectUserCity();
+      return normalizeCityData(res?.data?.data || res?.data);
+    },
+    async () => {
+      const ip = await (await fetch("https://ipapi.co/json/")).json();
+      return ip?.city ? { cityName: ip.city } : null;
+    },
+  ];
+
+  for (const source of sources) {
+    try {
+      const city = await source();
+      if (city?.cityName) return city;
+    } catch {}
+  }
+  return null;
+}
+
+const readSaved = () => {
   try {
-    const response = await apiSearchCities(city.cityName);
-
-    const matches =
-      response?.data?.data ||
-      response?.data ||
-      [];
-
-    if (!Array.isArray(matches) || matches.length === 0) {
-      return city;
-    }
-
-    const targetName = city.cityName.toLowerCase().trim();
-
-    const exactMatch =
-      matches.find(
-        (c) =>
-          (c?.cityName || c?.name || "")
-            .toLowerCase()
-            .trim() === targetName
-      ) || matches[0];
-
-    const resolved = normalizeCityData(exactMatch);
-
-    return resolved?._id
-      ? { ...city, ...resolved }
-      : city;
+    return JSON.parse(localStorage.getItem(STORAGE_KEY));
   } catch {
-    // If the lookup fails, fall back to the name-only city rather
-    // than blocking city detection entirely.
-    return city;
+    return null;
   }
-}
+};
+
+const save = (city) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(city));
+    // The server can read a cookie, but not localStorage
+    document.cookie = `cityId=${city?._id || ""}; path=/; max-age=2592000; SameSite=Lax`;
+  } catch {}
+};
 
 export function useCity() {
   const context = useContext(CityContext);
-
-  if (!context) {
-    throw new Error(
-      "useCity must be used within CityProvider"
-    );
-  }
-
+  if (!context) throw new Error("useCity must be used within CityProvider");
   return context;
 }
 
-export function CityProvider({
-  children,
-  initialCity = null,
-}) {
-  const [selectedCity, setSelectedCity] =
-    useState(
-      normalizeCityData(initialCity) ||
-        DEFAULT_CITY
-    );
-
-  const [loading, setLoading] =
-    useState(!initialCity);
+export function CityProvider({ children, initialCity = null }) {
+  const [selectedCity, setSelectedCity] = useState(normalizeCityData(initialCity) || DEFAULT_CITY);
+  const [loading, setLoading] = useState(!initialCity);
+  const pickedRef = useRef(false);
 
   useEffect(() => {
+    if (initialCity) {
+      setLoading(false);
+      return;
+    }
     let active = true;
 
-    async function detectCity() {
-      if (initialCity) {
-        setLoading(false);
-        return;
-      }
-
+    async function init() {
+      let list = [];
       try {
-        const cached =
-          localStorage.getItem(
-            "selectedCityData"
-          );
+        const res = await apiGetPublicActiveCities();
+        if (res.data?.success) list = res.data.data || [];
+      } catch {}
 
-        if (cached) {
-          const parsed =
-            normalizeCityData(
-              JSON.parse(cached)
-            );
+      // Only a city the visitor picked themselves is reused
+      const saved = readSaved();
+      const manual = Boolean(saved?.manual);
+      const found = manual ? saved : await detectCity();
 
-          if (
-            parsed?.cityName &&
-            active
-          ) {
-            setSelectedCity(parsed);
-            setLoading(false);
-
-            // Cached city might predate this _id-resolution fix
-            // (e.g. saved before this change shipped) — resolve
-            // it in the background so old cached data self-heals.
-            const resolved =
-              await resolveCityId(parsed);
-
-            if (
-              active &&
-              resolved?._id !== parsed?._id
-            ) {
-              setSelectedCity(resolved);
-
-              localStorage.setItem(
-                "selectedCityData",
-                JSON.stringify(resolved)
-              );
-            }
-
-            return;
-          }
-        }
-
-        let city = null;
-
-        try {
-          const response =
-            await apiDetectUserCity();
-
-          city = normalizeCityData(
-            response?.data?.data ||
-              response?.data
-          );
-        } catch {}
-
-        if (!city?.cityName) {
-          try {
-            const response =
-              await fetch(
-                "https://ipapi.co/json/",
-                {
-                  cache: "force-cache",
-                }
-              );
-
-            const ip =
-              await response.json();
-
-            if (ip?.city) {
-              city = {
-                cityName: ip.city,
-                region: ip.region,
-                country:
-                  ip.country_name,
-              };
-            }
-          } catch {}
-        }
-
-        if (!active) return;
-
-        // Resolve a real _id for this city (matters most for the
-        // ipapi.co fallback path above, which never returns one)
-        // before it's stored/used anywhere else in the app.
-        const resolvedCity =
-          await resolveCityId(
-            city || DEFAULT_CITY
-          );
-
-        if (!active) return;
-
-        setSelectedCity(resolvedCity);
-
-        localStorage.setItem(
-          "selectedCityData",
-          JSON.stringify(resolvedCity)
-        );
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+      if (!active) return;
+      if (!pickedRef.current && found) {
+        const city = { ...matchCity(found, list), manual };
+        setSelectedCity(city);
+        save(city);
       }
+      setLoading(false);
     }
 
-    detectCity();
-
+    init();
     return () => {
       active = false;
     };
   }, [initialCity]);
 
-  const updateCity =
-    useCallback((city) => {
-      const normalized =
-        city === "all" || city?.isGeneric
-          ? ALL_CITIES
-          : normalizeCityData(city);
+  const updateCity = useCallback((city) => {
+    const normalized = city === "all" || city?.isGeneric ? ALL_CITIES : normalizeCityData(city);
+    if (!normalized) return;
 
-      if (!normalized) return;
-
-      setSelectedCity((prev) => {
-        if (
-          prev?._id === normalized._id &&
-          prev?.cityName ===
-            normalized.cityName
-        ) {
-          return prev;
-        }
-
-        localStorage.setItem(
-          "selectedCityData",
-          JSON.stringify(normalized)
-        );
-
-        return normalized;
-      });
-    }, []);
+    pickedRef.current = true;
+    const next = { ...normalized, manual: true };
+    setSelectedCity(next);
+    save(next);
+    setLoading(false);
+  }, []);
 
   const value = useMemo(
-    () => ({
-      selectedCity,
-      loading,
-      updateCity,
-      mounted: !loading,
-    }),
-    [
-      selectedCity,
-      loading,
-      updateCity,
-    ]
+    () => ({ selectedCity, loading, updateCity, mounted: !loading }),
+    [selectedCity, loading, updateCity]
   );
 
-  return (
-    <CityContext.Provider
-      value={value}
-    >
-      {children}
-    </CityContext.Provider>
-  );
+  return <CityContext.Provider value={value}>{children}</CityContext.Provider>;
 }

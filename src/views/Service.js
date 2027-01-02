@@ -1,3 +1,4 @@
+
 // [FRONTEND] src/views/Service.js
 'use client';
 
@@ -19,19 +20,39 @@ import GallerySection from '../components/GallerySection';
 import { apiGetServicePageBySlugUrl } from '../helper/api';
 import { buildFaqSchema, buildRatingSchema } from '../utils/seoSchema';
 
-// Dynamic component imports grouped together
-const DynamicOtherServices = dynamic(() => import('@/components/OtherServices'), { loading: () => null });
-const DynamicServicePackages = dynamic(() => import('../components/ServicePackages'), { loading: () => null });
-const DynamicReviewsSlider = dynamic(() => import('../components/ReviewsSlider'), { loading: () => null });
-const DynamicTopArticles = dynamic(() => import('../components/TopArticles'), { loading: () => null });
-const DynamicFaqSection = dynamic(() => import('../components/FaqSection'), { loading: () => null });
-const DynamicAboutUs = dynamic(() => import('../components/AboutUs'), { loading: () => null });
+
+
+const DynamicServicePackages = dynamic(
+  () => import('../components/ServicePackages'),
+  { loading: () => null }
+);
+
+const DynamicReviewsSlider = dynamic(
+  () => import('../components/ReviewsSlider'),
+  { loading: () => null }
+);
+
+const DynamicTopArticles = dynamic(
+  () => import('../components/TopArticles'),
+  { loading: () => null }
+);
+
+const DynamicFaqSection = dynamic(
+  () => import('../components/FaqSection'),
+  { loading: () => null }
+);
+
+const DynamicAboutUs = dynamic(
+  () => import('../components/AboutUs'),
+  { loading: () => null }
+);
+
 const DynamicPeopleAlsoSearch = dynamic(
-  () => import("@/components/PeopleAlsoSearch"),
+  () => import('@/components/PeopleAlsoSearch'),
   { ssr: true }
 );
 
-// Reusable standalone Lazy Container to avoid recreation on render
+// Lazy section container
 const LazySection = ({ children, height = '450px' }) => {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
@@ -39,7 +60,10 @@ const LazySection = ({ children, height = '450px' }) => {
   useEffect(() => {
     if (visible) return;
 
-    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+    if (
+      typeof window === 'undefined' ||
+      !('IntersectionObserver' in window)
+    ) {
       setVisible(true);
       return;
     }
@@ -55,6 +79,7 @@ const LazySection = ({ children, height = '450px' }) => {
     );
 
     const currentRef = ref.current;
+
     if (currentRef) {
       observer.observe(currentRef);
     }
@@ -78,20 +103,24 @@ const LazySection = ({ children, height = '450px' }) => {
   );
 };
 
-// City-matching helpers
+// City matching helpers
 function getItemCityName(item) {
+  if (!item) return null;
+
   return (
-    item?.city ||
     item?.cityName ||
-    item?.location ||
     item?.city?.cityName ||
     item?.city?.name ||
+    item?.city ||
+    item?.location ||
     null
   );
 }
 
 function sortByCity(items, selectedCity) {
-  if (!Array.isArray(items) || items.length === 0) return items;
+  if (!Array.isArray(items) || items.length === 0) {
+    return [];
+  }
 
   const isGenericSelection =
     !selectedCity ||
@@ -99,15 +128,26 @@ function sortByCity(items, selectedCity) {
     selectedCity.cityName === 'All Cities' ||
     selectedCity.cityName === 'Your City';
 
-  if (isGenericSelection) return items;
+  if (isGenericSelection) {
+    return items;
+  }
 
-  const target = selectedCity.cityName.toLowerCase();
+  const target = selectedCity.cityName?.toString().toLowerCase();
+
+  if (!target) {
+    return items;
+  }
+
   const matched = [];
   const rest = [];
 
   items.forEach((item) => {
     const itemCity = getItemCityName(item);
-    if (itemCity && itemCity.toString().toLowerCase() === target) {
+
+    if (
+      itemCity &&
+      itemCity.toString().toLowerCase() === target
+    ) {
       matched.push(item);
     } else {
       rest.push(item);
@@ -117,13 +157,7 @@ function sortByCity(items, selectedCity) {
   return [...matched, ...rest];
 }
 
-/**
- * Returns a stable identifier for a package/subservice item so
- * the same underlying record can be recognized whether it shows
- * up in `serviceData.packages` or `eventServices` (subServices).
- * Falls back through id fields, then slug fields, then a
- * slugified title, in that order.
- */
+// Stable identifier for package/subservice deduplication
 function getItemIdentifier(item) {
   if (!item) return null;
 
@@ -147,18 +181,7 @@ function getItemIdentifier(item) {
     .replace(/(^-|-$)/g, '');
 }
 
-/**
- * Top-level service slugs (the ones in the main nav bar).
- * Any slug NOT in this list is treated as a subservice/package
- * page and shows SubServiceHero instead of Hero.
- *
- * This is slug-based rather than data-based because the
- * servicepages collection currently has no published records,
- * so there's no backend field to read a "page type" from yet.
- * Once real service-page documents exist with a reliable type
- * field (e.g. pageType / parentService), switch this to read
- * that field instead of matching against this hardcoded list.
- */
+// Top-level service slugs
 const TOP_LEVEL_SERVICE_SLUGS = [
   'event-management',
   'photography',
@@ -169,7 +192,10 @@ const TOP_LEVEL_SERVICE_SLUGS = [
 
 function isSubServicePage(slugUrl) {
   if (!slugUrl) return false;
-  return !TOP_LEVEL_SERVICE_SLUGS.includes(slugUrl.toLowerCase());
+
+  return !TOP_LEVEL_SERVICE_SLUGS.includes(
+    slugUrl.toLowerCase()
+  );
 }
 
 export default function ServiceDynamic({
@@ -189,34 +215,45 @@ export default function ServiceDynamic({
   const [error, setError] = useState(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
 
-  // Passive scroll listener for smooth performance
+  // Scroll listener
   useEffect(() => {
     const handleScroll = () => {
       setShowScrollButton(window.scrollY > 600);
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, []);
 
   const scrollToTop = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    });
   }, []);
 
   // Sync subServices prop updates
   useEffect(() => {
-    if (Array.isArray(subServices) && subServices.length > 0) {
+    if (Array.isArray(subServices)) {
       setEventServices(subServices);
     }
   }, [subServices]);
 
-  // Fetch Service Data if initialData is not available
+  // Fetch service data if initialData is unavailable
   useEffect(() => {
     if (initialData) {
+      setServiceData(initialData);
       setLoading(false);
-      if (Array.isArray(initialData.subServices) && initialData.subServices.length > 0) {
+
+      if (Array.isArray(initialData.subServices)) {
         setEventServices(initialData.subServices);
       }
+
       return;
     }
 
@@ -225,27 +262,39 @@ export default function ServiceDynamic({
     const fetchService = async () => {
       try {
         setLoading(true);
-        const response = await apiGetServicePageBySlugUrl(slugUrl);
+        setError(null);
 
-        if (isMounted) {
-          if (response?.data?.success) {
-            const fetchedData = response.data.data;
-            setServiceData(fetchedData);
+        const response =
+          await apiGetServicePageBySlugUrl(slugUrl);
 
-            if (Array.isArray(fetchedData?.subServices) && fetchedData.subServices.length > 0) {
-              setEventServices(fetchedData.subServices);
-            }
-          } else {
-            setError(response?.data?.message || 'Service not found');
+        if (!isMounted) return;
+
+        if (response?.data?.success) {
+          const fetchedData = response.data.data;
+
+          setServiceData(fetchedData);
+
+          if (Array.isArray(fetchedData?.subServices)) {
+            setEventServices(fetchedData.subServices);
           }
+        } else {
+          setError(
+            response?.data?.message || 'Service not found'
+          );
         }
       } catch (err) {
         if (isMounted) {
-          console.error('Failed to load service page:', err);
+          console.error(
+            'Failed to load service page:',
+            err
+          );
+
           setError('Failed to load service page');
         }
       } finally {
-        if (isMounted) setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
@@ -258,46 +307,62 @@ export default function ServiceDynamic({
     };
   }, [slugUrl, initialData]);
 
-  // Extract variables with defaults
+  // Extract service fields safely
   const {
     basicInfo = {},
     content = {},
     seo = {},
-    reviews = [],
-    topSearches = [],
-    faqs = [],
     ratingSchema = {},
   } = serviceData || {};
-  console.log("FULL serviceData:", serviceData);
 
-  const packages = useMemo(
-    () => serviceData?.packages || serviceData?.pricing?.packages || [],
-    [serviceData]
-  );
+  const reviews = Array.isArray(serviceData?.reviews)
+    ? serviceData.reviews
+    : [];
 
-  /**
-   * Dedup fix: when a package is created via the admin's
-   * "Add Service" form, it can end up represented both as a
-   * package (serviceData.packages, rendered by ServicePackages)
-   * AND as a subservice (eventServices, rendered by
-   * DynamicEventSubServices). Without this filter, the same
-   * event package card shows up twice on the page.
-   *
-   * We remove any package whose identifier (id/slug/slugified
-   * title) matches an existing subservice, so it's only shown
-   * once — under Services, not duplicated under Packages.
-   */
+  const topSearches = Array.isArray(serviceData?.topSearches)
+    ? serviceData.topSearches
+    : [];
+
+  const faqs = Array.isArray(serviceData?.faqs)
+    ? serviceData.faqs
+    : [];
+
+  // --------------------------------------------------
+  // FIX: Read admin-created event packages first
+  // Admin stores packages under eventPackages.packages
+  // --------------------------------------------------
+  const packages = useMemo(() => {
+    const possiblePackages = [
+      serviceData?.eventPackages?.packages,
+      serviceData?.packages,
+      serviceData?.pricing?.packages,
+    ];
+
+    const validPackages = possiblePackages.find(
+      (value) => Array.isArray(value)
+    );
+
+    return validPackages || [];
+  }, [serviceData]);
+
+  // Remove duplicate packages already represented as subservices
   const dedupedPackages = useMemo(() => {
-    if (!Array.isArray(eventServices) || eventServices.length === 0) {
+    if (
+      !Array.isArray(eventServices) ||
+      eventServices.length === 0
+    ) {
       return packages;
     }
 
     const subServiceIds = new Set(
-      eventServices.map(getItemIdentifier).filter(Boolean)
+      eventServices
+        .map(getItemIdentifier)
+        .filter(Boolean)
     );
 
     return packages.filter((pkg) => {
       const id = getItemIdentifier(pkg);
+
       return !id || !subServiceIds.has(id);
     });
   }, [packages, eventServices]);
@@ -312,17 +377,38 @@ export default function ServiceDynamic({
     [dedupedPackages, selectedCity]
   );
 
-  const canonicalUrl = `https://www.phozt.com/${basicInfo?.slugUrl || slugUrl || ''}`;
-  const metaDescription = seo?.metaDescription || `Find the best ${basicInfo?.pageTitle || 'Service'}`;
+  // Package section content: admin eventPackages first
+  const packageSectionTitle =
+    serviceData?.eventPackages?.sectionTitle ||
+    serviceData?.packagesSection?.title ||
+    serviceData?.packageSection?.title ||
+    serviceData?.pricingPackages?.sectionTitle ||
+    'Find the Perfect Event Planning Solution';
+
+  const packageSectionDescription =
+    serviceData?.eventPackages?.description ||
+    serviceData?.packagesSection?.description ||
+    serviceData?.packageSection?.description ||
+    serviceData?.pricingPackages?.description ||
+    'Whether you are planning a wedding, birthday celebration, corporate conference, or intimate family gathering, discover tailored event planning solutions with verified professionals.';
+
+  const canonicalUrl = `https://www.phozt.com/${
+    basicInfo?.slugUrl || slugUrl || ''
+  }`;
+
+  const metaDescription =
+    seo?.metaDescription ||
+    `Find the best ${basicInfo?.pageTitle || 'Service'}`;
 
   const showSubServiceHero = useMemo(
     () => isSubServicePage(slugUrl),
     [slugUrl]
   );
 
-  // Memoized Schema Generators
+  // FAQ schema
   const faqSchema = useMemo(() => {
-    if (!faqs || faqs.length === 0) return null;
+    if (!faqs.length) return null;
+
     try {
       return buildFaqSchema(faqs);
     } catch (err) {
@@ -331,11 +417,20 @@ export default function ServiceDynamic({
     }
   }, [faqs]);
 
+  // Aggregate rating schema
   const aggregateRatingSchema = useMemo(() => {
     if (!serviceData) return null;
+
     try {
-      const safeRatingValue = typeof ratingSchema === 'object' ? ratingSchema?.value || 4.9 : ratingSchema;
-      const safeReviewCount = typeof ratingSchema === 'object' ? ratingSchema?.reviews || reviews.length : reviews.length;
+      const safeRatingValue =
+        typeof ratingSchema === 'object'
+          ? ratingSchema?.value || 4.9
+          : ratingSchema;
+
+      const safeReviewCount =
+        typeof ratingSchema === 'object'
+          ? ratingSchema?.reviews || reviews.length
+          : reviews.length;
 
       return buildRatingSchema({
         ratingSchema: {
@@ -350,24 +445,42 @@ export default function ServiceDynamic({
         areaServed: 'Bengaluru',
       });
     } catch (err) {
-      console.error('Error generating Rating Schema:', err);
+      console.error(
+        'Error generating Rating Schema:',
+        err
+      );
+
       return null;
     }
-  }, [serviceData, ratingSchema, reviews, basicInfo?.pageTitle, metaDescription, canonicalUrl]);
+  }, [
+    serviceData,
+    ratingSchema,
+    reviews,
+    basicInfo?.pageTitle,
+    metaDescription,
+    canonicalUrl,
+  ]);
 
+  // Loading state
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <h2 className="text-lg font-semibold text-gray-500">Loading...</h2>
+        <h2 className="text-lg font-semibold text-gray-500">
+          Loading...
+        </h2>
       </div>
     );
   }
 
+  // Error state
   if (error || !serviceData) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
-          <h2 className="text-3xl font-bold mb-4">Service Not Found</h2>
+          <h2 className="text-3xl font-bold mb-4">
+            Service Not Found
+          </h2>
+
           <button
             onClick={() => router.push('/')}
             className="px-6 py-3 rounded-lg bg-pink-500 text-white hover:bg-pink-600 transition-colors"
@@ -380,26 +493,33 @@ export default function ServiceDynamic({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#fbf6ee]">
+      {/* SEO schemas */}
       {faqSchema && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(faqSchema),
+          }}
         />
       )}
 
       {aggregateRatingSchema && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(aggregateRatingSchema) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(aggregateRatingSchema),
+          }}
         />
       )}
 
+      {/* Hero */}
       {showSubServiceHero ? (
         <SubServiceHero
           subServiceData={{
             title: basicInfo?.pageTitle,
-            description: seo?.metaDescription || content?.description,
+            description:
+              seo?.metaDescription || content?.description,
             bannerImage: basicInfo?.bannerImage,
           }}
           serviceName={basicInfo?.pageTitle}
@@ -408,56 +528,41 @@ export default function ServiceDynamic({
         <Hero homeData={serviceData} />
       )}
 
-      {serviceData?.gallery?.images?.length > 0 && (
-        <LazySection height="500px">
-          <GallerySection
-            sectionTitle={serviceData?.gallery?.sectionTitle}
-            images={serviceData?.gallery?.images}
+      {/* Gallery */}
+      {Array.isArray(serviceData?.gallery?.images) &&
+        serviceData.gallery.images.length > 0 && (
+          <LazySection height="500px">
+            <GallerySection
+              sectionTitle={
+                serviceData?.gallery?.sectionTitle
+              }
+              images={serviceData.gallery.images}
+            />
+          </LazySection>
+        )}
+
+      {/* Service packages */}
+      {sortedPackages.length > 0 && (
+        <LazySection height="450px">
+          <DynamicServicePackages
+            packages={sortedPackages}
+            selectedCity={selectedCity}
+            sectionTitle={packageSectionTitle}
+            sectionDescription={packageSectionDescription}
           />
         </LazySection>
       )}
 
-{sortedPackages.length > 0 && (
-  <LazySection height="450px">
-    <DynamicServicePackages
-      packages={sortedPackages}
-      selectedCity={selectedCity}
-      sectionTitle={
-        serviceData?.packagesSection?.title ||
-        serviceData?.packageSection?.title ||
-        serviceData?.pricingPackages?.sectionTitle ||
-        "Find the Perfect Event Planning Solution"
-      }
-      sectionDescription={
-        serviceData?.packagesSection?.description ||
-        serviceData?.packageSection?.description ||
-        serviceData?.pricingPackages?.description ||
-        "Whether you're planning a wedding, birthday celebration, corporate conference, or intimate family gathering, discover tailored event planning solutions with verified professionals."
-      }
-    />
-  </LazySection>
-)}
-      
+   
 
-      {/*
-        EventSubServices intentionally removed from this page.
-        It rendered cards for whatever was submitted via the admin's
-        "subservice" form (with generic fallback stats when fields
-        were left blank), which duplicated what the "Add Service"
-        packages already show above via DynamicServicePackages.
-        Only the blue package cards should appear on the service page.
-      */}
-
-  {!showSubServiceHero && (
-  <LazySection height="450px">
-    <DynamicOtherServices />
-  </LazySection>
-)}
-
+      {/* People also search */}
       <LazySection height="300px">
-        <DynamicPeopleAlsoSearch internalLinks={serviceData?.internalLinks} />
+        <DynamicPeopleAlsoSearch
+          internalLinks={serviceData?.internalLinks}
+        />
       </LazySection>
 
+      {/* Reviews */}
       <LazySection height="550px">
         <DynamicReviewsSlider
           reviews={sortedReviews}
@@ -465,26 +570,28 @@ export default function ServiceDynamic({
             serviceData?.reviewsSection?.title ||
             serviceData?.reviewSection?.title ||
             serviceData?.reviewsSectionTitle ||
-            "Our Customers Love Us"
+            'Our Customers Love Us'
           }
           sectionDescription={
             serviceData?.reviewsSection?.description ||
             serviceData?.reviewSection?.description ||
             serviceData?.reviewsSectionDescription ||
-            ""
+            ''
           }
         />
       </LazySection>
 
+      {/* Top articles */}
       <div className="max-w-7xl mx-auto py-8 px-4">
-      <LazySection height="500px">
-  <DynamicTopArticles
-    serviceName={basicInfo?.pageTitle}
-    topSearches={topSearches}
-  />
-</LazySection>
+        <LazySection height="500px">
+          <DynamicTopArticles
+            serviceName={basicInfo?.pageTitle}
+            topSearches={topSearches}
+          />
+        </LazySection>
       </div>
 
+      {/* FAQs */}
       <div className="max-w-7xl mx-auto py-8 px-4">
         <LazySection height="500px">
           <DynamicFaqSection
@@ -494,12 +601,14 @@ export default function ServiceDynamic({
         </LazySection>
       </div>
 
+      {/* About us */}
       <div className="max-w-7xl mx-auto pb-20 px-4">
         <LazySection height="700px">
           <DynamicAboutUs content={content} />
         </LazySection>
       </div>
 
+      {/* Scroll to top */}
       {showScrollButton && (
         <button
           onClick={scrollToTop}

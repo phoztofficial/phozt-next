@@ -19,7 +19,7 @@ const FaqSection = ({
   if (faqList.length === 0) return null;
 
   return (
-    <section className="w-full bg-gradient-to-b from-gray-50 to-white py-10 sm:py-14 px-4">
+    <section className="w-full py-10 sm:py-14 px-4">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex gap-3 sm:gap-4 mb-8 sm:mb-10">

@@ -279,11 +279,7 @@ function Home({ initialData = null, initialCity = null }) {
       {/* PORTFOLIO */}
       <PortfolioSection />
 
-      {!homeData && (
-        <p role="status" className="mx-auto max-w-7xl px-4 py-6 text-center text-sm text-slate-600">
-          Homepage details are temporarily unavailable. Please check back soon.
-        </p>
-      )}
+      
 
       {/* SERVICE BLOCKS FROM ADMIN */}
       {homeData?.blocks?.length > 0 && (

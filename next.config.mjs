@@ -75,6 +75,26 @@ const nextConfig = {
     ],
   },
 
+  // Old address forwards to the new one
+  async redirects() {
+    return [
+      {
+        source: "/event-management",
+        destination: "/premium-wedding",
+        permanent: false, // change to true once tested, before going live
+      },
+    ];
+  },
+
+  // Show the event management page at /premium-wedding
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/premium-wedding", destination: "/event-management" },
+      ],
+    };
+  },
+
   async headers() {
     return [
       {

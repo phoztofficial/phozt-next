@@ -140,29 +140,29 @@ const LeadFormModal = ({ isOpen, onClose, prefillService }) => {
     setOtpPhoneNumber("");
   };
 
+  // Returns true if the OTP was sent
   const handleSendOTP = async (phoneNumber) => {
     try {
       setOtpLoading(true);
       const response = await apiSendOTP(phoneNumber);
 
-      if (response?.data?.success) {
-        toast.success("OTP sent successfully!");
-        setOtpTimer(60);
-        setCanResend(false);
-
-        if (
-          process.env.NODE_ENV === "development" &&
-          response.data.data?.otp
-        ) {
-          toast.info("Dev OTP: " + response.data.data.otp, {
-            autoClose: 10000,
-          });
-        }
-      } else {
+      if (!response?.data?.success) {
         toast.error(response?.data?.message || "Failed to send OTP");
+        return false;
       }
+
+      toast.success("OTP sent successfully!");
+      setOtpTimer(60);
+      setCanResend(false);
+
+      if (process.env.NODE_ENV === "development" && response.data.data?.otp) {
+        toast.info("Dev OTP: " + response.data.data.otp, { autoClose: 10000 });
+      }
+
+      return true;
     } catch (error) {
       toast.error(error?.response?.data?.message || "Failed to send OTP");
+      return false;
     } finally {
       setOtpLoading(false);
     }
@@ -235,36 +235,46 @@ const LeadFormModal = ({ isOpen, onClose, prefillService }) => {
 
     setLoading(true);
 
+    // A saved lead counts as success, even if the WhatsApp alert failed
+    const onSaved = async (result) => {
+      if (result.whatsappSent === false) {
+        console.warn("Lead saved, WhatsApp failed:", result.whatsappError);
+      }
+
+      const phone = formData.contact;
+      toast.success("Query Form Submitted Successfully");
+      setFormData(EMPTY_FORM);
+
+      if (await handleSendOTP(phone)) {
+        setOtpPhoneNumber(phone);
+        setShowOtpDialog(true);
+      } else {
+        // Enquiry is already saved, so don't keep the customer waiting for an OTP
+        onClose();
+        router.push("/thank-you");
+      }
+    };
+
     try {
       const response = await apiCreatePublicLead({
         ...formData,
         serviceSlug: "home-page",
       });
 
-      // Success only when the lead is saved AND WhatsApp is sent
-      if (
-        response?.data?.success &&
-        response?.data?.leadSaved === true &&
-        response?.data?.whatsappSent === true
-      ) {
-        toast.success("Query Form Submitted Successfully");
-        setOtpPhoneNumber(formData.contact);
-        await handleSendOTP(formData.contact);
-        setShowOtpDialog(true);
-        setFormData(EMPTY_FORM);
-      } else if (
-        response?.data?.leadSaved === true &&
-        response?.data?.whatsappSent === false
-      ) {
-        toast.error(
-          "Query was saved, but WhatsApp notification could not be sent. Please try again."
-        );
+      if (response?.data?.leadSaved === true) {
+        await onSaved(response.data);
       } else {
         toast.error(response?.data?.message || "Submission failed");
       }
     } catch (error) {
-      console.error("Lead submission error:", error);
-      toast.error(error?.response?.data?.message || "Something went wrong");
+      const result = error?.response?.data;
+
+      if (result?.leadSaved === true) {
+        await onSaved(result);
+      } else {
+        console.error("Lead submission error:", error);
+        toast.error(result?.message || "Something went wrong");
+      }
     } finally {
       setLoading(false);
     }

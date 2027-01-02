@@ -14,7 +14,7 @@ const LeadFormModal = dynamic(() => import("./LeadFormModal"), {
 });
 
 const NAV_LINKS = [
-  { label: "Premium-Wedding", href: "/event-management" },
+  { label: "Premium-Wedding", href: "/premium-wedding" },
   { label: "Photography", href: "/photography" },
   { label: "Makeup", href: "/make-up" },
   { label: "Decoration", href: "/decoration" },
@@ -45,9 +45,19 @@ const GLASS =
 // Warm ivory for the buttons
 const IVORY = "bg-[#fbf6ee] text-[#221410]";
 
+// Pages with a big photo at the top: header is see-through and floats over it
+// Keep in sync with OVERLAY_PAGES in Breadcrumbs.jsx
+const OVERLAY_PAGES = ["/", "/premium-wedding", "/event-management", "/photography", "/make-up", "/decoration", "/about-us"];
+
 const HeaderTwo = () => {
   const pathname = usePathname();
-  const isHome = pathname === "/";
+  // Single-part addresses that are not fixed pages are sub-service pages
+  const fixed = ["about-us", "careers", "contact", "innovation", "leadership", "learn", "locations", "partners", "plan-hub", "search", "thank-you"];
+  const isOverlay =
+    OVERLAY_PAGES.includes(pathname) ||
+    (/^\/[^/]+$/.test(pathname) && !fixed.includes(pathname.slice(1)));
+  // Package detail pages: still overlaps the page, but with a solid brown background
+  const isPackagePage = isOverlay && !OVERLAY_PAGES.includes(pathname);
 
   const [headerData, setHeaderData] = useState(null);
   const [failedLogo, setFailedLogo] = useState(null);
@@ -90,12 +100,21 @@ const HeaderTwo = () => {
 
   return (
     <>
-      {/* Home: floats over the hero. Other pages: sits on a dark cocoa band. */}
+      {/* Photo pages: floats over the hero. Other pages: sits on a dark cocoa band. */}
       <header
         className={`sticky top-0 z-50 px-3 py-3 md:px-6 md:py-4 ${
-          isHome ? "h-[84px] md:h-[104px] -mb-[84px] md:-mb-[104px]" : "bg-[#1c110e]"
-        }`}
+          isOverlay ? "h-[84px] md:h-[104px] -mb-[84px] md:-mb-[104px]" : "bg-[#1c110e]"
+        } ${isPackagePage ? "bg-[#1c110e]" : ""}`}
       >
+        {/* Invisible full-screen layer: tap outside the menu to close it */}
+        {mobileOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileOpen(false)}
+            className="fixed left-0 top-0 h-[100dvh] w-screen cursor-pointer lg:hidden"
+          />
+        )}
+
         <div className="relative mx-auto max-w-[1330px]">
           <div
             className={`flex h-[60px] md:h-[72px] items-center justify-between gap-4 rounded-full px-2 md:px-2.5 ${GLASS}`}
@@ -122,7 +141,12 @@ const HeaderTwo = () => {
                 <Link
                   key={link.href}
                   href={link.href}
-                  aria-current={pathname === link.href ? "page" : undefined}
+                  aria-current={
+                    pathname === link.href ||
+                    (link.href === "/premium-wedding" && pathname === "/event-management")
+                      ? "page"
+                      : undefined
+                  }
                   className="whitespace-nowrap rounded-full px-3 py-2 text-[15px] font-medium tracking-wide text-white/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.35)] transition duration-300 hover:bg-white/15 hover:text-white aria-[current=page]:bg-white/20 aria-[current=page]:text-white"
                 >
                   {link.label}
